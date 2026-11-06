@@ -1573,8 +1573,10 @@
 	      'word-wrap': settings.wordWrap === false ? 'off' : 'on',
 	      'author-mode': settings.authorMode ? 'on' : 'off',
 	      'theme': settings.theme,
+	      'update-mirror': settings.updateMirror ? 'on' : 'off',
 	      'disable-all-shortcuts': settings.disableAllShortcuts ? 'on' : 'off'
 	    };
+	    updateMirror = !!settings.updateMirror;
 	    var buttons = settingsControl.querySelectorAll('[data-setting]');
 	    for (var i = 0; i < buttons.length; i++) {
 	      var btn = buttons[i];
@@ -2090,6 +2092,10 @@
   // 自动更新检测与弹窗交互逻辑 (Auto-Update Check & Modal)
   // -------------------------------------------------------------
   var UPDATE_API_URL = 'https://api.github.com/repos/ArnoldRedman/MD-Previewer/releases/latest';
+  // gh-proxy 镜像：前缀 + 原始 GitHub 地址。默认值以 Rust 推过来的设置为准，
+  // 这里先按直连初始化，不在页面里再存一份默认值
+  var UPDATE_MIRROR_PREFIX = 'https://gh-proxy.com/';
+  var updateMirror = false;
   var UPDATE_STORAGE_KEY = 'mdp:update-status';
   var UPDATE_CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000;
   // 由 Rust 按平台和安装方式算好：Windows 是 exe，Linux 是 tar.gz 或 deb，空表示只能去发布页
@@ -2266,6 +2272,12 @@
   window.__isNewerVersion = isNewerVersion;
   window.__queryLatestRelease = queryLatestRelease;
 
+  // 开关打开就走镜像查版本（默认是打开的），关掉才直连 GitHub
+  function resolveUpdateApiUrl() {
+    return updateMirror ? UPDATE_MIRROR_PREFIX + UPDATE_API_URL : UPDATE_API_URL;
+  }
+  window.__resolveUpdateApiUrl = resolveUpdateApiUrl;
+
   function queryLatestRelease(manual) {
     if (manual && updateStatusMsg) {
       updateStatusMsg.textContent = L_CHECKING_UPDATE;
@@ -2280,7 +2292,7 @@
     };
     if (controller) opts.signal = controller.signal;
 
-    fetch(UPDATE_API_URL, opts)
+    fetch(resolveUpdateApiUrl(), opts)
       .then(function(res) {
         if (!res.ok) throw new Error('status ' + res.status);
         return res.json();

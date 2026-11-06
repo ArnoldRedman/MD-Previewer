@@ -79,6 +79,8 @@ pub struct Settings {
     pub word_wrap: bool,
     /// 外观：跟随系统 / 浅色 / 深色。macOS 菜单和设置面板共用这一个字段
     pub theme: ThemeChoice,
+    /// 更新包和更新检查默认走 gh-proxy 镜像：国内直连 GitHub 经常超时，关掉才走直连
+    pub update_mirror: bool,
     /// 是否禁用所有快捷键
     pub disable_all_shortcuts: bool,
     /// 单独禁用的快捷键 ID 列表
@@ -96,6 +98,7 @@ impl Default for Settings {
             author_mode: false,
             word_wrap: true,
             theme: ThemeChoice::System,
+            update_mirror: true,
             disable_all_shortcuts: false,
             disabled_shortcuts: Vec::new(),
         }
@@ -223,6 +226,20 @@ impl Settings {
                 self.theme = choice;
                 true
             }
+            ("update-mirror", "on" | "1" | "true") => {
+                if self.update_mirror {
+                    return false;
+                }
+                self.update_mirror = true;
+                true
+            }
+            ("update-mirror", "off" | "0" | "false") => {
+                if !self.update_mirror {
+                    return false;
+                }
+                self.update_mirror = false;
+                true
+            }
             ("disable-all-shortcuts", "on" | "1" | "true") => {
                 if self.disable_all_shortcuts {
                     return false;
@@ -285,6 +302,7 @@ mod tests {
         assert!(!settings.author_mode);
         assert_eq!(settings.word_wrap, true);
         assert_eq!(settings.theme, ThemeChoice::System);
+        assert!(settings.update_mirror);
         assert!(!settings.disable_all_shortcuts);
         assert!(settings.disabled_shortcuts.is_empty());
         assert_eq!(settings.sidebar_width, SIDEBAR_WIDTH as u32);
@@ -353,6 +371,14 @@ mod tests {
         assert_eq!(settings.theme, ThemeChoice::Dark);
         assert!(settings.apply("theme", "system"));
         assert_eq!(settings.theme, ThemeChoice::System);
+        assert!(settings.update_mirror);
+        assert!(settings.apply("update-mirror", "off"));
+        assert!(!settings.update_mirror);
+        assert!(!settings.apply("update-mirror", "off"));
+        assert!(!settings.apply("update-mirror", "maybe"));
+        assert!(!settings.update_mirror);
+        assert!(settings.apply("update-mirror", "on"));
+        assert!(settings.update_mirror);
         assert_eq!(settings.tab_mode, TabMode::Single);
         assert_eq!(settings.open_mode, OpenMode::NewTab);
 
@@ -420,6 +446,7 @@ mod tests {
             author_mode: true,
             word_wrap: false,
             theme: ThemeChoice::Dark,
+            update_mirror: true,
             disable_all_shortcuts: true,
             disabled_shortcuts: vec!["close-tab".to_string(), "toggle-edit".to_string()],
         };
@@ -431,6 +458,7 @@ mod tests {
         assert!(raw.contains("\"tabMode\": \"single\""), "{raw}");
         assert!(raw.contains("\"wordWrap\": false"), "{raw}");
         assert!(raw.contains("\"theme\": \"dark\""), "{raw}");
+        assert!(raw.contains("\"updateMirror\": true"), "{raw}");
         assert!(raw.contains("\"disableAllShortcuts\": true"), "{raw}");
         assert!(raw.contains("\"sidebarWidth\": 340"), "{raw}");
         assert!(raw.contains("\"disabledShortcuts\": ["), "{raw}");

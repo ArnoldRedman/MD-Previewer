@@ -39,6 +39,20 @@ if (!appSource.includes('"-xzf"')) {
 if (!appSource.includes('.creation_flags(CREATE_NO_WINDOW)')) {
   throw new Error('Expected the updater script to be spawned with CREATE_NO_WINDOW');
 }
+// 更新可走 gh-proxy 镜像：页面只上报真实 GitHub 地址，镜像前缀由 Rust 拼，白名单仍对着原始来源
+if (!appSource.includes('https://gh-proxy.com/')) {
+  throw new Error('Expected the gh-proxy mirror prefix in sources');
+}
+if (!appSource.includes('updater::mirror_url(')) {
+  throw new Error('Expected the mirror prefix to be applied in Rust, not by the page');
+}
+if (!appSource.includes('url.strip_prefix(MIRROR_PREFIX)')) {
+  throw new Error('Expected is_allowed_update_url to see through the mirror prefix');
+}
+// 默认值只能在 Rust 的 Settings::default 里：国内直连 GitHub 经常超时，默认走镜像
+if (!appSource.includes('update_mirror: true')) {
+  throw new Error('Expected the update mirror to be on by default in Settings::default');
+}
 if (appSource.includes('Invoke-WebRequest')) {
   throw new Error('Downloading must happen in Rust, not inside the PowerShell script');
 }
@@ -383,6 +397,28 @@ if (retryCount !== startState.ipcCount + 1) {
 }
 await page.evaluate(() => window.__setUpdateFailed('reset for the remaining checks'));
 console.log('  Download progress / installing / failure states verified successfully.');
+
+// 镜像开关：关掉直连 GitHub API，打开只换成 gh-proxy 前缀的同一个地址
+const mirrorUrls = await page.evaluate(() => {
+  const initial = window.__resolveUpdateApiUrl();
+  window.__setSettings({ updateMirror: false });
+  const direct = window.__resolveUpdateApiUrl();
+  window.__setSettings({ updateMirror: true });
+  const mirrored = window.__resolveUpdateApiUrl();
+  window.__setSettings({ updateMirror: false });
+  return { initial, direct, mirrored };
+});
+if (mirrorUrls.direct !== 'https://api.github.com/repos/ArnoldRedman/MD-Previewer/releases/latest') {
+  throw new Error('Mirror off must hit GitHub directly, got: ' + mirrorUrls.direct);
+}
+// 设置没推过来之前页面上不存第二份默认值，所以初始状态是直连
+if (mirrorUrls.initial !== mirrorUrls.direct) {
+  throw new Error('Update API must start on the direct url until Rust pushes settings, got: ' + mirrorUrls.initial);
+}
+if (mirrorUrls.mirrored !== 'https://gh-proxy.com/' + mirrorUrls.direct) {
+  throw new Error('Mirror update API must be the gh-proxy prefix of the same url, got: ' + mirrorUrls.mirrored);
+}
+console.log('  Update mirror switching verified successfully.');
 
 // Test dismiss button closes modal
 await page.click('#btn-dismiss-update');

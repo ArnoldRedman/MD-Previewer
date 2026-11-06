@@ -993,6 +993,12 @@ impl App {
         if self.update_downloading {
             return;
         }
+        // 镜像开关在 Rust 这边拼：页面只上报真实 GitHub 地址，白名单校验始终对着原始来源
+        let download_url = if self.settings.update_mirror {
+            updater::mirror_url(&download_url)
+        } else {
+            download_url
+        };
         self.update_downloading = true;
         let proxy = self.proxy.clone();
         let window_id = self.window.id();

@@ -201,6 +201,8 @@ pub(crate) fn build_page_with_encoding(
         ("set_theme_system", s.set_theme_system.to_string()),
         ("set_theme_light", s.set_theme_light.to_string()),
         ("set_theme_dark", s.set_theme_dark.to_string()),
+        ("set_update_mirror", s.set_update_mirror.to_string()),
+        ("update_mirror_help", s.update_mirror_help.to_string()),
         ("set_version_label", s.set_version_label.to_string()),
         ("cargo_version", env!("CARGO_PKG_VERSION").to_string()),
         ("btn_check_update", s.btn_check_update.to_string()),

@@ -16,9 +16,23 @@ const MAX_DOWNLOAD_BYTES: u64 = 512 * 1024 * 1024;
 #[cfg(any(target_os = "linux", test))]
 const LINUX_PACKAGED_BINARY: &str = "/usr/bin/md-previewer";
 
-/// 更新包下载地址只认本仓库的 release 资产
+/// gh-proxy 镜像横式：镜像地址就是前缀加原始 GitHub 地址，所以镜像下的 URL 仍能反推出真实来源
+const MIRROR_PREFIX: &str = "https://gh-proxy.com/";
+
+/// 拼镜像地址。只用于已经验证过的 GitHub 地址，调用方负责先查白名单
+#[cfg_attr(
+    not(any(target_os = "windows", target_os = "linux", test)),
+    allow(dead_code)
+)]
+pub(crate) fn mirror_url(url: &str) -> String {
+    format!("{MIRROR_PREFIX}{url}")
+}
+
+/// 更新包下载地址只认本仓库的 release 资产；镜像地址要先去掉前缀再看内层地址，
+/// 否则一个漫镜像就能把任意地址塞进来
 #[cfg_attr(not(any(target_os = "windows", target_os = "linux")), allow(dead_code))]
 pub(crate) fn is_allowed_update_url(url: &str) -> bool {
+    let url = url.strip_prefix(MIRROR_PREFIX).unwrap_or(url);
     url.starts_with("https://github.com/ArnoldRedman/MD-Previewer/releases/")
         || url.starts_with("https://github.com/ArnoldRedman/md-preview/releases/")
 }
@@ -475,6 +489,28 @@ mod tests {
         let error = download_update("https://example.com/x.exe", |_, _| calls += 1).unwrap_err();
         assert_eq!(error, "Disallowed update URL");
         assert_eq!(calls, 0);
+    }
+
+    /// 镜像地址只允许包着本仓库的 release 地址；包别的东西一律不认
+    #[test]
+    fn mirror_prefixes_only_our_own_release_assets() {
+        let asset = "https://github.com/ArnoldRedman/MD-Previewer/releases/download/v1.6.3/MD-Previewer-Setup.exe";
+        assert_eq!(
+            mirror_url(asset),
+            format!("https://gh-proxy.com/{asset}"),
+            "mirror url must keep the original github path"
+        );
+        #[cfg(any(target_os = "windows", target_os = "linux"))]
+        {
+            assert!(is_allowed_update_url(asset));
+            assert!(is_allowed_update_url(&mirror_url(asset)));
+            assert!(!is_allowed_update_url(&mirror_url(
+                "https://example.com/x.exe"
+            )));
+            assert!(!is_allowed_update_url(
+                "https://gh-proxy.com/https://github.com/someone/else/releases/download/v1/x.exe"
+            ));
+        }
     }
 
     /// 真实走一遍 GitHub 下载：需要网络，默认忽略，手动 `cargo test -- --ignored` 验证
