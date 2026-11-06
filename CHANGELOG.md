@@ -2,6 +2,15 @@
 
 This file tracks MD Previewer releases. The upstream MD Preview history remains available at <https://github.com/vorojar/md-preview/releases>.
 
+## 1.6.4
+
+- **更新默认走镜像加速**：以前检测更新和下载安装包都直连 GitHub，国内经常卡在 `api.github.com` 超时，点了「检查更新」只会看到失败提示。现在默认改走 `gh-proxy.com` 反代，检查更新和下载安装包都走它，不用代理也能完成升级。
+  - 新增设置项「更新加速镜像」（默认开）：关掉就退回直连 GitHub。老配置里没这个字段，升级后自动是开启状态。
+  - 镜像地址就是前缀加原始 GitHub 地址，所以白名单先剥掉前缀再校验内层地址：镜像只能包本仓库的 release 资产，包别的一律拒绝（`updater::is_allowed_update_url`）。
+  - 下载拉起的接手脚本、按平台挑包（Windows exe/Setup、Linux tar.gz/deb）都没变；镜像只换了传输路径。
+  - 仍在 GitHub 上直连的只剩弹窗里「在 GitHub 上查看」这个链接：gh-proxy 只反代 release 资产和 API，不反代网页。
+  - 验证：`scripts/verify-auto-update.mjs` 新增静态断言（镜像前缀在 Rust 侧拼、白名单能看穿前缀、`Settings::default` 默认开启）和浏览器断言（关 = `api.github.com`，开 = `gh-proxy.com` + 同一个地址，设置未下发前保持直连）。
+
 ## 1.6.3
 
 - **修复编码弹层被顶部工具栏盖住**：点标签栏右侧的 `UTF-8` 展开编码菜单时，弹层从标签栏往下展开，正好压在「打开文件夹 / 搜索 / 书签 / 编辑」那一行上，上半截被工具栏遮住，前几个选项点不到。

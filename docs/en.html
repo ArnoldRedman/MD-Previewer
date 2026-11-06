@@ -175,8 +175,15 @@
   <div class="wrap">
     <p class="eyebrow">What's new</p>
     <h2>What changed in the last few releases</h2>
-    <p class="intro">The full history lives in <a href="https://github.com/ArnoldRedman/MD-Previewer/releases">GitHub Releases</a>. Only the highlights are kept here (as of v1.6.3, 2026-10-21).</p>
+    <p class="intro">The full history lives in <a href="https://github.com/ArnoldRedman/MD-Previewer/releases">GitHub Releases</a>. Only the highlights are kept here (as of v1.6.4, 2026-11-06).</p>
     <div class="grid">
+      <div class="card">
+        <h3>v1.6.4 · update checks and downloads go through a mirror</h3>
+        <ul>
+          <li>Update checks and installer downloads use the <code>gh-proxy.com</code> mirror by default, so updating still works where GitHub times out</li>
+          <li>“Faster update mirror” in settings switches back to a direct connection; the mirror only relays this repository's releases and the download URL is still checked against an allowlist</li>
+        </ul>
+      </div>
       <div class="card">
         <h3>v1.6.3 · the encoding menu is no longer covered</h3>
         <ul>

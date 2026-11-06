@@ -176,8 +176,15 @@
   <div class="wrap">
     <p class="eyebrow">更新</p>
     <h2>最近几个版本改了什么</h2>
-    <p class="intro">完整历史一直更新在 <a href="https://github.com/ArnoldRedman/MD-Previewer/releases">GitHub Releases</a>，这里只留最近几版的要点（截至 v1.6.3，2026-10-21）。</p>
+    <p class="intro">完整历史一直更新在 <a href="https://github.com/ArnoldRedman/MD-Previewer/releases">GitHub Releases</a>，这里只留最近几版的要点（截至 v1.6.4，2026-11-06）。</p>
     <div class="grid">
+      <div class="card">
+        <h3>v1.6.4 · 更新默认走镜像加速</h3>
+        <ul>
+          <li>检查更新和下载安装包默认走 <code>gh-proxy.com</code> 镜像，国内直连 GitHub 超时也能更新</li>
+          <li>设置里「更新加速镜像」可以关掉改回直连；镜像只是转发本仓库的 release，下载地址仍按白名单校验</li>
+        </ul>
+      </div>
       <div class="card">
         <h3>v1.6.3 · 编码菜单不再被工具栏盖住</h3>
         <ul>
