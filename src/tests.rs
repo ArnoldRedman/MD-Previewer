@@ -1892,18 +1892,20 @@ pub(crate) fn closed_tabs_stack_tracks_and_dedups_for_reopen() {
     let mut session = DocumentSession::default();
     let id_a = session.open(a.clone(), false);
     let id_b = session.open(b.clone(), false);
+    let normalized_b = session.active().unwrap().path.clone();
     let id_c = session.open(c.clone(), false);
+    let normalized_c = session.active().unwrap().path.clone();
 
     assert!(session.close(id_b));
     assert!(session.close(id_c));
     // 后关的先弹，且已重新打开的会被自动跳过
-    assert_eq!(session.pop_closed_tab(), Some(c.clone()));
+    assert_eq!(session.pop_closed_tab(), Some(normalized_c));
     session.open(b.clone(), false);
     assert_eq!(session.pop_closed_tab(), None);
 
     // 关闭其他标签时，被关闭的也进栈
     assert!(session.close_others(id_a));
-    assert_eq!(session.pop_closed_tab(), Some(b));
+    assert_eq!(session.pop_closed_tab(), Some(normalized_b));
 }
 
 #[test]
