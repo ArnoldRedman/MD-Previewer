@@ -175,8 +175,16 @@
   <div class="wrap">
     <p class="eyebrow">What's new</p>
     <h2>What changed in the last few releases</h2>
-    <p class="intro">The full history lives in <a href="https://github.com/ArnoldRedman/MD-Previewer/releases">GitHub Releases</a>. Only the highlights are kept here (as of v1.6.4, 2026-11-06).</p>
+    <p class="intro">The full history lives in <a href="https://github.com/ArnoldRedman/MD-Previewer/releases">GitHub Releases</a>. Only the highlights are kept here (as of v1.7.0, 2026-12-03).</p>
     <div class="grid">
+      <div class="card">
+        <h3>v1.7.0 · editor search, upgraded split view and mobile polish</h3>
+        <ul>
+          <li><kbd>Ctrl</kbd>+<kbd>F</kbd> search and <kbd>Tab</kbd>/<kbd>Shift</kbd>+<kbd>Tab</kbd> indentation now work in edit mode; split view renders alerts, math and Mermaid live with independent synced scrolling and a draggable divider</li>
+          <li>Mermaid diagrams redraw automatically on theme switch; adds <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> to reopen closed tabs, sidebar filename filtering, outline auto-follow, inline external-change conflict bar and multi-image lightbox navigation</li>
+          <li>Mobile renderer adds an allowlist HTML sanitizer, TOC outline drawer, image lightbox and debounced search with prev/next buttons</li>
+        </ul>
+      </div>
       <div class="card">
         <h3>v1.6.4 · update checks and downloads go through a mirror</h3>
         <ul>
@@ -292,6 +300,7 @@
         <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Save as</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>Print</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>W</kbd></td><td>Close the current tab</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>Reopen the last closed tab</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>Zoom in / out / reset</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>R</kbd></td><td>Re-render the document</td></tr>
         <tr><td><kbd>Esc</kbd></td><td>Close overlays, or leave edit mode</td></tr>
