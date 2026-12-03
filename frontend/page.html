@@ -24,6 +24,9 @@
 	    <button type="button" data-sidebar-section="recent" aria-pressed="false">{{sidebar_recent}}</button>
 	    <button type="button" data-sidebar-section="outline" aria-pressed="false">{{sidebar_outline}}</button>
 	  </div>
+	  <div class="sidebar-filter-wrap" id="sidebar-filter-wrap">
+	    <input id="sidebar-filter" class="sidebar-filter-input" type="search" placeholder="{{sidebar_filter_placeholder}}" aria-label="{{sidebar_filter_placeholder}}">
+	  </div>
 	  <div class="sidebar-list" id="sidebar-list"></div>
 	  <div class="sidebar-footer" id="sidebar-footer" style="display:none;"><button type="button" class="sidebar-clear" id="sidebar-clear-recent">{{recent_clear_all}}</button></div>
 	</aside>
@@ -136,6 +139,13 @@
 	              <div class="settings-seg">
 	                <button type="button" data-shortcut-toggle="close-tab" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
 	                <button type="button" data-shortcut-toggle="close-tab" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	              </div>
+	            </div>
+	            <div class="shortcut-row">
+	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_reopen_tab}}</span><kbd class="shortcut-key">Ctrl+Shift+T</kbd></div>
+	              <div class="settings-seg">
+	                <button type="button" data-shortcut-toggle="reopen-tab" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                <button type="button" data-shortcut-toggle="reopen-tab" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
 	              </div>
 	            </div>
 	            <div class="shortcut-row">
@@ -279,6 +289,9 @@
 	<div id="lightbox" class="lightbox" style="display:none;" role="dialog" aria-modal="true">
 	  <div class="lightbox-backdrop"></div>
 	  <div class="lightbox-toolbar">
+	    <button type="button" id="lb-prev" class="lightbox-btn" title="Previous" style="display:none;">←</button>
+	    <span id="lb-counter" class="lightbox-counter" style="display:none;"></span>
+	    <button type="button" id="lb-next" class="lightbox-btn" title="Next" style="display:none;">→</button>
 	    <button type="button" id="lb-zoom-out" class="lightbox-btn" title="Zoom Out">−</button>
 	    <button type="button" id="lb-zoom-reset" class="lightbox-btn" title="Reset">100%</button>
 	    <button type="button" id="lb-zoom-in" class="lightbox-btn" title="Zoom In">+</button>
@@ -318,6 +331,13 @@
 	    </div>
 	  </div>
 	</div>
+	<div id="conflict-notice" class="doc-notice conflict-notice" style="display:none;" role="alert">
+	  <span id="conflict-notice-text">{{external_conflict_notice}}</span>
+	  <div class="conflict-notice-actions">
+	    <button type="button" id="conflict-overwrite">{{external_conflict_overwrite}}</button>
+	    <button type="button" id="conflict-reload">{{external_conflict_reload}}</button>
+	  </div>
+	</div>
 	<div id="app">
 	  <div id="doc-notice" class="doc-notice" style="display:none;">
 	    <span id="doc-notice-text">{{large_doc_notice}}</span>
@@ -325,6 +345,7 @@
 	  </div>
   <div id="preview">{{preview_html}}</div>
   <textarea id="editor" spellcheck="false">{{raw_md_escaped}}</textarea>
+  <div id="split-resizer" class="split-resizer" role="separator" aria-orientation="vertical" tabindex="0"></div>
 </div>
 <script>window.__mdPreviewerConfig = {{config_json}};</script>
 <script>

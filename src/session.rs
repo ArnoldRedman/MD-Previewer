@@ -18,12 +18,16 @@ pub struct DocumentTab {
     pub force_markdown: bool,
 }
 
+const MAX_CLOSED_TABS: usize = 20;
+
 #[derive(Debug, Default)]
 pub struct DocumentSession {
     pub tabs: Vec<DocumentTab>,
     pub active_id: Option<u64>,
     /// 单标签模式：`open` 只保留刚打开的这一个标签。由设置驱动，见 `settings::TabMode`
     pub single_tab: bool,
+    /// 最近关闭的文件路径栈，供 Ctrl+Shift+T 重新打开
+    closed_tabs: Vec<PathBuf>,
     next_id: u64,
 }
 
@@ -125,12 +129,32 @@ impl DocumentSession {
         true
     }
 
+    fn push_closed_tab(&mut self, path: PathBuf) {
+        self.closed_tabs.retain(|existing| existing != &path);
+        self.closed_tabs.push(path);
+        if self.closed_tabs.len() > MAX_CLOSED_TABS {
+            let overflow = self.closed_tabs.len() - MAX_CLOSED_TABS;
+            self.closed_tabs.drain(0..overflow);
+        }
+    }
+
+    /// 弹出最近关闭且当前尚未打开的文件路径
+    pub fn pop_closed_tab(&mut self) -> Option<PathBuf> {
+        while let Some(path) = self.closed_tabs.pop() {
+            if !self.tabs.iter().any(|tab| tab.path == path) {
+                return Some(path);
+            }
+        }
+        None
+    }
+
     pub fn close(&mut self, id: u64) -> bool {
         let Some(index) = self.tabs.iter().position(|tab| tab.id == id) else {
             return false;
         };
         let was_active = self.active_id == Some(id);
-        self.tabs.remove(index);
+        let removed = self.tabs.remove(index);
+        self.push_closed_tab(removed.path);
         if was_active {
             self.active_id = self
                 .tabs
@@ -146,6 +170,15 @@ impl DocumentSession {
         let exists = self.tabs.iter().any(|tab| tab.id == id);
         if !exists {
             return false;
+        }
+        let closed_paths: Vec<PathBuf> = self
+            .tabs
+            .iter()
+            .filter(|tab| tab.id != id)
+            .map(|tab| tab.path.clone())
+            .collect();
+        for path in closed_paths {
+            self.push_closed_tab(path);
         }
         self.tabs.retain(|tab| tab.id == id);
         self.active_id = Some(id);

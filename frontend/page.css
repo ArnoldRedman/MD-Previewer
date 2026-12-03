@@ -29,6 +29,8 @@ body.has-tabs { --bar-top: 40px; }
   font: inherit;
 }
 .doc-notice button:hover { background: #fff; }
+.doc-notice.conflict-notice { margin: 8px 16px; background: #fff4e5; border-color: #f0c36d; color: #5c3c00; }
+.conflict-notice-actions { display: inline-flex; gap: 6px; flex-shrink: 0; }
 #app:has(#preview .mdp-plain-text) { max-width: none; }
 #preview { font-size: calc(15px * var(--content-scale)); }
 /* 大 Markdown 的顶层块在 Rust 侧按组包了 .mdp-md-chunk（超过 256KB 才包）。
@@ -575,6 +577,13 @@ body.empty #topbar { display: none; }
 	}
 	.sidebar-sections button:hover { background: rgba(0,0,0,.05); }
 	.sidebar-sections button[aria-pressed="true"] { background: #fff; color: #111; border-color: #dcdcdc; }
+	.sidebar-filter-wrap { padding: 0 8px 6px; }
+	.sidebar-filter-input {
+	  width: 100%; height: 28px; box-sizing: border-box; padding: 0 8px;
+	  border: 1px solid #dcdcdc; border-radius: 6px; background: #fff; color: #222;
+	  font: inherit; font-size: 12px; outline: none;
+	}
+	.sidebar-filter-input:focus { border-color: #1a73e8; }
 	.sidebar-list { flex: 1; overflow-y: auto; padding: 0 8px 12px; }
 	.sidebar-item {
 	  display: block; width: 100%; box-sizing: border-box; cursor: pointer;
@@ -694,7 +703,10 @@ body.empty #topbar { display: none; }
 	  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
 	}
 	.lightbox-toolbar {
-	  position: absolute; top: 16px; right: 16px; display: flex; gap: 8px; z-index: 510;
+	  position: absolute; top: 16px; right: 16px; display: flex; align-items: center; gap: 8px; z-index: 510;
+	}
+	.lightbox-counter {
+	  color: rgba(255, 255, 255, 0.85); font-size: 12px; padding: 0 4px;
 	}
 	.lightbox-btn {
 	  background: rgba(30, 30, 30, 0.75); color: #ffffff;
@@ -858,6 +870,9 @@ body.empty #topbar { display: none; }
 	  .tab-switcher-item.selected .tab-switcher-path { color: #7fa8d8; }
 	  .tab-switcher-hint { color: #768390; }
 	  .doc-notice { background: #2b2617; border-color: #4a4028; color: #e3d5a8; }
+	  .doc-notice.conflict-notice { background: #332711; border-color: #6b4e16; color: #f5d38c; }
+	  .sidebar-filter-input { background: #262626; border-color: #444; color: #e0e0e0; }
+	  .sidebar-filter-input:focus { border-color: #58a6ff; }
 	  .doc-notice button { border-color: #5a4e2f; background: rgba(255,255,255,0.08); }
 	  .doc-notice button:hover { background: rgba(255,255,255,0.16); }
 	  body.editing.split-view #editor { border-right-color: #383e47; background: rgba(255,255,255,0.015); }
@@ -895,22 +910,52 @@ body.editing #btn-split[aria-pressed="true"] {
 }
 body.editing #preview { display: none; }
 body.editing #editor { display: block; padding: 16px 24px; }
+.split-resizer { display: none; }
 body.editing.split-view #app {
   display: flex; flex-direction: row; align-items: stretch;
   max-width: none; padding: 0; box-sizing: border-box;
+  height: calc(100vh - var(--bar-top) - var(--topbar-h));
+  overflow: hidden;
 }
 body.editing.split-view #editor {
   order: 1;
-  display: block; flex: 1 1 50%; width: 50%; min-width: 0;
+  display: block; flex: 0 0 var(--split-ratio, 50%); width: var(--split-ratio, 50%); min-width: 0;
+  height: 100%; overflow-y: auto;
   box-sizing: border-box; padding: 18px 24px;
   border-right: 2px solid #d0d7de;
   background: rgba(0, 0, 0, 0.015);
 }
+body.editing.split-view .split-resizer {
+  order: 1;
+  display: block; flex: 0 0 6px; width: 6px; margin-left: -4px; margin-right: -2px;
+  cursor: col-resize; background: transparent; z-index: 5;
+  transition: background 0.15s ease;
+}
+body.editing.split-view .split-resizer:hover,
+body.editing.split-view .split-resizer.dragging,
+body.editing.split-view .split-resizer:focus-visible {
+  background: rgba(9, 105, 218, 0.35); outline: none;
+}
+body.split-resizing { cursor: col-resize; user-select: none; -webkit-user-select: none; }
 body.editing.split-view #preview {
   order: 2;
-  display: block !important; flex: 1 1 50%; width: 50%; min-width: 0;
+  display: block !important; flex: 1 1 0%; width: auto; min-width: 0;
+  height: 100%; overflow-y: auto;
   box-sizing: border-box; padding: 18px 24px;
   border-left: none;
+}
+body.editing.split-view #doc-notice { display: none !important; }
+@media (max-width: 680px) {
+  body.editing.split-view #app {
+    flex-direction: column; height: auto; overflow: visible;
+  }
+  body.editing.split-view #editor {
+    flex: none; width: 100%; height: 48vh; border-right: none; border-bottom: 2px solid #d0d7de;
+  }
+  body.editing.split-view .split-resizer { display: none; }
+  body.editing.split-view #preview {
+    flex: none; width: 100%; height: auto; overflow-y: visible;
+  }
 }
 body.no-wrap #editor {
   white-space: pre; overflow-x: auto; word-break: normal;
@@ -920,9 +965,7 @@ body.no-wrap #preview pre {
 }
 body.editing #app { max-width: none; padding: 0; }
 body.editing #btn-open,
-body.editing #btn-search,
 body.editing #btn-print { display: none; }
-body.editing .findbar { display: none !important; }
 
 @page {
   margin: 12mm;

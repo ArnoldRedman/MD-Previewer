@@ -85,6 +85,10 @@ pub(crate) enum IpcMessage {
     ExternalChangeResolved {
         dirty: bool,
     },
+    /// 页内冲突条点击「加载磁盘版本」：放弃未保存编辑并重读磁盘
+    ExternalChangeDiscard,
+    /// Ctrl+Shift+T：重新打开最近关闭的标签
+    ReopenClosedTab,
     Print,
     Ready,
     Refresh,
@@ -113,6 +117,8 @@ pub(crate) fn parse_ipc_message(body: &str) -> Option<IpcMessage> {
         "edit-mode:0" => Some(IpcMessage::EditMode(false)),
         "external-change:dirty" => Some(IpcMessage::ExternalChangeResolved { dirty: true }),
         "external-change:clean" => Some(IpcMessage::ExternalChangeResolved { dirty: false }),
+        "external-change:discard" => Some(IpcMessage::ExternalChangeDiscard),
+        "reopen-tab" => Some(IpcMessage::ReopenClosedTab),
         "print" => Some(IpcMessage::Print),
         "ready" => Some(IpcMessage::Ready),
         "refresh" => Some(IpcMessage::Refresh),

@@ -162,6 +162,12 @@ await page.evaluate(() => {
       '  A[Open] --> B[Preview]',
       '```',
       '',
+      '## Second section',
+      '',
+      '![Sample](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==)',
+      '',
+      '<script>window.__bad = 1;</script><iframe src="https://evil.example"></iframe><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="window.__bad=1"><div class="injected-overlay" style="position:fixed;inset:0">overlay</div>',
+      '',
       '[bad](javascript:window.__bad=1)'
     ].join('\n')
   });
@@ -177,10 +183,36 @@ const searchingTop = await page.locator('#app').boundingBox();
 await page.locator('#search-input').fill('math');
 await page.waitForSelector('mark.search-hit.current', { timeout: 1000 });
 const searchHitCount = await page.locator('mark.search-hit').count();
+const initialSearchState = await page.locator('#search-count').textContent();
+await page.locator('#search-next').click();
+const nextSearchState = await page.locator('#search-count').textContent();
+await page.locator('#search-prev').click();
+const prevSearchState = await page.locator('#search-count').textContent();
 await page.locator('#search-close').click();
 const afterSearchTop = await page.locator('#app').boundingBox();
-await page.locator('a[href^="javascript:"]').click();
+
+// TOC 抽屉打开与关闭
+await page.locator('#toc-toggle').click();
+const tocInfo = await page.evaluate(() => ({
+  drawerOpen: !document.getElementById('toc-drawer').hidden,
+  itemCount: document.querySelectorAll('#toc-list .toc-item').length,
+}));
+await page.locator('#toc-list .toc-item').nth(1).click();
+const tocClosed = await page.evaluate(() => document.getElementById('toc-drawer').hidden);
+
+// 图片点击放大灯箱与双击缩放
+await page.locator('#preview img[alt="Sample"]').click();
+const lbOpen = await page.evaluate(() => !document.getElementById('mobile-lightbox').hidden);
+await page.locator('#mobile-lb-img').dblclick();
+const lbZoomed = await page.locator('#mobile-lb-reset').textContent();
+await page.locator('#mobile-lb-close').click();
+const lbClosed = await page.evaluate(() => document.getElementById('mobile-lightbox').hidden);
+
 await page.emulateMedia({ colorScheme: 'dark' });
+await page.waitForFunction(() => {
+  const el = document.querySelector('.mdp-mermaid');
+  return el && el.dataset.mermaidTheme === 'dark';
+}, null, { timeout: 5000 });
 const darkAlert = await page.evaluate(() => ({
   background: getComputedStyle(document.querySelector('.markdown-alert-important')).backgroundColor,
   titleColor: getComputedStyle(document.querySelector('.markdown-alert-important .markdown-alert-title')).color
@@ -191,6 +223,7 @@ const result = await page.evaluate((searchHits) => ({
   title: document.getElementById('title').textContent,
   katex: document.querySelectorAll('.katex').length,
   mermaidSvg: document.querySelectorAll('.mdp-mermaid svg').length,
+  mermaidTheme: document.querySelector('.mdp-mermaid')?.dataset.mermaidTheme,
   alertTitle: document.querySelector('.markdown-alert-important .markdown-alert-title')?.textContent.trim(),
   alertText: document.querySelector('.markdown-alert-important p:not(.markdown-alert-title)')?.textContent.trim(),
   alertBg: getComputedStyle(document.querySelector('.markdown-alert-important')).backgroundColor,
@@ -201,7 +234,11 @@ const result = await page.evaluate((searchHits) => ({
   printTopbarDisplay: getComputedStyle(document.getElementById('topbar')).display,
   printSearchDisplay: getComputedStyle(document.getElementById('search-box')).display,
   printPreviewDisplay: getComputedStyle(document.getElementById('preview')).display,
-  bad: window.__bad === 1
+  bad: window.__bad === 1,
+  sanitizedScripts: document.querySelectorAll('#preview script, #preview iframe').length,
+  sanitizedOnError: document.querySelectorAll('#preview [onerror]').length,
+  sanitizedStyleAttr: document.querySelector('#preview .injected-overlay')?.hasAttribute('style') ? 1 : 0,
+  sanitizedJsHref: document.querySelectorAll('#preview a[href^="javascript:"]').length
 }), searchHitCount);
 
 await page.evaluate(() => {
@@ -248,8 +285,23 @@ if (darkAlert.background !== 'rgb(22, 27, 34)' ||
     darkAlert.titleColor !== 'rgb(163, 113, 247)') {
   throw new Error(`Dark alert style check failed: ${JSON.stringify(darkAlert)}`);
 }
-if (result.topActionIcons !== 3) {
+if (result.topActionIcons !== 4) {
   throw new Error(`Toolbar icons missing: ${JSON.stringify(result)}`);
+}
+if (initialSearchState !== '1/2' || nextSearchState !== '2/2' || prevSearchState !== '1/2') {
+  throw new Error(`Mobile search prev/next failed: ${JSON.stringify({ initialSearchState, nextSearchState, prevSearchState })}`);
+}
+if (!tocInfo.drawerOpen || tocInfo.itemCount !== 2 || !tocClosed) {
+  throw new Error(`Mobile TOC drawer failed: ${JSON.stringify({ tocInfo, tocClosed })}`);
+}
+if (!lbOpen || lbZoomed !== '200%' || !lbClosed) {
+  throw new Error(`Mobile lightbox failed: ${JSON.stringify({ lbOpen, lbZoomed, lbClosed })}`);
+}
+if (result.mermaidTheme !== 'dark') {
+  throw new Error(`Mermaid did not redraw on dark theme switch: ${JSON.stringify(result)}`);
+}
+if (result.sanitizedScripts !== 0 || result.sanitizedOnError !== 0 || result.sanitizedStyleAttr !== 0 || result.sanitizedJsHref !== 0) {
+  throw new Error(`Mobile HTML sanitizer missed unsafe markup: ${JSON.stringify(result)}`);
 }
 if (Math.abs(beforeSearchTop.y - searchingTop.y) > 1 ||
     Math.abs(beforeSearchTop.y - afterSearchTop.y) > 1) {

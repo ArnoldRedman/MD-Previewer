@@ -630,13 +630,25 @@ impl App {
         }
     }
 
-    pub(crate) fn render_preview(&self, content: &str) {
+    /// Ctrl+Shift+T：从最近关闭的标签栈里找回最近一个仍存在的文件
+    pub(crate) fn reopen_closed_tab(&mut self) {
+        while let Some(path) = self.session.pop_closed_tab() {
+            if path.is_file() {
+                self.open_checked_paths(vec![path], false);
+                return;
+            }
+        }
+    }
+
+    pub(crate) fn render_preview(&mut self, content: &str) {
         let Some(path) = self.session.active().map(|tab| tab.path.clone()) else {
             return;
         };
         // 同上：编辑中的实时预览也按这个标签选定的渲染方式
         let force_markdown = self.session.active().is_some_and(|tab| tab.force_markdown);
         let (html, flags, _, _) = document_to_html(&path, content, force_markdown);
+        // 编辑中首次输入公式或 Mermaid 时，按需补注入前端增强资产
+        self.bootstrap_enhancers(flags);
         self.eval(&format!(
             "if(window.__setLivePreview)window.__setLivePreview('{}', {}, {});",
             escape_js(&html),
@@ -664,17 +676,25 @@ impl App {
         }
         if should_protect_external_change(webview_dirty, self.session.active_is_dirty()) {
             self.session.set_active_dirty(true);
-            self.eval("if(window.__mdPreviewerPauseAutosave)window.__mdPreviewerPauseAutosave();");
+            self.eval("if(window.__mdPreviewerPauseAutosave)window.__mdPreviewerPauseAutosave();if(window.__showExternalConflictNotice)window.__showExternalConflictNotice(true);");
             self.refresh_tabs();
-            if self.warned_external_change.as_ref() != Some(&path) {
-                show_warning_dialog(
-                    "File Changed on Disk",
-                    "Automatic saving is paused and your edits are still in the editor. Press Cmd/Ctrl+S to replace the disk version, or reopen the file to keep the external version.",
-                );
-                self.warned_external_change = Some(path);
-            }
+            self.warned_external_change = Some(path);
             return;
         }
+        self.render_active();
+        self.persist_session();
+    }
+
+    /// 用户在页内外部冲突条点击「加载磁盘版本」：放弃未保存内容并按磁盘重绘
+    pub(crate) fn on_external_change_discard(&mut self) {
+        let Some(path) = self.session.active().map(|tab| tab.path.clone()) else {
+            return;
+        };
+        if self.warned_external_change.as_ref() == Some(&path) {
+            self.warned_external_change = None;
+        }
+        self.session.mark_saved(&path);
+        self.eval("if(window.__markSaved)window.__markSaved();");
         self.render_active();
         self.persist_session();
     }
@@ -952,6 +972,8 @@ impl App {
                 }
             }
             IpcMessage::ExternalChangeResolved { dirty } => self.on_external_change_resolved(dirty),
+            IpcMessage::ExternalChangeDiscard => self.on_external_change_discard(),
+            IpcMessage::ReopenClosedTab => self.reopen_closed_tab(),
             IpcMessage::RenderMarkdownAnyway => self.render_active_as_markdown(),
             IpcMessage::ReadingProgress { tab_id, progress } => {
                 self.on_reading_progress(tab_id, progress)

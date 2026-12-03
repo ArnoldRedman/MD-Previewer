@@ -652,9 +652,9 @@ pub(crate) fn page_blocks_native_preview_reload_paths() {
     assert!(page.contains("id=\"btn-check-update\""));
     assert!(page.contains("id=\"update-modal\""));
     assert!(page.contains("Cmd/Ctrl+F"));
-    assert!(
-        page.contains("if (inEdit()) return;\n\t      e.preventDefault();\n\t      showFind();")
-    );
+    assert!(page.contains(
+        "if (!isShortcutEnabled('find')) return;\n\t      e.preventDefault();\n\t      showFind();"
+    ));
     assert!(page.contains("body.editing #btn-open"));
     assert!(page.contains("id=\"topbar\""));
     assert!(page.contains("top: var(--bar-top); z-index: 110;"));
@@ -664,7 +664,7 @@ pub(crate) fn page_blocks_native_preview_reload_paths() {
     assert!(page.contains("body.empty #topbar { display: none; }"));
     assert!(!page.contains("position: fixed; top: var(--chrome-top); right: 12px;"));
     assert!(!page.contains(".toolbar { opacity: 0; pointer-events: none; }"));
-    assert!(page.contains("body.editing .findbar { display: none !important; }"));
+    assert!(!page.contains("body.editing .findbar { display: none !important; }"));
     assert!(page.contains("ta.focus({ preventScroll: true })"));
     assert!(page.contains("window.__setEmptyPreview"));
     assert!(page.contains("id=\"tabbar\""));
@@ -1876,5 +1876,44 @@ pub(crate) fn reading_positions_keep_records_on_missing_volumes() {
         reloaded.get(&unmounted),
         Some(0.25),
         "目录整块不存在（盘没挂）时记录要留着"
+    );
+}
+
+#[test]
+pub(crate) fn closed_tabs_stack_tracks_and_dedups_for_reopen() {
+    let dir = temp_test_dir("closed-tabs");
+    let a = dir.join("a.md");
+    let b = dir.join("b.md");
+    let c = dir.join("c.md");
+    fs::write(&a, "# A").unwrap();
+    fs::write(&b, "# B").unwrap();
+    fs::write(&c, "# C").unwrap();
+
+    let mut session = DocumentSession::default();
+    let id_a = session.open(a.clone(), false);
+    let id_b = session.open(b.clone(), false);
+    let id_c = session.open(c.clone(), false);
+
+    assert!(session.close(id_b));
+    assert!(session.close(id_c));
+    // 后关的先弹，且已重新打开的会被自动跳过
+    assert_eq!(session.pop_closed_tab(), Some(c.clone()));
+    session.open(b.clone(), false);
+    assert_eq!(session.pop_closed_tab(), None);
+
+    // 关闭其他标签时，被关闭的也进栈
+    assert!(session.close_others(id_a));
+    assert_eq!(session.pop_closed_tab(), Some(b));
+}
+
+#[test]
+pub(crate) fn parses_reopen_tab_and_external_change_discard_ipc() {
+    assert_eq!(
+        parse_ipc_message("reopen-tab"),
+        Some(IpcMessage::ReopenClosedTab)
+    );
+    assert_eq!(
+        parse_ipc_message("external-change:discard"),
+        Some(IpcMessage::ExternalChangeDiscard)
     );
 }

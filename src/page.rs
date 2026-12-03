@@ -164,6 +164,22 @@ pub(crate) fn build_page_with_encoding(
         ("sidebar_folder", s.sidebar_folder.to_string()),
         ("sidebar_recent", s.sidebar_recent.to_string()),
         ("sidebar_outline", s.sidebar_outline.to_string()),
+        (
+            "sidebar_filter_placeholder",
+            s.sidebar_filter_placeholder.to_string(),
+        ),
+        (
+            "external_conflict_notice",
+            s.external_conflict_notice.to_string(),
+        ),
+        (
+            "external_conflict_overwrite",
+            s.external_conflict_overwrite.to_string(),
+        ),
+        (
+            "external_conflict_reload",
+            s.external_conflict_reload.to_string(),
+        ),
         ("sidebar_resizer", s.sidebar_resizer.to_string()),
         ("recent_clear_all", s.recent_clear_all.to_string()),
         ("btn_open", s.btn_open.to_string()),
@@ -219,6 +235,7 @@ pub(crate) fn build_page_with_encoding(
         ("btn_open_log", s.btn_open_log.to_string()),
         ("btn_clear_log", s.btn_clear_log.to_string()),
         ("shortcut_close_tab", s.shortcut_close_tab.to_string()),
+        ("shortcut_reopen_tab", s.shortcut_reopen_tab.to_string()),
         ("shortcut_switch_tab", s.shortcut_switch_tab.to_string()),
         ("switch_tab_title", s.switch_tab_title.to_string()),
         ("switch_tab_hint", s.switch_tab_hint.to_string()),

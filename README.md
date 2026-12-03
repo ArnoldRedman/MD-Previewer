@@ -117,7 +117,7 @@ To check features by hand: open [`samples/manual-check.md`](samples/manual-check
 
 MD Previewer has no accounts, telemetry, analytics, or background update requests. Web links open only after user interaction; Markdown, diagrams, formulas, and code highlighting render locally. Documents can still reference remote images or other web resources, which the system WebView may request when rendering them.
 
-The current fork baseline still permits raw HTML from Markdown. Until HTML sanitizing is implemented, open only documents you trust.
+Raw HTML in Markdown is sanitized through an allowlist on both desktop and mobile renderers: scripts, embeds, event handlers, inline styles, and unsafe URI schemes are stripped before rendering.
 
 ## Fork identity
 

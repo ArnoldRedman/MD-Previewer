@@ -16,10 +16,13 @@
     <div id="search-box" hidden>
       <input id="search-input" type="search" placeholder="Find" autocomplete="off" autocapitalize="none">
       <span id="search-count">0</span>
+      <button id="search-prev" class="tool-button" type="button" aria-label="Previous match" title="Previous"></button>
+      <button id="search-next" class="tool-button" type="button" aria-label="Next match" title="Next"></button>
       <button id="search-close" class="tool-button" type="button" aria-label="Close search" title="Close search"></button>
     </div>
     <nav id="top-actions" aria-label="Document actions">
       <button id="top-open" class="open-file tool-button" type="button" aria-label="Open Markdown file" title="Open"></button>
+      <button id="toc-toggle" class="tool-button" type="button" aria-label="Table of contents" title="Outline" hidden></button>
       <button id="search-toggle" class="tool-button" type="button" aria-label="Find in document" title="Find"></button>
       <button id="print-file" class="tool-button" type="button" aria-label="Print document" title="Print"></button>
     </nav>
@@ -36,6 +39,26 @@
     </section>
     <article id="preview" aria-live="polite"></article>
   </main>
+  <div id="toc-backdrop" hidden></div>
+  <aside id="toc-drawer" aria-label="Table of contents" hidden>
+    <div class="toc-header">
+      <span class="toc-title">Outline</span>
+      <button id="toc-close" class="tool-button" type="button" aria-label="Close outline" title="Close"></button>
+    </div>
+    <div id="toc-list"></div>
+  </aside>
+  <div id="mobile-lightbox" role="dialog" aria-modal="true" hidden>
+    <div class="mobile-lb-toolbar">
+      <button id="mobile-lb-out" type="button" aria-label="Zoom out">−</button>
+      <button id="mobile-lb-reset" type="button" aria-label="Reset zoom">100%</button>
+      <button id="mobile-lb-in" type="button" aria-label="Zoom in">+</button>
+      <button id="mobile-lb-close" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="mobile-lb-stage">
+      <img id="mobile-lb-img" alt="">
+    </div>
+    <div id="mobile-lb-caption"></div>
+  </div>
   <script src="vendor/marked.umd.js"></script>
   <script src="vendor/highlight.min.js"></script>
   <script src="vendor/delphi.min.js"></script>

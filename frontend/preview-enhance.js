@@ -2,6 +2,7 @@
   var flags = window.__mdPreviewerFeatureFlags || { math: false, mermaid: false };
   var mermaidSeq = 0;
   var anchorNavigationBound = false;
+  var mermaidThemeBound = false;
 
   function idle(fn) {
     return (window.requestIdleCallback || function(cb) { return setTimeout(cb, 0); })(fn);
@@ -167,13 +168,16 @@
   function renderMermaid(container, source) {
     if (!window.mermaid || !window.mermaid.render) return;
     var id = 'mdp-mermaid-' + (++mermaidSeq);
+    var theme = currentMermaidTheme();
     try {
       window.mermaid.initialize({
         startOnLoad: false,
         securityLevel: 'strict',
-        theme: currentMermaidTheme()
+        theme: theme
       });
       Promise.resolve(window.mermaid.render(id, source)).then(function(result) {
+        container.className = 'mdp-mermaid';
+        container.dataset.mermaidTheme = theme;
         container.innerHTML = result.svg || result;
       }).catch(function(err) {
         container.className = 'mdp-mermaid-error';
@@ -187,8 +191,28 @@
     }
   }
 
+  function rerenderMermaid() {
+    var root = document.getElementById('preview');
+    if (!root || !window.mermaid) return;
+    var nodes = root.querySelectorAll('.mdp-mermaid[data-mermaid-source]');
+    Array.prototype.forEach.call(nodes, function(container) {
+      var source = container.dataset.mermaidSource;
+      if (source) renderMermaid(container, source);
+    });
+  }
+
+  function bindMermaidThemeSync() {
+    if (mermaidThemeBound || !window.matchMedia) return;
+    mermaidThemeBound = true;
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    var onChange = function() { rerenderMermaid(); };
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else if (mq.addListener) mq.addListener(onChange);
+  }
+
   function enhanceMermaid(root) {
     if (!flags.mermaid || !window.mermaid) return;
+    bindMermaidThemeSync();
     var nodes = root.querySelectorAll('pre > code.language-mermaid, pre > code.mermaid');
     Array.prototype.forEach.call(nodes, function(code) {
       var pre = code.parentElement;
@@ -197,6 +221,7 @@
       var source = code.textContent;
       var container = document.createElement('div');
       container.className = 'mdp-mermaid';
+      container.dataset.mermaidSource = source;
       container.textContent = source;
       pre.parentNode.replaceChild(container, pre);
       renderMermaid(container, source);
@@ -416,10 +441,22 @@
     document.head.appendChild(style);
   };
 
-  window.__enhancePreview = function() {
+  window.__rerenderMermaid = rerenderMermaid;
+
+  window.__enhancePreview = function(options) {
     var root = document.getElementById('preview');
     if (!root) return;
     bindAnchorNavigation();
+    if (options && options.immediate) {
+      enhanceTables(root);
+      enhanceAlerts(root);
+      enhanceMarks(root);
+      idle(function() {
+        enhanceMath(root);
+        enhanceMermaid(root);
+      });
+      return;
+    }
     idle(function() {
       enhanceTables(root);
       enhanceAlerts(root);
