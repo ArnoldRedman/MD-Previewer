@@ -6,8 +6,10 @@ use crate::paths::is_listed_document;
 use crate::session::DocumentSession;
 use pulldown_cmark::Event as MdEvent;
 use pulldown_cmark::Parser;
+use std::cmp::Ordering;
+use std::collections::HashSet;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 const CHAPTER_DIGITS: &str =
     "0123456789０１２３４５６７８９一二三四五六七八九十百千万零两壹贰叁肆伍陆柒捌玖拾佰仟";
@@ -107,9 +109,90 @@ pub(crate) fn author_doc(raw_md: &str) -> AuthorDoc {
 
 /// 单个文件夹里列出的上限。目录是外部输入，遇到几千个文件的目录不该把界面拖死
 const MAX_FOLDER_FILES: usize = 200;
+const MAX_TREE_DEPTH: usize = 12;
 
-/// 当前文档同目录下可预览的文档，按文件名排序。只列这一层不递归：
-/// 侧栏的用途是在同一篇文档的邻居之间快速切换
+/// 自然排序：把连续数字段按数值大小比较，使 `第 2 章` 排在 `第 10 章` 之前
+pub(crate) fn natural_cmp(a: &str, b: &str) -> Ordering {
+    let mut ia = a.char_indices().peekable();
+    let mut ib = b.char_indices().peekable();
+    while let (Some(&(_, ca)), Some(&(_, cb))) = (ia.peek(), ib.peek()) {
+        if ca.is_ascii_digit() && cb.is_ascii_digit() {
+            let start_a = ia.peek().unwrap().0;
+            let mut end_a = start_a;
+            while let Some(&(idx, ch)) = ia.peek() {
+                if !ch.is_ascii_digit() {
+                    break;
+                }
+                end_a = idx + 1;
+                ia.next();
+            }
+            let start_b = ib.peek().unwrap().0;
+            let mut end_b = start_b;
+            while let Some(&(idx, ch)) = ib.peek() {
+                if !ch.is_ascii_digit() {
+                    break;
+                }
+                end_b = idx + 1;
+                ib.next();
+            }
+            let raw_a = &a[start_a..end_a];
+            let raw_b = &b[start_b..end_b];
+            let trimmed_a = raw_a.trim_start_matches('0');
+            let trimmed_b = raw_b.trim_start_matches('0');
+            let ord = trimmed_a
+                .len()
+                .cmp(&trimmed_b.len())
+                .then_with(|| trimmed_a.cmp(trimmed_b))
+                .then_with(|| raw_a.len().cmp(&raw_b.len()));
+            if ord != Ordering::Equal {
+                return ord;
+            }
+        } else {
+            ia.next();
+            ib.next();
+            let ord = ca.to_lowercase().cmp(cb.to_lowercase());
+            if ord != Ordering::Equal {
+                return ord;
+            }
+        }
+    }
+    ia.peek().is_some().cmp(&ib.peek().is_some())
+}
+
+pub(crate) fn validate_entry_name(raw: &str) -> Result<&str, &'static str> {
+    let name = raw.trim();
+    if name.is_empty() || name == "." || name == ".." || name.ends_with('.') {
+        return Err("invalid");
+    }
+    if name.chars().any(|c| {
+        matches!(
+            c,
+            '/' | '\\' | '\0' | ':' | '*' | '?' | '"' | '<' | '>' | '|'
+        )
+    }) {
+        return Err("invalid");
+    }
+    let mut components = Path::new(name).components();
+    match (components.next(), components.next()) {
+        (Some(Component::Normal(_)), None) => Ok(name),
+        _ => Err("invalid"),
+    }
+}
+
+pub(crate) fn new_sidebar_file_path(dir: &Path, name: &str) -> PathBuf {
+    let mut path = dir.join(name);
+    if path.extension().is_none() {
+        path.set_extension("md");
+    }
+    path
+}
+
+fn is_skipped_dir(name: &str) -> bool {
+    matches!(name, ".git" | "node_modules")
+}
+
+/// 当前文档同目录下可预览的文档，按自然序号排序
+#[cfg(test)]
 pub(crate) fn folder_documents(active: Option<&Path>) -> Vec<PathBuf> {
     let Some(dir) = active.and_then(Path::parent) else {
         return Vec::new();
@@ -122,10 +205,16 @@ pub(crate) fn folder_documents(active: Option<&Path>) -> Vec<PathBuf> {
         .map(|entry| entry.path())
         .filter(|path| path.is_file() && is_listed_document(path))
         .collect::<Vec<_>>();
-    files.sort_by_key(|path| {
-        path.file_name()
-            .map(|name| name.to_string_lossy().to_lowercase())
-            .unwrap_or_default()
+    files.sort_by(|a, b| {
+        let name_a = a
+            .file_name()
+            .map(|name| name.to_string_lossy())
+            .unwrap_or_default();
+        let name_b = b
+            .file_name()
+            .map(|name| name.to_string_lossy())
+            .unwrap_or_default();
+        natural_cmp(&name_a, &name_b)
     });
     files.truncate(MAX_FOLDER_FILES);
     files
@@ -151,18 +240,123 @@ fn sidebar_entry_json(path: &Path, active: Option<&Path>) -> serde_json::Value {
     })
 }
 
-pub(crate) fn sidebar_json(session: &DocumentSession, recent: &[PathBuf]) -> String {
+fn collect_tree_entries(
+    dir: &Path,
+    depth: usize,
+    active: Option<&Path>,
+    expanded: &HashSet<PathBuf>,
+    out: &mut Vec<serde_json::Value>,
+) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    let mut dirs = Vec::new();
+    let mut files = Vec::new();
+    for entry in entries.filter_map(Result::ok) {
+        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().to_string();
+        if path.is_dir() {
+            if !is_skipped_dir(&name) {
+                dirs.push((name, path));
+            }
+        } else if path.is_file() && is_listed_document(&path) {
+            files.push((name, path));
+        }
+    }
+    dirs.sort_by(|a, b| natural_cmp(&a.0, &b.0));
+    files.sort_by(|a, b| natural_cmp(&a.0, &b.0));
+
+    let mut emitted = 0usize;
+    for (name, path) in dirs {
+        if emitted >= MAX_FOLDER_FILES {
+            break;
+        }
+        emitted += 1;
+        let is_expanded = depth + 1 < MAX_TREE_DEPTH && expanded.contains(&path);
+        let dir_name = path
+            .parent()
+            .and_then(Path::file_name)
+            .map(|dir| dir.to_string_lossy().to_string())
+            .unwrap_or_default();
+        out.push(serde_json::json!({
+            "path": path.to_string_lossy(),
+            "name": name,
+            "dir": dir_name,
+            "kind": "dir",
+            "depth": depth,
+            "expanded": is_expanded,
+            "active": false,
+        }));
+        if is_expanded {
+            collect_tree_entries(&path, depth + 1, active, expanded, out);
+        }
+    }
+    for (name, path) in files {
+        if emitted >= MAX_FOLDER_FILES {
+            break;
+        }
+        emitted += 1;
+        let dir_name = path
+            .parent()
+            .and_then(Path::file_name)
+            .map(|dir| dir.to_string_lossy().to_string())
+            .unwrap_or_default();
+        out.push(serde_json::json!({
+            "path": path.to_string_lossy(),
+            "name": name,
+            "dir": dir_name,
+            "kind": "file",
+            "depth": depth,
+            "expanded": false,
+            "active": Some(path.as_path()) == active,
+        }));
+    }
+}
+
+pub(crate) fn sidebar_tree_json(
+    session: &DocumentSession,
+    recent: &[PathBuf],
+    root_override: Option<&Path>,
+    expanded: &HashSet<PathBuf>,
+) -> String {
     let active = session.active().map(|tab| tab.path.clone());
     let active = active.as_deref();
-    let folder = folder_documents(active)
-        .iter()
-        .map(|path| sidebar_entry_json(path, active))
-        .collect::<Vec<_>>();
+    let root = root_override
+        .filter(|path| path.is_dir())
+        .or_else(|| active.and_then(Path::parent));
+    let mut folder = Vec::new();
+    if let Some(root) = root {
+        collect_tree_entries(root, 0, active, expanded, &mut folder);
+    }
+    let root_str = root
+        .map(|path| path.to_string_lossy().to_string())
+        .unwrap_or_default();
+    let root_name = root
+        .map(|path| {
+            path.file_name()
+                .map(|name| name.to_string_lossy().to_string())
+                .filter(|name| !name.is_empty())
+                .unwrap_or_else(|| path.to_string_lossy().to_string())
+        })
+        .unwrap_or_default();
+    let can_go_up = root.and_then(Path::parent).is_some();
     let recent = recent
         .iter()
         .map(|path| sidebar_entry_json(path, active))
         .collect::<Vec<_>>();
-    serde_json::json!({ "folder": folder, "recent": recent }).to_string()
+    serde_json::json!({
+        "root": root_str,
+        "rootName": root_name,
+        "canGoUp": can_go_up,
+        "folder": folder,
+        "recent": recent,
+    })
+    .to_string()
+}
+
+#[cfg(test)]
+pub(crate) fn sidebar_json(session: &DocumentSession, recent: &[PathBuf]) -> String {
+    sidebar_tree_json(session, recent, None, &HashSet::new())
 }
 
 pub(crate) fn tabs_json(session: &DocumentSession) -> String {
@@ -182,6 +376,7 @@ pub(crate) fn tabs_json(session: &DocumentSession) -> String {
                 "active": session.active_id == Some(tab.id),
                 "missing": tab.missing,
                 "dirty": tab.dirty,
+                "pinned": tab.pinned,
             })
         })
         .collect::<Vec<_>>();

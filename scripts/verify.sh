@@ -129,6 +129,7 @@ if command -v node >/dev/null 2>&1 && node -e "import('playwright')" >/dev/null 
   node scripts/verify-landing-page.mjs
   node scripts/verify-shortcuts-settings-logs.mjs
   node scripts/verify-editor-and-ux-enhancements.mjs
+  node scripts/verify-desktop-rider-ui.mjs
   node mobile/scripts/verify-mobile-renderer.mjs
 else
   echo "[verify] browser checks skipped: Playwright unavailable"

@@ -24,12 +24,16 @@ use crate::paths::{
 use crate::platform::linux_webkit_compat_env;
 use crate::reading::ReadingPositions;
 use crate::sanitize::is_safe_url;
-use crate::session::strip_verbatim_prefix;
-use crate::sidebar::{author_doc, folder_documents, sidebar_json, strip_chapter_prefix};
+use crate::session::{normalize_path, strip_verbatim_prefix};
+use crate::sidebar::{
+    author_doc, folder_documents, natural_cmp, new_sidebar_file_path, sidebar_json,
+    sidebar_tree_json, strip_chapter_prefix, validate_entry_name,
+};
 use crate::updater;
 use crate::watch::{event_should_reload_file, watch_scope_for_file};
 use crate::webview::{is_script_bearing_url, navigation_decision, Navigation};
 use notify::{Event, EventKind};
+use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -462,6 +466,123 @@ pub(crate) fn sidebar_json_marks_the_active_document_and_carries_recent_director
     assert_eq!(shown_dir, dir.file_name().unwrap().to_string_lossy());
     assert!(!shown_dir.contains(std::path::MAIN_SEPARATOR));
     let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+pub(crate) fn folder_documents_uses_natural_sort_for_chapters() {
+    let dir = temp_test_dir("natural-sort");
+    for name in [
+        "第 10 章.md",
+        "第 2 章.md",
+        "第 1 章.md",
+        "ch10.md",
+        "ch2.md",
+    ] {
+        fs::write(dir.join(name), "x").unwrap();
+    }
+    let files = folder_documents(Some(&dir.join("第 1 章.md")));
+    let names = files
+        .iter()
+        .map(|p| p.file_name().unwrap().to_string_lossy().to_string())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        names,
+        vec![
+            "ch2.md",
+            "ch10.md",
+            "第 1 章.md",
+            "第 2 章.md",
+            "第 10 章.md"
+        ]
+    );
+    assert_eq!(
+        natural_cmp("第 2 章.md", "第 10 章.md"),
+        std::cmp::Ordering::Less
+    );
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+pub(crate) fn sidebar_tree_json_lazily_expands_directories_and_skips_ignored() {
+    let dir = temp_test_dir("sidebar-tree");
+    let ch_dir = dir.join("章节");
+    let outline_dir = dir.join("大纲");
+    fs::create_dir_all(&ch_dir).unwrap();
+    fs::create_dir_all(&outline_dir).unwrap();
+    fs::create_dir_all(dir.join(".git")).unwrap();
+    fs::create_dir_all(dir.join("node_modules")).unwrap();
+    fs::write(dir.join(".git").join("HEAD.md"), "x").unwrap();
+    fs::write(dir.join("node_modules").join("pkg.md"), "x").unwrap();
+    fs::write(dir.join("说明.md"), "root").unwrap();
+    fs::write(ch_dir.join("第 10 章.md"), "10").unwrap();
+    fs::write(ch_dir.join("第 2 章.md"), "2").unwrap();
+    fs::write(outline_dir.join("总纲.md"), "o").unwrap();
+
+    let mut session = DocumentSession::default();
+    session.open(ch_dir.join("第 2 章.md"), false);
+    let root = normalize_path(dir.clone());
+
+    let collapsed: serde_json::Value = serde_json::from_str(&sidebar_tree_json(
+        &session,
+        &[],
+        Some(&root),
+        &HashSet::new(),
+    ))
+    .unwrap();
+    assert_eq!(collapsed["canGoUp"], serde_json::json!(true));
+    let items = collapsed["folder"].as_array().unwrap();
+    let names: Vec<&str> = items.iter().map(|i| i["name"].as_str().unwrap()).collect();
+    assert_eq!(names, vec!["大纲", "章节", "说明.md"]);
+    assert_eq!(items[0]["kind"], serde_json::json!("dir"));
+    assert_eq!(items[2]["kind"], serde_json::json!("file"));
+
+    let mut expanded_set = HashSet::new();
+    expanded_set.insert(normalize_path(ch_dir));
+    let expanded: serde_json::Value = serde_json::from_str(&sidebar_tree_json(
+        &session,
+        &[],
+        Some(&root),
+        &expanded_set,
+    ))
+    .unwrap();
+    let exp_items = expanded["folder"].as_array().unwrap();
+    let exp_pairs: Vec<(&str, u64)> = exp_items
+        .iter()
+        .map(|i| (i["name"].as_str().unwrap(), i["depth"].as_u64().unwrap()))
+        .collect();
+    assert_eq!(
+        exp_pairs,
+        vec![
+            ("大纲", 0),
+            ("章节", 0),
+            ("第 2 章.md", 1),
+            ("第 10 章.md", 1),
+            ("说明.md", 0),
+        ]
+    );
+    assert_eq!(exp_items[2]["active"], serde_json::json!(true));
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+pub(crate) fn validate_entry_name_and_new_file_path() {
+    assert_eq!(validate_entry_name("  第 3 章  "), Ok("第 3 章"));
+    assert!(validate_entry_name("").is_err());
+    assert!(validate_entry_name("..").is_err());
+    assert!(validate_entry_name("a/b").is_err());
+    assert!(validate_entry_name("a\\b").is_err());
+    assert!(validate_entry_name("bad:name").is_err());
+    assert!(validate_entry_name("dot.").is_err());
+
+    let dir = Path::new("D:/book");
+    assert_eq!(
+        new_sidebar_file_path(dir, "第 3 章"),
+        dir.join("第 3 章.md")
+    );
+    assert_eq!(
+        new_sidebar_file_path(dir, "notes.txt"),
+        dir.join("notes.txt")
+    );
 }
 
 #[test]
@@ -1049,9 +1170,21 @@ pub(crate) fn build_page_includes_all_ux_enhancement_components() {
     assert!(page.contains("data-sidebar-section=\"outline\""));
     assert!(page.contains("id=\"btn-split\""));
     assert!(page.contains("id=\"tab-context-menu\""));
+    assert!(page.contains("data-tab-action=\"toggle-pin\""));
     assert!(page.contains("data-tab-action=\"close-others\""));
+    assert!(page.contains("data-tab-action=\"close-left\""));
+    assert!(page.contains("data-tab-action=\"close-right\""));
+    assert!(page.contains("data-tab-action=\"close-all\""));
     assert!(page.contains("data-tab-action=\"copy-path\""));
     assert!(page.contains("data-tab-action=\"reveal\""));
+    assert!(page.contains("id=\"folder-context-menu\""));
+    assert!(page.contains("id=\"input-modal\""));
+    assert!(page.contains("class=\"sidebar-stripe\""));
+    assert!(page.contains("id=\"btn-sidebar-locate\""));
+    assert!(page.contains("id=\"btn-sidebar-collapse\""));
+    assert!(page.contains("id=\"btn-sidebar-refresh\""));
+    assert!(page.contains("id=\"btn-sidebar-up\""));
+    assert!(page.contains("id=\"btn-sidebar-open-folder\""));
     assert!(page.contains("id=\"recent-context-menu\""));
     assert!(page.contains("data-recent-action=\"reveal\""));
     assert!(page.contains("data-recent-action=\"copy-path\""));
@@ -1133,6 +1266,84 @@ pub(crate) fn ipc_messages_parse_into_typed_commands() {
             id: 7,
             content: None,
         })
+    );
+    assert_eq!(
+        parse_ipc_message("tab-action:toggle-pin:9"),
+        Some(IpcMessage::TabAction {
+            action: TabAction::TogglePin,
+            id: 9,
+            content: None,
+        })
+    );
+    assert_eq!(
+        parse_ipc_message("tab-action:close-left:4"),
+        Some(IpcMessage::TabAction {
+            action: TabAction::CloseLeft,
+            id: 4,
+            content: None,
+        })
+    );
+    assert_eq!(
+        parse_ipc_message("tab-action:close-right:5"),
+        Some(IpcMessage::TabAction {
+            action: TabAction::CloseRight,
+            id: 5,
+            content: None,
+        })
+    );
+    assert_eq!(
+        parse_ipc_message("tab-action:close-all:5"),
+        Some(IpcMessage::TabAction {
+            action: TabAction::CloseAll,
+            id: 5,
+            content: None,
+        })
+    );
+    assert_eq!(parse_ipc_message("sidebar-up"), Some(IpcMessage::SidebarUp));
+    assert_eq!(
+        parse_ipc_message("sidebar-open-folder"),
+        Some(IpcMessage::SidebarOpenFolder)
+    );
+    assert_eq!(
+        parse_ipc_message("sidebar-locate-active"),
+        Some(IpcMessage::SidebarLocateActive)
+    );
+    assert_eq!(
+        parse_ipc_message("sidebar-collapse-all"),
+        Some(IpcMessage::SidebarCollapseAll)
+    );
+    assert_eq!(
+        parse_ipc_message("sidebar-refresh"),
+        Some(IpcMessage::SidebarRefresh)
+    );
+    assert_eq!(
+        parse_ipc_message("sidebar-toggle-dir:D:\\book\\sub"),
+        Some(IpcMessage::SidebarToggleDir(PathBuf::from("D:\\book\\sub")))
+    );
+    assert_eq!(
+        parse_ipc_message("sidebar-create-file:D:\\book\n第 3 章"),
+        Some(IpcMessage::SidebarCreateFile {
+            dir: PathBuf::from("D:\\book"),
+            name: "第 3 章".to_string(),
+        })
+    );
+    assert_eq!(
+        parse_ipc_message("sidebar-create-dir:D:\\book\n大纲"),
+        Some(IpcMessage::SidebarCreateDir {
+            dir: PathBuf::from("D:\\book"),
+            name: "大纲".to_string(),
+        })
+    );
+    assert_eq!(
+        parse_ipc_message("sidebar-rename:D:\\book\\a.md\nb.md"),
+        Some(IpcMessage::SidebarRename {
+            path: PathBuf::from("D:\\book\\a.md"),
+            new_name: "b.md".to_string(),
+        })
+    );
+    assert_eq!(
+        parse_ipc_message("sidebar-delete:D:\\book\\a.md"),
+        Some(IpcMessage::SidebarDelete(PathBuf::from("D:\\book\\a.md")))
     );
     assert_eq!(
         parse_ipc_message("tab-action:activate:3\nline one\nline: two"),

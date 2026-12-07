@@ -31,6 +31,74 @@ pub(crate) fn reveal_in_file_manager(path: &Path) {
     }
 }
 
+/// 删除文件或目录：Windows 走系统回收站，其余平台直接移除
+#[cfg(target_os = "windows")]
+pub(crate) fn move_to_trash(path: &Path) -> std::io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    const FO_DELETE: u32 = 0x0003;
+    const FOF_SILENT: u16 = 0x0004;
+    const FOF_NOCONFIRMATION: u16 = 0x0010;
+    const FOF_ALLOWUNDO: u16 = 0x0040;
+    const FOF_NOERRORUI: u16 = 0x0400;
+
+    #[cfg_attr(target_pointer_width = "32", repr(C, packed(1)))]
+    #[cfg_attr(target_pointer_width = "64", repr(C))]
+    struct ShFileOpStructW {
+        hwnd: isize,
+        w_func: u32,
+        p_from: *const u16,
+        p_to: *const u16,
+        f_flags: u16,
+        f_any_operations_aborted: i32,
+        h_name_mappings: isize,
+        lpsz_progress_title: *const u16,
+    }
+
+    #[link(name = "shell32")]
+    extern "system" {
+        fn SHFileOperationW(lp_file_op: *mut ShFileOpStructW) -> i32;
+    }
+
+    let clean = crate::session::strip_verbatim_prefix(path.to_path_buf());
+    let mut wide: Vec<u16> = clean.as_os_str().encode_wide().collect();
+    if wide.contains(&0) {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "path contains NUL byte",
+        ));
+    }
+    wide.push(0);
+    wide.push(0);
+
+    let mut op = ShFileOpStructW {
+        hwnd: 0,
+        w_func: FO_DELETE,
+        p_from: wide.as_ptr(),
+        p_to: std::ptr::null(),
+        f_flags: FOF_SILENT | FOF_NOCONFIRMATION | FOF_ALLOWUNDO | FOF_NOERRORUI,
+        f_any_operations_aborted: 0,
+        h_name_mappings: 0,
+        lpsz_progress_title: std::ptr::null(),
+    };
+    let code = unsafe { SHFileOperationW(&mut op) };
+    if code == 0 && op.f_any_operations_aborted == 0 {
+        Ok(())
+    } else {
+        Err(std::io::Error::other(format!(
+            "SHFileOperationW failed with code {code}"
+        )))
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+pub(crate) fn move_to_trash(path: &Path) -> std::io::Result<()> {
+    if path.is_dir() {
+        std::fs::remove_dir_all(path)
+    } else {
+        std::fs::remove_file(path)
+    }
+}
+
 #[cfg(target_os = "macos")]
 pub(crate) fn register_as_default(_lang: Lang) {
     use std::process::Command;

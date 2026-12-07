@@ -23,6 +23,18 @@
 	  var ICON_DOWN = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
 	  var ICON_CLOSE = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
 	  var ICON_SPLIT = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>';
+	  var ICON_STRIPE_FOLDER = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+	  var ICON_STRIPE_RECENT = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>';
+	  var ICON_STRIPE_OUTLINE = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="20" y2="6"/><line x1="11" y1="12" x2="20" y2="12"/><line x1="11" y1="18" x2="20" y2="18"/><circle cx="4.5" cy="6" r="1"/><circle cx="7.5" cy="12" r="1"/><circle cx="7.5" cy="18" r="1"/></svg>';
+	  var ICON_SB_UP = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg>';
+	  var ICON_SB_OPEN_FOLDER = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 1.45-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.55 6A2 2 0 0 1 18.45 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>';
+	  var ICON_SB_LOCATE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>';
+	  var ICON_SB_COLLAPSE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4 5 5 5-5"/><path d="m7 20 5-5 5 5"/><line x1="4" y1="12" x2="20" y2="12"/></svg>';
+	  var ICON_SB_REFRESH = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>';
+	  var ICON_TREE_CHEVRON = '<svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 4 4 4-4 4"/></svg>';
+	  var ICON_TREE_FOLDER = '<svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M1.5 3A1.5 1.5 0 0 1 3 1.5h3.17a1.5 1.5 0 0 1 1.06.44l.83.83c.14.14.33.23.53.23H13A1.5 1.5 0 0 1 14.5 4.5v8A1.5 1.5 0 0 1 13 14H3a1.5 1.5 0 0 1-1.5-1.5V3z"/></svg>';
+	  var ICON_TREE_FILE = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 1.5h5l3.5 3.5v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1z"/><path d="M9 1.5V5h3.5"/></svg>';
+	  var ICON_TAB_PIN = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.8 2.2 13.8 6.2l-1.5 1.5-.8-.8-2.6 2.6.5 2-1.1 1.1L5.8 10 2.5 13.3 2.7 13.5 6 10.2 3.4 7.7l1.1-1.1 2 .5 2.6-2.6-.8-.8z"/></svg>';
 	  var L_EDIT = CFG.btnEditJs, L_VIEW = CFG.btnPreviewJs;
 	  var L_COPY = CFG.codeCopyJs, L_COPIED = CFG.codeCopiedJs;
 	  var SIDEBAR_OUTLINE_EMPTY = CFG.sidebarOutlineEmptyJs;
@@ -71,6 +83,15 @@
 	  var settingsControl = document.getElementById('settings-control');
 	  var btnSidebar = document.getElementById('btn-sidebar');
 	  var sidebarEl = document.getElementById('sidebar');
+	  var sidebarTitleEl = document.getElementById('sidebar-title');
+	  var sidebarActionsEl = document.getElementById('sidebar-actions');
+	  var sidebarRootBar = document.getElementById('sidebar-root-bar');
+	  var sidebarRootName = document.getElementById('sidebar-root-name');
+	  var btnSidebarUp = document.getElementById('btn-sidebar-up');
+	  var btnSidebarOpenFolder = document.getElementById('btn-sidebar-open-folder');
+	  var btnSidebarLocate = document.getElementById('btn-sidebar-locate');
+	  var btnSidebarCollapse = document.getElementById('btn-sidebar-collapse');
+	  var btnSidebarRefresh = document.getElementById('btn-sidebar-refresh');
 	  var sidebarFilterWrap = document.getElementById('sidebar-filter-wrap');
 	  var sidebarFilterInput = document.getElementById('sidebar-filter');
 	  var sidebarFilterQuery = '';
@@ -84,9 +105,26 @@
 	  var sidebarTooltipTimer = 0;
 	  var recentContextMenu = document.getElementById('recent-context-menu');
 	  var recentContextPath = '';
-	  var sidebarData = { folder: [], recent: [] };
+	  var folderContextMenu = document.getElementById('folder-context-menu');
+	  var folderContextTarget = null;
+	  var inputModal = document.getElementById('input-modal');
+	  var inputModalBackdrop = document.getElementById('input-modal-backdrop');
+	  var inputModalForm = document.getElementById('input-modal-form');
+	  var inputModalTitle = document.getElementById('input-modal-title');
+	  var inputModalField = document.getElementById('input-modal-field');
+	  var inputModalError = document.getElementById('input-modal-error');
+	  var inputModalCancel = document.getElementById('input-modal-cancel');
+	  var inputModalSubmitHandler = null;
+	  var selectedSidebarPath = '';
+	  var sidebarData = { root: '', rootName: '', canGoUp: false, folder: [], recent: [] };
 	  var sidebarSection = 'folder';
 	  var SIDEBAR_EMPTY = CFG.sidebarEmptyJs;
+	  var SIDEBAR_SECTION_TITLES = {
+	    folder: CFG.sidebarFolderJs,
+	    recent: CFG.sidebarRecentJs,
+	    outline: CFG.sidebarOutlineJs
+	  };
+	  var currentTabs = [];
 	  var findInput = document.getElementById('find-input');
 	  var findState = document.getElementById('find-state');
 	  var findPrev = document.getElementById('find-prev');
@@ -181,6 +219,19 @@
 	  findPrev.innerHTML = ICON_UP;
 	  findNext.innerHTML = ICON_DOWN;
 	  findClose.innerHTML = ICON_CLOSE;
+	  if (sidebarEl) {
+	    var stripeFolder = sidebarEl.querySelector('.stripe-btn[data-sidebar-section="folder"]');
+	    var stripeRecent = sidebarEl.querySelector('.stripe-btn[data-sidebar-section="recent"]');
+	    var stripeOutline = sidebarEl.querySelector('.stripe-btn[data-sidebar-section="outline"]');
+	    if (stripeFolder) stripeFolder.innerHTML = ICON_STRIPE_FOLDER;
+	    if (stripeRecent) stripeRecent.innerHTML = ICON_STRIPE_RECENT;
+	    if (stripeOutline) stripeOutline.innerHTML = ICON_STRIPE_OUTLINE;
+	  }
+	  if (btnSidebarUp) btnSidebarUp.innerHTML = ICON_SB_UP;
+	  if (btnSidebarOpenFolder) btnSidebarOpenFolder.innerHTML = ICON_SB_OPEN_FOLDER;
+	  if (btnSidebarLocate) btnSidebarLocate.innerHTML = ICON_SB_LOCATE;
+	  if (btnSidebarCollapse) btnSidebarCollapse.innerHTML = ICON_SB_COLLAPSE;
+	  if (btnSidebarRefresh) btnSidebarRefresh.innerHTML = ICON_SB_REFRESH;
 
   // 大 Markdown 的顶层块在 Rust 侧按组包了 .mdp-md-chunk，屏外的组不参与布局。
   // 预估高度直接决定总高度（也就是滚动条和阅读位置比例），所以拿第一组的实测高当基准。
@@ -509,7 +560,7 @@
     window.ipc.postMessage('tab-received:' + token);
   };
   tabsEl.addEventListener('pointerdown', function(e) {
-    if (!tabDragEnabled || tabTransferLocked || e.button !== 0 || e.target.closest('[data-close-tab]')) return;
+    if (!tabDragEnabled || tabTransferLocked || e.button !== 0 || e.target.closest('[data-close-tab], [data-unpin-tab]')) return;
     var tab = e.target.closest('[data-tab-id]');
     if (!tab) return;
     tabDragCandidate = { id: Number(tab.getAttribute('data-tab-id')), x: e.clientX, y: e.clientY };
@@ -1047,6 +1098,13 @@
 	  btnSearch.addEventListener('click', showFind);
 	  document.addEventListener('click', function(e) {
 	    closeOverlaysOutside(e.target);
+	    var unpinTab = hit(e, '#tabs [data-unpin-tab]');
+	    if (unpinTab) {
+	      e.preventDefault();
+	      e.stopPropagation();
+	      requestTabAction('toggle-pin', unpinTab.getAttribute('data-unpin-tab'));
+	      return;
+	    }
 	    var closeTab = hit(e, '#tabs [data-close-tab], .missing-file [data-close-tab]');
 	    if (closeTab) {
 	      e.preventDefault();
@@ -1191,6 +1249,22 @@
 	    for (var s = 0; s < sections.length; s++) {
 	      sections[s].setAttribute('aria-pressed', sections[s].getAttribute('data-sidebar-section') === sidebarSection ? 'true' : 'false');
 	    }
+	    if (sidebarTitleEl) {
+	      sidebarTitleEl.textContent = SIDEBAR_SECTION_TITLES[sidebarSection] || '';
+	    }
+	    if (sidebarActionsEl) {
+	      sidebarActionsEl.style.display = sidebarSection === 'folder' ? '' : 'none';
+	    }
+	    if (sidebarRootBar) {
+	      sidebarRootBar.style.display = sidebarSection === 'folder' && sidebarData.root ? 'flex' : 'none';
+	    }
+	    if (sidebarRootName) {
+	      sidebarRootName.textContent = sidebarData.rootName || '';
+	      sidebarRootName.title = sidebarData.root || '';
+	    }
+	    if (btnSidebarUp) {
+	      btnSidebarUp.disabled = !sidebarData.canGoUp;
+	    }
 	    if (sidebarFilterWrap) {
 	      sidebarFilterWrap.style.display = sidebarSection === 'outline' ? 'none' : 'block';
 	    }
@@ -1245,8 +1319,26 @@
 	    items.forEach(function(item) {
 	      var btn = document.createElement('button');
 	      btn.type = 'button';
-	      btn.className = 'sidebar-item' + (item.active ? ' active' : '');
+	      var isFolderSection = sidebarSection === 'folder';
+	      var isDir = isFolderSection && item.kind === 'dir';
+	      var isTree = isFolderSection && (item.kind === 'dir' || item.kind === 'file');
+	      btn.className = 'sidebar-item' + (isTree ? ' tree-item' : '') + (item.expanded ? ' expanded' : '') + (item.active ? ' active' : '') + (selectedSidebarPath === item.path ? ' selected' : '');
 	      btn.setAttribute('data-sidebar-path', item.path);
+	      if (isFolderSection) {
+	        btn.setAttribute('data-sidebar-kind', isDir ? 'dir' : 'file');
+	      }
+	      if (isTree) {
+	        var depth = filter ? 0 : (item.depth || 0);
+	        btn.style.paddingLeft = (8 + depth * 14) + 'px';
+	        var chev = document.createElement('span');
+	        chev.className = 'tree-chevron' + (isDir ? '' : ' spacer');
+	        if (isDir) chev.innerHTML = ICON_TREE_CHEVRON;
+	        var icon = document.createElement('span');
+	        icon.className = 'tree-icon';
+	        icon.innerHTML = isDir ? ICON_TREE_FOLDER : ICON_TREE_FILE;
+	        btn.appendChild(chev);
+	        btn.appendChild(icon);
+	      }
 	      var name = document.createElement('span');
 	      name.className = 'sidebar-name';
 	      name.textContent = item.name;
@@ -1365,9 +1457,18 @@
 	    });
 	  }
 	  window.__setSidebar = function(data) {
-	    sidebarData = data || { folder: [], recent: [] };
+	    sidebarData = data || { root: '', rootName: '', canGoUp: false, folder: [], recent: [] };
 	    renderSidebar();
 	  };
+	  window.__revealSidebarActive = function() {
+	    var active = sidebarList && sidebarList.querySelector('.sidebar-item.active');
+	    if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest' });
+	  };
+	  if (btnSidebarUp) btnSidebarUp.addEventListener('click', function() { window.ipc.postMessage('sidebar-up'); });
+	  if (btnSidebarOpenFolder) btnSidebarOpenFolder.addEventListener('click', function() { window.ipc.postMessage('sidebar-open-folder'); });
+	  if (btnSidebarLocate) btnSidebarLocate.addEventListener('click', function() { window.ipc.postMessage('sidebar-locate-active'); });
+	  if (btnSidebarCollapse) btnSidebarCollapse.addEventListener('click', function() { window.ipc.postMessage('sidebar-collapse-all'); });
+	  if (btnSidebarRefresh) btnSidebarRefresh.addEventListener('click', function() { window.ipc.postMessage('sidebar-refresh'); });
 	  // 侧栏开合：按钮和 Ctrl+B 走同一条路。
 	  // 立刻切换视觉状态，落盘交给 Rust；回显时状态一致，不会来回跳
 	  function toggleSidebar() {
@@ -1395,7 +1496,15 @@
 	      return;
 	    }
 	    var item = hit(e, '[data-sidebar-path]');
-	    if (item) window.ipc.postMessage('open-doc:' + item.getAttribute('data-sidebar-path'));
+	    if (item) {
+	      var path = item.getAttribute('data-sidebar-path');
+	      selectedSidebarPath = path;
+	      if (item.getAttribute('data-sidebar-kind') === 'dir') {
+	        window.ipc.postMessage('sidebar-toggle-dir:' + path);
+	      } else {
+	        window.ipc.postMessage('open-doc:' + path);
+	      }
+	    }
 	  });
 	  renderSidebar();
 	  // 完整路径用自定义悬浮框展示：侧栏条目只放得下文件名和目录名，原生 title 样式不可控且长路径会被截断
@@ -1440,6 +1549,7 @@
 	    if (!recentContextMenu) return;
 	    hideSidebarTooltip();
 	    hideTabContextMenu();
+	    hideFolderContextMenu();
 	    recentContextPath = path;
 	    recentContextMenu.style.display = 'block';
 	    var menuWidth = recentContextMenu.offsetWidth || 160;
@@ -1451,15 +1561,154 @@
 	    if (recentContextMenu) recentContextMenu.style.display = 'none';
 	    recentContextPath = '';
 	  }
+	  function parentDirOf(path) {
+	    var sep = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
+	    return sep > 0 ? path.slice(0, sep) : path;
+	  }
+	  function baseNameOf(path) {
+	    var sep = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
+	    return sep >= 0 ? path.slice(sep + 1) : path;
+	  }
+	  function computeRelativePath(root, target) {
+	    if (!root) return target;
+	    var normRoot = root.replace(/[\\/]+$/, '');
+	    var normTarget = target;
+	    if (normTarget.length > normRoot.length && normTarget.slice(0, normRoot.length).toLowerCase() === normRoot.toLowerCase()) {
+	      var sep = normTarget.charAt(normRoot.length);
+	      if (sep === '/' || sep === '\\') {
+	        return normTarget.slice(normRoot.length + 1).replace(/\\/g, '/');
+	      }
+	    }
+	    return target.replace(/\\/g, '/');
+	  }
+	  function isValidEntryName(name) {
+	    var trimmed = (name || '').trim();
+	    if (!trimmed || trimmed === '.' || trimmed === '..' || trimmed.slice(-1) === '.') return false;
+	    return trimmed.indexOf('\0') < 0 && !/[\\/:*?"<>|]/.test(trimmed);
+	  }
+	  function hideInputModal() {
+	    if (inputModal) inputModal.style.display = 'none';
+	    if (inputModalError) inputModalError.style.display = 'none';
+	    inputModalSubmitHandler = null;
+	  }
+	  function openInputModal(title, initialValue, placeholder, selectStem, onSubmit) {
+	    if (!inputModal || !inputModalField) return;
+	    hideFolderContextMenu();
+	    hideRecentContextMenu();
+	    hideTabContextMenu();
+	    if (inputModalTitle) inputModalTitle.textContent = title || '';
+	    inputModalField.value = initialValue || '';
+	    inputModalField.placeholder = placeholder || '';
+	    if (inputModalError) {
+	      inputModalError.textContent = '';
+	      inputModalError.style.display = 'none';
+	    }
+	    inputModalSubmitHandler = onSubmit;
+	    inputModal.style.display = 'flex';
+	    inputModalField.focus();
+	    if (selectStem && initialValue) {
+	      var dot = initialValue.lastIndexOf('.');
+	      if (dot > 0) inputModalField.setSelectionRange(0, dot);
+	      else inputModalField.select();
+	    } else {
+	      inputModalField.select();
+	    }
+	  }
+	  if (inputModalCancel) inputModalCancel.addEventListener('click', hideInputModal);
+	  if (inputModalBackdrop) inputModalBackdrop.addEventListener('click', hideInputModal);
+	  if (inputModalForm) {
+	    inputModalForm.addEventListener('submit', function(e) {
+	      e.preventDefault();
+	      var val = (inputModalField && inputModalField.value ? inputModalField.value : '').trim();
+	      if (!isValidEntryName(val)) {
+	        if (inputModalError) {
+	          inputModalError.textContent = CFG.inputInvalidNameJs || '';
+	          inputModalError.style.display = 'block';
+	        }
+	        if (inputModalField) inputModalField.focus();
+	        return;
+	      }
+	      var cb = inputModalSubmitHandler;
+	      hideInputModal();
+	      if (cb) cb(val);
+	    });
+	  }
+	  function startSidebarRename(path, kind) {
+	    openInputModal(CFG.inputRenameTitleJs, baseNameOf(path), '', kind !== 'dir', function(val) {
+	      window.ipc.postMessage('sidebar-rename:' + path + '\n' + val);
+	    });
+	  }
+	  function showFolderContextMenu(target, x, y) {
+	    if (!folderContextMenu) return;
+	    hideSidebarTooltip();
+	    hideTabContextMenu();
+	    hideRecentContextMenu();
+	    folderContextTarget = target;
+	    var isRoot = target.kind === 'root';
+	    ['rename', 'delete', 'copy-rel-path'].forEach(function(act) {
+	      var btn = folderContextMenu.querySelector('[data-folder-action="' + act + '"]');
+	      if (btn) btn.disabled = isRoot;
+	    });
+	    folderContextMenu.style.display = 'block';
+	    var menuWidth = folderContextMenu.offsetWidth || 170;
+	    var menuHeight = folderContextMenu.offsetHeight || 220;
+	    folderContextMenu.style.left = Math.max(OVERLAY_MARGIN_PX, Math.min(x, window.innerWidth - menuWidth - OVERLAY_MARGIN_PX)) + 'px';
+	    folderContextMenu.style.top = Math.max(OVERLAY_MARGIN_PX, Math.min(y, window.innerHeight - menuHeight - OVERLAY_MARGIN_PX)) + 'px';
+	  }
+	  function hideFolderContextMenu() {
+	    if (folderContextMenu) folderContextMenu.style.display = 'none';
+	    folderContextTarget = null;
+	  }
 	  sidebarList.addEventListener('contextmenu', function(e) {
-	    // 右键菜单只针对最近打开的历史条目，当前文件夹列表没有移除语义
-	    if (sidebarSection !== 'recent') return;
 	    var item = hit(e, '[data-sidebar-path]');
-	    if (!item) return;
-	    e.preventDefault();
-	    e.stopPropagation();
-	    showRecentContextMenu(item.getAttribute('data-sidebar-path'), e.clientX, e.clientY);
+	    if (sidebarSection === 'recent') {
+	      if (!item) return;
+	      e.preventDefault();
+	      e.stopPropagation();
+	      showRecentContextMenu(item.getAttribute('data-sidebar-path'), e.clientX, e.clientY);
+	      return;
+	    }
+	    if (sidebarSection === 'folder' && folderContextMenu) {
+	      var target = item
+	        ? { path: item.getAttribute('data-sidebar-path'), kind: item.getAttribute('data-sidebar-kind') || 'file' }
+	        : (sidebarData.root ? { path: sidebarData.root, kind: 'root' } : null);
+	      if (!target) return;
+	      if (item) selectedSidebarPath = target.path;
+	      e.preventDefault();
+	      e.stopPropagation();
+	      showFolderContextMenu(target, e.clientX, e.clientY);
+	    }
 	  });
+	  if (folderContextMenu) {
+	    folderContextMenu.addEventListener('click', function(e) {
+	      var item = hit(e, '[data-folder-action]');
+	      if (!item || item.disabled) return;
+	      var action = item.getAttribute('data-folder-action');
+	      var target = folderContextTarget;
+	      hideFolderContextMenu();
+	      if (!target || !target.path) return;
+	      var targetDir = (target.kind === 'dir' || target.kind === 'root') ? target.path : parentDirOf(target.path);
+	      if (action === 'new-file') {
+	        openInputModal(CFG.inputNewFileTitleJs, '', CFG.inputNewFilePlaceholderJs, false, function(val) {
+	          window.ipc.postMessage('sidebar-create-file:' + targetDir + '\n' + val);
+	        });
+	      } else if (action === 'new-dir') {
+	        openInputModal(CFG.inputNewDirTitleJs, '', CFG.inputNewDirPlaceholderJs, false, function(val) {
+	          window.ipc.postMessage('sidebar-create-dir:' + targetDir + '\n' + val);
+	        });
+	      } else if (action === 'rename') {
+	        startSidebarRename(target.path, target.kind);
+	      } else if (action === 'delete') {
+	        window.ipc.postMessage('sidebar-delete:' + target.path);
+	      } else if (action === 'copy-path') {
+	        copyText(target.path);
+	      } else if (action === 'copy-rel-path') {
+	        copyText(computeRelativePath(sidebarData.root, target.path));
+	      } else if (action === 'reveal') {
+	        window.ipc.postMessage('reveal-path:' + target.path);
+	      }
+	    });
+	  }
 	  if (recentContextMenu) {
 	    recentContextMenu.addEventListener('click', function(e) {
 	      var item = hit(e, '[data-recent-action]');
@@ -1610,8 +1859,39 @@
 	  }
 	  function showTabContextMenu(id, path, x, y) {
 	    if (!tabContextMenu) return;
+	    hideRecentContextMenu();
+	    hideFolderContextMenu();
 	    contextMenuTabId = id;
 	    contextMenuTabPath = path || '';
+	    var tabIndex = -1;
+	    var tabObj = null;
+	    for (var i = 0; i < currentTabs.length; i++) {
+	      if (String(currentTabs[i].id) === String(id)) {
+	        tabIndex = i;
+	        tabObj = currentTabs[i];
+	        break;
+	      }
+	    }
+	    var pinBtn = tabContextMenu.querySelector('[data-tab-action="toggle-pin"]');
+	    if (pinBtn) {
+	      pinBtn.textContent = (tabObj && tabObj.pinned) ? (CFG.tabUnpinJs || 'Unpin Tab') : (CFG.tabPinJs || 'Pin Tab');
+	    }
+	    var closeOthersBtn = tabContextMenu.querySelector('[data-tab-action="close-others"]');
+	    if (closeOthersBtn) {
+	      closeOthersBtn.disabled = !currentTabs.some(function(t) { return String(t.id) !== String(id) && !t.pinned; });
+	    }
+	    var closeLeftBtn = tabContextMenu.querySelector('[data-tab-action="close-left"]');
+	    if (closeLeftBtn) {
+	      closeLeftBtn.disabled = tabIndex <= 0 || !currentTabs.slice(0, tabIndex).some(function(t) { return !t.pinned; });
+	    }
+	    var closeRightBtn = tabContextMenu.querySelector('[data-tab-action="close-right"]');
+	    if (closeRightBtn) {
+	      closeRightBtn.disabled = tabIndex < 0 || !currentTabs.slice(tabIndex + 1).some(function(t) { return !t.pinned; });
+	    }
+	    var closeAllBtn = tabContextMenu.querySelector('[data-tab-action="close-all"]');
+	    if (closeAllBtn) {
+	      closeAllBtn.disabled = !currentTabs.some(function(t) { return !t.pinned; });
+	    }
 	    tabContextMenu.style.display = 'block';
 	    var menuWidth = tabContextMenu.offsetWidth || 160;
 	    var menuHeight = tabContextMenu.offsetHeight || 130;
@@ -1647,16 +1927,24 @@
 	  if (tabContextMenu) {
 	    tabContextMenu.addEventListener('click', function(e) {
 	      var item = hit(e, '[data-tab-action]');
-	      if (!item) return;
+	      if (!item || item.disabled) return;
 	      var action = item.getAttribute('data-tab-action');
 	      var id = contextMenuTabId;
 	      var path = contextMenuTabPath;
 	      hideTabContextMenu();
 	      if (!id) return;
-	      if (action === 'close') {
+	      if (action === 'toggle-pin') {
+	        requestTabAction('toggle-pin', id);
+	      } else if (action === 'close') {
 	        requestTabAction('close', id);
 	      } else if (action === 'close-others') {
 	        requestTabAction('close-others', id);
+	      } else if (action === 'close-left') {
+	        requestTabAction('close-left', id);
+	      } else if (action === 'close-right') {
+	        requestTabAction('close-right', id);
+	      } else if (action === 'close-all') {
+	        requestTabAction('close-all', id);
 	      } else if (action === 'copy-path') {
 	        if (path) copyText(path);
 	      } else if (action === 'reveal') {
@@ -1917,6 +2205,8 @@
     if (settingsControl.classList.contains('open')) { settingsControl.classList.remove('open'); closed = true; }
     if (tabContextMenu && tabContextMenu.style.display !== 'none') { hideTabContextMenu(); closed = true; }
     if (recentContextMenu && recentContextMenu.style.display !== 'none') { hideRecentContextMenu(); closed = true; }
+    if (folderContextMenu && folderContextMenu.style.display !== 'none') { hideFolderContextMenu(); closed = true; }
+    if (inputModal && inputModal.style.display !== 'none') { hideInputModal(); closed = true; }
     if (lightbox && lightbox.style.display !== 'none') { closeLightbox(); closed = true; }
     if (updateModal && updateModal.style.display !== 'none') { hideUpdateModal(); closed = true; }
     return closed;
@@ -1930,6 +2220,7 @@
     }
     if (tabContextMenu && !tabContextMenu.contains(target)) hideTabContextMenu();
     if (recentContextMenu && !recentContextMenu.contains(target)) hideRecentContextMenu();
+    if (folderContextMenu && !folderContextMenu.contains(target)) hideFolderContextMenu();
   }
   // 双击取词高亮（Notepad++ 的 smart highlight）：把选中词在正文里的其它出现位置一起标出来，
   // 长文里就不用反复搜索去数它出现在哪。点别处、按 Esc、切文档都会清掉
@@ -2218,6 +2509,19 @@
 	      toggleSplitView();
 	      return;
 	    }
+	    if (e.key === 'F2' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+	      if (inputModal && inputModal.style.display !== 'none') return;
+	      var activeEl = document.activeElement;
+	      var inInput = activeEl && (activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'INPUT');
+	      if (!inInput && document.body.classList.contains('sidebar-open') && sidebarSection === 'folder' && selectedSidebarPath && (sidebarEl && (sidebarEl.contains(activeEl) || activeEl === document.body))) {
+	        var found = (sidebarData.folder || []).filter(function(entry) { return entry.path === selectedSidebarPath; })[0];
+	        if (found) {
+	          e.preventDefault();
+	          startSidebarRename(found.path, found.kind || 'file');
+	          return;
+	        }
+	      }
+	    }
 	    if (e.key === 'Escape') {
 	      if (!isShortcutEnabled('escape')) return;
 	      if (closeAllOverlays()) return;
@@ -2282,6 +2586,7 @@
 	};
 	window.__setTabs = function(tabs) {
 	  tabs = Array.isArray(tabs) ? tabs : [];
+	  currentTabs = tabs;
 	  // 清空标签会把 scrollLeft 夹到 0，重建完再放回去：横向滚到哪儿是用户的位置，
 	  // 而打开文件、保存、外部改动、关标签都会走到这里重建一次
 	  var keptScrollLeft = tabsEl.scrollLeft;
@@ -2302,7 +2607,7 @@
 	  var revealActive = mruActive !== 0 && mruActive !== previousActiveId;
 	  tabs.forEach(function(tab) {
 	    var item = document.createElement('div');
-	    item.className = 'tab' + (tab.active ? ' active' : '') + (tab.missing ? ' missing' : '') + (tab.dirty ? ' dirty' : '');
+	    item.className = 'tab' + (tab.active ? ' active' : '') + (tab.missing ? ' missing' : '') + (tab.dirty ? ' dirty' : '') + (tab.pinned ? ' pinned' : '');
 	    item.setAttribute('data-tab-id', tab.id);
 	    item.setAttribute('role', 'button');
 	    item.setAttribute('tabindex', '0');
@@ -2314,15 +2619,26 @@
 	    var name = document.createElement('span');
 	    name.className = 'tab-name';
 	    name.textContent = tab.name;
-	    var close = document.createElement('button');
-	    close.className = 'tab-close';
-	    close.type = 'button';
-	    close.setAttribute('data-close-tab', tab.id);
-	    close.setAttribute('aria-label', 'Close ' + tab.name);
-	    close.textContent = '×';
 	    item.appendChild(status);
 	    item.appendChild(name);
-	    item.appendChild(close);
+	    if (tab.pinned) {
+	      var pinBtn = document.createElement('button');
+	      pinBtn.className = 'tab-pin';
+	      pinBtn.type = 'button';
+	      pinBtn.setAttribute('data-unpin-tab', tab.id);
+	      pinBtn.title = CFG.tabUnpinJs || 'Unpin Tab';
+	      pinBtn.setAttribute('aria-label', (CFG.tabUnpinJs || 'Unpin Tab') + ' ' + tab.name);
+	      pinBtn.innerHTML = ICON_TAB_PIN;
+	      item.appendChild(pinBtn);
+	    } else {
+	      var close = document.createElement('button');
+	      close.className = 'tab-close';
+	      close.type = 'button';
+	      close.setAttribute('data-close-tab', tab.id);
+	      close.setAttribute('aria-label', 'Close ' + tab.name);
+	      close.textContent = '×';
+	      item.appendChild(close);
+	    }
 	    tabsEl.appendChild(item);
 	    if (revealActive && tab.active) requestAnimationFrame(function() { item.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
 	  });

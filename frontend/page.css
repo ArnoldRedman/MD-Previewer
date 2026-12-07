@@ -218,7 +218,7 @@ body.has-tabs { --bar-top: 40px; }
   }
 	/* 标签宽度固定，不随打开数量收缩：放不下就横向滚动，鼠标纵向滚轮也走横向 */
 	.tab {
-	  flex: 0 0 180px; height: 31px;
+	  position: relative; flex: 0 0 180px; height: 31px;
 	  display: flex; align-items: center; gap: 7px; padding: 0 8px 0 10px;
 	  box-sizing: border-box; border: 1px solid transparent; border-radius: 7px;
 	  color: #6b6b6b; background: transparent; cursor: default; user-select: none;
@@ -226,6 +226,10 @@ body.has-tabs { --bar-top: 40px; }
 	}
 	.tab:hover { background: rgba(0,0,0,0.045); }
 	.tab.active { color: #202020; background: #fff; border-color: #ddd; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+	.tab.active::after {
+	  content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px;
+	  height: 2px; border-radius: 2px; background: #2979c9; pointer-events: none;
+	}
 	.tab.missing { color: #a15c00; }
 	.tab-status { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: transparent; }
 	.tab.dirty .tab-status { background: #2979c9; }
@@ -234,9 +238,19 @@ body.has-tabs { --bar-top: 40px; }
 	.tab-close {
 	  width: 20px; height: 20px; flex: 0 0 auto; padding: 0; border: 0; border-radius: 5px;
 	  display: grid; place-items: center; color: inherit; background: transparent; cursor: pointer;
-	  font: 16px/1 -apple-system, BlinkMacSystemFont, sans-serif; opacity: .58;
+	  font: 16px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+	  opacity: 0; pointer-events: none; transition: opacity 0.12s ease, background 0.12s ease;
 	}
+	.tab.active .tab-close,
+	.tab:hover .tab-close,
+	.tab:focus-within .tab-close { opacity: .62; pointer-events: auto; }
 	.tab-close:hover { opacity: 1; background: rgba(0,0,0,.08); }
+	.tab-pin {
+	  width: 20px; height: 20px; flex: 0 0 auto; padding: 0; border: 0; border-radius: 5px;
+	  display: grid; place-items: center; color: #2979c9; background: transparent; cursor: pointer;
+	  opacity: .85; transition: opacity 0.12s ease, background 0.12s ease;
+	}
+	.tab-pin:hover { opacity: 1; background: rgba(0,0,0,.08); }
 	.tab-open {
 	  width: 31px; height: 31px; flex: 0 0 auto; padding: 0; border: 0; border-radius: 7px;
 	  color: #666; background: transparent; cursor: pointer; font: 20px/1 -apple-system, sans-serif;
@@ -559,7 +573,7 @@ body.empty #topbar { display: none; }
 	body.empty .sidebar { display: none !important; }
 	/* 侧栏右缘的宽度拖拽条：贴着侧栏边缘，平时透明，只在指针靠近时显形 */
 	.sidebar-resizer {
-	  position: absolute; top: 0; right: 0; bottom: 0; width: 6px;
+	  position: absolute; top: 0; right: 0; bottom: 0; width: 6px; z-index: 2;
 	  cursor: col-resize; background: transparent; transition: background 0.15s ease;
 	}
 	.sidebar-resizer:hover, .sidebar-resizer.dragging { background: rgba(0,0,0,.14); }
@@ -567,6 +581,46 @@ body.empty #topbar { display: none; }
 	.sidebar-resizer:focus-visible { background: rgba(0,0,0,.14); outline: 2px solid #1a73e8; outline-offset: -2px; }
 	/* 拖动中全局固定指针形状并禁掉文本划选，否则会一路选中底下的侧栏条目 */
 	body.sidebar-resizing { cursor: col-resize; user-select: none; -webkit-user-select: none; }
+	.sidebar.rider-layout { flex-direction: row; }
+	.sidebar-stripe {
+	  width: 36px; flex: 0 0 36px; display: flex; flex-direction: column; align-items: center;
+	  gap: 4px; padding: 6px 0; box-sizing: border-box;
+	  border-right: 1px solid #e6e6e6; background: rgba(242,242,242,.7);
+	}
+	.stripe-btn {
+	  position: relative; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px;
+	  display: grid; place-items: center; color: #666; background: transparent; cursor: pointer;
+	}
+	.stripe-btn:hover { background: rgba(0,0,0,.06); color: #222; }
+	.stripe-btn[aria-pressed="true"] { background: rgba(41,121,201,.12); color: #1a66c2; }
+	.stripe-btn[aria-pressed="true"]::before {
+	  content: ''; position: absolute; left: -4px; top: 5px; bottom: 5px;
+	  width: 2px; border-radius: 2px; background: #2979c9;
+	}
+	.sidebar-main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+	.sidebar-header {
+	  height: 40px; flex: 0 0 40px; display: flex; align-items: center; justify-content: space-between;
+	  gap: 4px; padding: 0 6px 0 10px; box-sizing: border-box; border-bottom: 1px solid #e6e6e6;
+	}
+	.sidebar-title {
+	  min-width: 0; flex: 1; font-size: 12px; font-weight: 600; color: #333;
+	  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+	}
+	.sidebar-actions { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; }
+	.sidebar-action-btn {
+	  width: 22px; height: 22px; padding: 0; border: 0; border-radius: 5px;
+	  display: grid; place-items: center; color: #666; background: transparent; cursor: pointer;
+	}
+	.sidebar-action-btn:hover:not(:disabled) { background: rgba(0,0,0,.06); color: #111; }
+	.sidebar-action-btn:disabled { opacity: .35; cursor: default; }
+	.sidebar-root-bar {
+	  display: flex; align-items: center; gap: 4px; padding: 4px 6px;
+	  border-bottom: 1px solid rgba(0,0,0,.06); min-width: 0;
+	}
+	.sidebar-root-name {
+	  flex: 1; min-width: 0; font-size: 11px; font-weight: 600; color: #555;
+	  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+	}
 	.sidebar-sections { display: flex; gap: 4px; padding: 48px 8px 8px; }
 	.sidebar-sections button {
 	  /* 高度不能再写死 28px："当前文件夹" 五个字在窄侧栏里会折成两行，
@@ -578,24 +632,38 @@ body.empty #topbar { display: none; }
 	.sidebar-sections button:hover { background: rgba(0,0,0,.05); }
 	.sidebar-sections button[aria-pressed="true"] { background: #fff; color: #111; border-color: #dcdcdc; }
 	.sidebar-filter-wrap { padding: 0 8px 6px; }
+	.sidebar.rider-layout .sidebar-filter-wrap { padding: 6px 8px; }
 	.sidebar-filter-input {
 	  width: 100%; height: 28px; box-sizing: border-box; padding: 0 8px;
 	  border: 1px solid #dcdcdc; border-radius: 6px; background: #fff; color: #222;
 	  font: inherit; font-size: 12px; outline: none;
 	}
 	.sidebar-filter-input:focus { border-color: #1a73e8; }
-	.sidebar-list { flex: 1; overflow-y: auto; padding: 0 8px 12px; }
+	.sidebar-list { flex: 1; overflow-y: auto; padding: 4px 8px 12px; outline: none; }
 	.sidebar-item {
 	  display: block; width: 100%; box-sizing: border-box; cursor: pointer;
 	  border: 0; border-radius: 6px; background: transparent;
 	  padding: 6px 8px; margin-bottom: 2px; text-align: left; font: inherit;
 	}
 	.sidebar-item:hover { background: rgba(0,0,0,.06); }
+	.sidebar-item.selected:not(.active) { background: rgba(0,0,0,.05); }
 	.sidebar-item.active { background: #e8effc; }
+	.sidebar-item.tree-item {
+	  display: flex; align-items: center; gap: 4px; padding-top: 4px; padding-bottom: 4px; padding-right: 8px;
+	}
+	.tree-chevron {
+	  width: 12px; height: 12px; flex: 0 0 12px; display: grid; place-items: center;
+	  color: #888; transition: transform 0.12s ease;
+	}
+	.tree-item.expanded .tree-chevron { transform: rotate(90deg); }
+	.tree-chevron.spacer { visibility: hidden; }
+	.tree-icon { width: 14px; height: 14px; flex: 0 0 14px; display: grid; place-items: center; color: #6b7280; }
+	.tree-item[data-sidebar-kind="dir"] .tree-icon { color: #d48b28; }
 	.sidebar-name {
 	  display: block; font-size: 12px; color: #333;
 	  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 	}
+	.sidebar-item.tree-item .sidebar-name { flex: 1; min-width: 0; }
 	.sidebar-item.active .sidebar-name { color: #1a3f7a; font-weight: 600; }
 	.sidebar-dir {
 	  display: block; font-size: 10px; color: #999;
@@ -666,7 +734,27 @@ body.empty #topbar { display: none; }
 	  border: none; background: transparent; color: #24292f; cursor: pointer; font: inherit;
 	}
 	.context-menu-item:hover { background: #f0f3f6; color: #0969da; }
+	.context-menu-item:disabled { opacity: 0.42; cursor: default; }
+	.context-menu-item:disabled:hover { background: transparent; color: #24292f; }
 	.context-menu-sep { height: 1px; background: #e1e4e8; margin: 4px 0; }
+	.input-modal {
+	  position: fixed; inset: 0; z-index: 1250;
+	  display: flex; align-items: center; justify-content: center;
+	}
+	.input-modal-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.28); }
+	.input-modal-dialog {
+	  position: relative; width: min(380px, 90vw); padding: 14px 16px; box-sizing: border-box;
+	  border-radius: 10px; border: 1px solid #d0d7de; background: #fff;
+	  box-shadow: 0 12px 32px rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 10px;
+	}
+	.input-modal-title { font-size: 13px; font-weight: 600; color: #222; }
+	.input-modal-field {
+	  width: 100%; height: 32px; box-sizing: border-box; padding: 0 9px;
+	  border: 1px solid #d0d7de; border-radius: 6px; font: inherit; font-size: 13px; color: #222; outline: none;
+	}
+	.input-modal-field:focus { border-color: #2979c9; }
+	.input-modal-error { font-size: 12px; color: #c0392b; }
+	.input-modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
 	/* Ctrl+Tab 的切换浮层：按住 Ctrl 期间停在屏幕中上，松开才真正切 */
 	.tab-switcher {
 	  position: fixed; top: 12%; left: 50%; transform: translateX(-50%);
@@ -813,11 +901,25 @@ body.empty #topbar { display: none; }
 	  .update-progress-meta { color: #999; }
 	  .update-btn-text:hover { color: #ccc; }
 	  .sidebar { background: rgba(24,24,24,.98); border-right-color: #333; }
+	  .sidebar-stripe { background: rgba(18,18,18,.85); border-right-color: #333; }
+	  .stripe-btn { color: #999; }
+	  .stripe-btn:hover { background: rgba(255,255,255,.08); color: #eee; }
+	  .stripe-btn[aria-pressed="true"] { background: rgba(76,141,255,.16); color: #7db4ff; }
+	  .stripe-btn[aria-pressed="true"]::before { background: #4c8dff; }
+	  .sidebar-header { border-bottom-color: #333; }
+	  .sidebar-title { color: #ddd; }
+	  .sidebar-action-btn { color: #999; }
+	  .sidebar-action-btn:hover:not(:disabled) { background: rgba(255,255,255,.09); color: #fff; }
+	  .sidebar-root-bar { border-bottom-color: rgba(255,255,255,.07); }
+	  .sidebar-root-name { color: #aaa; }
 	  .sidebar-sections button { color: #999; }
 	  .sidebar-sections button:hover { background: rgba(255,255,255,.07); }
 	  .sidebar-sections button[aria-pressed="true"] { background: #2c2c2c; color: #eee; border-color: #444; }
 	  .sidebar-item:hover { background: rgba(255,255,255,.07); }
+	  .sidebar-item.selected:not(.active) { background: rgba(255,255,255,.06); }
 	  .sidebar-item.active { background: #23324a; }
+	  .tree-icon { color: #8b949e; }
+	  .tree-item[data-sidebar-kind="dir"] .tree-icon { color: #e0a44b; }
 	  .sidebar-name { color: #ccc; }
 	  .sidebar-item.active .sidebar-name { color: #9dc0ff; }
 	  .sidebar-dir { color: #777; }
@@ -843,8 +945,10 @@ body.empty #topbar { display: none; }
 	  .tab { color: #aaa; }
 	  .tab:hover { background: rgba(255,255,255,.07); }
 	  .tab.active { color: #eee; background: #2c2c2c; border-color: #444; }
+	  .tab.active::after { background: #4c8dff; }
 	  .tab.missing { color: #e3a04b; }
-	  .tab-close:hover, .tab-open:hover { background: rgba(255,255,255,.1); color: #fff; }
+	  .tab-close:hover, .tab-pin:hover, .tab-open:hover { background: rgba(255,255,255,.1); color: #fff; }
+	  .tab-pin { color: #6cb6ff; }
 	  .missing-file p { color: #aaa; }
 	  .missing-actions button { background: #292929; border-color: #444; color: #ddd; }
 	  .missing-actions button:hover { background: #333; }
@@ -861,7 +965,13 @@ body.empty #topbar { display: none; }
 	  }
 	  .context-menu-item { color: #c9d1d9; }
 	  .context-menu-item:hover { background: #282e33; color: #58a6ff; }
+	  .context-menu-item:disabled:hover { background: transparent; color: #c9d1d9; }
 	  .context-menu-sep { background: #30363d; }
+	  .input-modal-dialog { background: #242424; border-color: #383838; color: #e0e0e0; }
+	  .input-modal-title { color: #eee; }
+	  .input-modal-field { background: #1c1c1c; border-color: #444; color: #e0e0e0; }
+	  .input-modal-field:focus { border-color: #58a6ff; }
+	  .input-modal-error { color: #ff7b72; }
 	  .tab-switcher { background: #1c2128; border-color: #30363d; box-shadow: 0 12px 32px rgba(0,0,0,0.55); }
 	  .tab-switcher-title { color: #768390; }
 	  .tab-switcher-item { color: #c9d1d9; }

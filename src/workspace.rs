@@ -79,7 +79,10 @@ impl Workspace {
             .filter(|app| app.settings.keeps_session())
         {
             for tab in &app.session.tabs {
-                session.open(tab.path.clone(), false);
+                let id = session.open(tab.path.clone(), false);
+                if tab.pinned {
+                    session.set_pinned(id, true);
+                }
             }
         }
         if let Some(active) = self
@@ -87,7 +90,15 @@ impl Workspace {
             .get(&self.focused)
             .and_then(|app| app.session.active())
         {
-            session.open(active.path.clone(), false);
+            let active_norm = crate::session::normalize_path(active.path.clone());
+            if let Some(id) = session
+                .tabs
+                .iter()
+                .find(|tab| tab.path == active_norm)
+                .map(|tab| tab.id)
+            {
+                session.activate(id);
+            }
         }
         if let Err(error) = session.save(&session_path()) {
             eprintln!("无法保存窗口会话: {error}");

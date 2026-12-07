@@ -13,6 +13,7 @@ use crate::webview::{navigation_decision, Navigation};
 use crate::window::{load_window_icon, WindowGeom};
 use crate::UserEvent;
 use std::cell::RefCell;
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
@@ -150,6 +151,8 @@ impl Desktop {
             warned_external_change: None,
             pending_external_change: None,
             sidebar_open_applied,
+            sidebar_root: None,
+            sidebar_expanded: HashSet::new(),
             theme_applied: theme,
             update_downloading: false,
             bench_started: None,

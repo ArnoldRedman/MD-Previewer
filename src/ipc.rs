@@ -97,6 +97,25 @@ pub(crate) enum IpcMessage {
     LogError(String),
     OpenLog,
     ClearLog,
+    SidebarUp,
+    SidebarOpenFolder,
+    SidebarLocateActive,
+    SidebarCollapseAll,
+    SidebarRefresh,
+    SidebarToggleDir(PathBuf),
+    SidebarCreateFile {
+        dir: PathBuf,
+        name: String,
+    },
+    SidebarCreateDir {
+        dir: PathBuf,
+        name: String,
+    },
+    SidebarRename {
+        path: PathBuf,
+        new_name: String,
+    },
+    SidebarDelete(PathBuf),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -104,6 +123,10 @@ pub(crate) enum TabAction {
     Activate,
     Close,
     CloseOthers,
+    CloseLeft,
+    CloseRight,
+    CloseAll,
+    TogglePin,
 }
 
 pub(crate) fn parse_ipc_message(body: &str) -> Option<IpcMessage> {
@@ -126,6 +149,11 @@ pub(crate) fn parse_ipc_message(body: &str) -> Option<IpcMessage> {
         "render-markdown-anyway" => Some(IpcMessage::RenderMarkdownAnyway),
         "open-log" => Some(IpcMessage::OpenLog),
         "clear-log" => Some(IpcMessage::ClearLog),
+        "sidebar-up" => Some(IpcMessage::SidebarUp),
+        "sidebar-open-folder" => Some(IpcMessage::SidebarOpenFolder),
+        "sidebar-locate-active" => Some(IpcMessage::SidebarLocateActive),
+        "sidebar-collapse-all" => Some(IpcMessage::SidebarCollapseAll),
+        "sidebar-refresh" => Some(IpcMessage::SidebarRefresh),
         _ => None,
     };
     if exact.is_some() {
@@ -152,6 +180,10 @@ pub(crate) fn parse_ipc_message(body: &str) -> Option<IpcMessage> {
                 "activate" => TabAction::Activate,
                 "close" => TabAction::Close,
                 "close-others" => TabAction::CloseOthers,
+                "close-left" => TabAction::CloseLeft,
+                "close-right" => TabAction::CloseRight,
+                "close-all" => TabAction::CloseAll,
+                "toggle-pin" => TabAction::TogglePin,
                 _ => return None,
             };
             IpcMessage::TabAction {
@@ -208,6 +240,29 @@ pub(crate) fn parse_ipc_message(body: &str) -> Option<IpcMessage> {
             }
         }
         "self-update" => IpcMessage::SelfUpdate(rest.to_string()),
+        "sidebar-toggle-dir" => IpcMessage::SidebarToggleDir(PathBuf::from(rest)),
+        "sidebar-delete" => IpcMessage::SidebarDelete(PathBuf::from(rest)),
+        "sidebar-create-file" => {
+            let (dir, name) = rest.split_once('\n')?;
+            IpcMessage::SidebarCreateFile {
+                dir: PathBuf::from(dir),
+                name: name.to_string(),
+            }
+        }
+        "sidebar-create-dir" => {
+            let (dir, name) = rest.split_once('\n')?;
+            IpcMessage::SidebarCreateDir {
+                dir: PathBuf::from(dir),
+                name: name.to_string(),
+            }
+        }
+        "sidebar-rename" => {
+            let (path, new_name) = rest.split_once('\n')?;
+            IpcMessage::SidebarRename {
+                path: PathBuf::from(path),
+                new_name: new_name.to_string(),
+            }
+        }
         _ => return None,
     };
     Some(message)

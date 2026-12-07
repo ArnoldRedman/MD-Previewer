@@ -10,6 +10,7 @@ pub struct DocumentTab {
     pub path: PathBuf,
     pub dirty: bool,
     pub missing: bool,
+    pub pinned: bool,
     /// 预览/编辑模式：打开时按扩展名定默认值（非 Markdown 进编辑器），
     /// 用户手动切换后由页面回报覆盖，切标签时按这个值恢复
     pub edit_mode: bool,
@@ -36,6 +37,8 @@ struct PersistedSession {
     version: u8,
     active: Option<usize>,
     tabs: Vec<PathBuf>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pinned: Vec<PathBuf>,
 }
 
 impl DocumentSession {
@@ -64,6 +67,17 @@ impl DocumentSession {
             .and_then(|index| session.tabs.get(index))
             .map(|tab| tab.id)
             .or_else(|| session.tabs.last().map(|tab| tab.id));
+        for pinned_path in saved.pinned {
+            let norm = normalize_path(pinned_path);
+            if let Some(id) = session
+                .tabs
+                .iter()
+                .find(|tab| tab.path == norm)
+                .map(|tab| tab.id)
+            {
+                session.set_pinned(id, true);
+            }
+        }
         session
     }
 
@@ -92,6 +106,7 @@ impl DocumentSession {
             force_markdown: false,
             id,
             missing: !path.exists(),
+            pinned: false,
             path,
             dirty: false,
             edit_mode: default_edit_mode,
@@ -115,7 +130,12 @@ impl DocumentSession {
         self.next_id += 1;
         tab.id = self.next_id;
         let id = tab.id;
-        self.tabs.push(tab);
+        if tab.pinned {
+            let insert_at = self.pinned_count();
+            self.tabs.insert(insert_at, tab);
+        } else {
+            self.tabs.push(tab);
+        }
         self.active_id = Some(id);
         id
     }
@@ -165,24 +185,150 @@ impl DocumentSession {
         true
     }
 
-    /// 关闭除指定标签外的其他所有标签
-    pub fn close_others(&mut self, id: u64) -> bool {
-        let exists = self.tabs.iter().any(|tab| tab.id == id);
-        if !exists {
+    fn pinned_count(&self) -> usize {
+        self.tabs.iter().take_while(|tab| tab.pinned).count()
+    }
+
+    pub fn set_pinned(&mut self, id: u64, pinned: bool) -> bool {
+        let Some(index) = self.tabs.iter().position(|tab| tab.id == id) else {
             return false;
+        };
+        if self.tabs[index].pinned == pinned {
+            return true;
         }
-        let closed_paths: Vec<PathBuf> = self
+        let mut tab = self.tabs.remove(index);
+        tab.pinned = pinned;
+        let insert_at = self.pinned_count();
+        self.tabs.insert(insert_at, tab);
+        true
+    }
+
+    pub fn toggle_pin(&mut self, id: u64) -> bool {
+        let Some(pinned) = self
             .tabs
             .iter()
-            .filter(|tab| tab.id != id)
-            .map(|tab| tab.path.clone())
-            .collect();
+            .find(|tab| tab.id == id)
+            .map(|tab| tab.pinned)
+        else {
+            return false;
+        };
+        self.set_pinned(id, !pinned)
+    }
+
+    fn close_where(&mut self, mut predicate: impl FnMut(usize, &DocumentTab) -> bool) -> bool {
+        let mut closed_paths = Vec::new();
+        let mut index = 0usize;
+        self.tabs.retain(|tab| {
+            let drop = predicate(index, tab);
+            index += 1;
+            if drop {
+                closed_paths.push(tab.path.clone());
+            }
+            !drop
+        });
+        let changed = !closed_paths.is_empty();
         for path in closed_paths {
             self.push_closed_tab(path);
         }
-        self.tabs.retain(|tab| tab.id == id);
+        changed
+    }
+
+    /// 关闭除指定标签与固定标签外的其他标签
+    pub fn close_others(&mut self, id: u64) -> bool {
+        if !self.tabs.iter().any(|tab| tab.id == id) {
+            return false;
+        }
+        self.close_where(|_, tab| tab.id != id && !tab.pinned);
         self.active_id = Some(id);
         true
+    }
+
+    pub fn close_left(&mut self, id: u64) -> bool {
+        let Some(target_idx) = self.tabs.iter().position(|tab| tab.id == id) else {
+            return false;
+        };
+        let changed = self.close_where(|index, tab| index < target_idx && !tab.pinned);
+        if self
+            .active_id
+            .is_none_or(|active| !self.tabs.iter().any(|tab| tab.id == active))
+        {
+            self.active_id = Some(id);
+        }
+        changed
+    }
+
+    pub fn close_right(&mut self, id: u64) -> bool {
+        let Some(target_idx) = self.tabs.iter().position(|tab| tab.id == id) else {
+            return false;
+        };
+        let changed = self.close_where(|index, tab| index > target_idx && !tab.pinned);
+        if self
+            .active_id
+            .is_none_or(|active| !self.tabs.iter().any(|tab| tab.id == active))
+        {
+            self.active_id = Some(id);
+        }
+        changed
+    }
+
+    pub fn close_all(&mut self) -> bool {
+        let changed = self.close_where(|_, tab| !tab.pinned);
+        if self
+            .active_id
+            .is_none_or(|active| !self.tabs.iter().any(|tab| tab.id == active))
+        {
+            self.active_id = self.tabs.first().map(|tab| tab.id);
+        }
+        changed
+    }
+
+    pub fn rename_path(&mut self, old: &Path, new: &Path) -> bool {
+        let old_norm = normalize_path(old.to_path_buf());
+        let new_norm = normalize_path(new.to_path_buf());
+        let mut changed = false;
+        for tab in &mut self.tabs {
+            if tab.path == old_norm {
+                tab.path = new_norm.clone();
+                tab.missing = false;
+                changed = true;
+            } else if let Ok(rel) = tab.path.strip_prefix(&old_norm) {
+                tab.path = new_norm.join(rel);
+                tab.missing = !tab.path.exists();
+                changed = true;
+            }
+        }
+        changed
+    }
+
+    pub fn has_dirty_matching_path(&self, target: &Path) -> bool {
+        let target_norm = normalize_path(target.to_path_buf());
+        self.tabs
+            .iter()
+            .any(|tab| tab.dirty && (tab.path == target_norm || tab.path.starts_with(&target_norm)))
+    }
+
+    pub fn close_matching_path(&mut self, target: &Path) -> (bool, bool) {
+        let target_norm = normalize_path(target.to_path_buf());
+        let active_index = self
+            .active_id
+            .and_then(|id| self.tabs.iter().position(|tab| tab.id == id));
+        let active_matches = self
+            .active()
+            .is_some_and(|tab| tab.path == target_norm || tab.path.starts_with(&target_norm));
+        let mut closed = false;
+        self.tabs.retain(|tab| {
+            let matches = tab.path == target_norm || tab.path.starts_with(&target_norm);
+            if matches {
+                closed = true;
+            }
+            !matches
+        });
+        if active_matches {
+            let next =
+                active_index.and_then(|index| self.tabs.get(index).or_else(|| self.tabs.last()));
+            self.active_id = next.map(|tab| tab.id);
+        }
+        (closed, active_matches)
     }
 
     pub fn save(&self, path: &Path) -> io::Result<()> {
@@ -196,6 +342,12 @@ impl DocumentSession {
             version: 1,
             active,
             tabs: self.tabs.iter().map(|tab| tab.path.clone()).collect(),
+            pinned: self
+                .tabs
+                .iter()
+                .filter(|tab| tab.pinned)
+                .map(|tab| tab.path.clone())
+                .collect(),
         };
         let body = serde_json::to_vec_pretty(&saved).map_err(io::Error::other)?;
         let temporary = path.with_extension("json.tmp");
@@ -625,6 +777,106 @@ mod tests {
         assert!(!restored.tabs[0].missing);
         assert!(restored.tabs[1].missing);
         assert_eq!(restored.active_id, restored.tabs.get(1).map(|tab| tab.id));
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn pin_and_batch_close_preserve_pinned_tabs_and_persist() {
+        let dir = temp_dir("pin-tabs");
+        let state_path = dir.join("session.json");
+        let one = dir.join("one.md");
+        let two = dir.join("two.md");
+        let three = dir.join("three.md");
+        let four = dir.join("four.md");
+        for file in [&one, &two, &three, &four] {
+            fs::write(file, "# doc").unwrap();
+        }
+        let mut session = DocumentSession::default();
+        let id1 = session.open(one.clone(), false);
+        let id2 = session.open(two.clone(), false);
+        let id3 = session.open(three.clone(), false);
+        let id4 = session.open(four.clone(), false);
+
+        // 固定第 3 个标签：应移到最前，且取消固定后退回固定区末尾
+        assert!(session.toggle_pin(id3));
+        assert_eq!(
+            session.tabs.iter().map(|t| t.id).collect::<Vec<_>>(),
+            vec![id3, id1, id2, id4]
+        );
+        assert!(session.toggle_pin(id4));
+        assert_eq!(
+            session.tabs.iter().map(|t| t.id).collect::<Vec<_>>(),
+            vec![id3, id4, id1, id2]
+        );
+
+        // 关闭其他/左/右/全部都必须保留固定标签
+        assert!(session.close_left(id2));
+        assert_eq!(
+            session.tabs.iter().map(|t| t.id).collect::<Vec<_>>(),
+            vec![id3, id4, id2]
+        );
+        let id1_re = session.open(one.clone(), false);
+        assert!(session.close_right(id2));
+        assert_eq!(
+            session.tabs.iter().map(|t| t.id).collect::<Vec<_>>(),
+            vec![id3, id4, id2]
+        );
+        let _ = id1_re;
+        let id5 = session.open(dir.join("five.md"), false);
+        assert!(session.close_others(id2));
+        assert_eq!(
+            session.tabs.iter().map(|t| t.id).collect::<Vec<_>>(),
+            vec![id3, id4, id2]
+        );
+        let _ = id5;
+
+        session.save(&state_path).unwrap();
+        let restored = DocumentSession::load(&state_path);
+        assert_eq!(restored.tabs.len(), 3);
+        assert!(restored.tabs[0].pinned);
+        assert!(restored.tabs[1].pinned);
+        assert!(!restored.tabs[2].pinned);
+        assert_eq!(restored.tabs[0].path, normalize_path(three));
+
+        assert!(session.close_all());
+        assert_eq!(
+            session.tabs.iter().map(|t| t.id).collect::<Vec<_>>(),
+            vec![id3, id4]
+        );
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn rename_and_delete_update_matching_tabs_including_subfolders() {
+        let dir = temp_dir("rename-delete-tabs");
+        let sub = dir.join("sub");
+        let sub_renamed = dir.join("sub2");
+        fs::create_dir_all(&sub).unwrap();
+        let doc_a = sub.join("a.md");
+        let doc_b = dir.join("b.md");
+        fs::write(&doc_a, "a").unwrap();
+        fs::write(&doc_b, "b").unwrap();
+
+        let mut session = DocumentSession::default();
+        let id_a = session.open(doc_a.clone(), false);
+        let id_b = session.open(doc_b.clone(), false);
+
+        fs::rename(&sub, &sub_renamed).unwrap();
+        assert!(session.rename_path(&sub, &sub_renamed));
+        assert_eq!(
+            session.tabs.iter().find(|t| t.id == id_a).unwrap().path,
+            normalize_path(sub_renamed.join("a.md"))
+        );
+        assert_eq!(
+            session.tabs.iter().find(|t| t.id == id_b).unwrap().path,
+            normalize_path(doc_b.clone())
+        );
+
+        assert!(session.activate(id_a));
+        let (closed, active_closed) = session.close_matching_path(&sub_renamed);
+        assert!(closed && active_closed);
+        assert_eq!(session.tabs.len(), 1);
+        assert_eq!(session.active_id, Some(id_b));
         let _ = fs::remove_dir_all(dir);
     }
 }

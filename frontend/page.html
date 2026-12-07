@@ -17,18 +17,33 @@
 {{css}}
 	</style></head><body class="{{body_class}}">
 	<div class="tabbar" id="tabbar"><div class="tabs" id="tabs"></div><div class="doc-stats" id="doc-stats" aria-live="polite"></div><div class="encoding-control" id="encoding-control"><button class="encoding-btn" id="btn-encoding" type="button" title="{{encoding_title}}">{{initial_encoding}}</button><div class="encoding-popover" id="encoding-popover" style="display:none;" role="menu"><div class="encoding-popover-title">{{encoding_title}}</div><div class="encoding-group-title">{{encoding_reopen_group}}</div><button type="button" class="encoding-option{{opt_utf8}}" data-encoding="UTF-8">UTF-8</button><button type="button" class="encoding-option{{opt_utf8bom}}" data-encoding="UTF-8 BOM">UTF-8 BOM</button><button type="button" class="encoding-option{{opt_gbk}}" data-encoding="GBK">GBK / ANSI</button><button type="button" class="encoding-option{{opt_u16le}}" data-encoding="UTF-16 LE">UTF-16 LE</button><button type="button" class="encoding-option{{opt_u16be}}" data-encoding="UTF-16 BE">UTF-16 BE</button><div class="encoding-group-title">{{encoding_convert_group}}</div><button type="button" class="encoding-option" data-convert-encoding="UTF-8">UTF-8</button><button type="button" class="encoding-option" data-convert-encoding="UTF-8 BOM">UTF-8 BOM</button><button type="button" class="encoding-option" data-convert-encoding="GBK">GBK / ANSI</button><button type="button" class="encoding-option" data-convert-encoding="UTF-16 LE">UTF-16 LE</button><button type="button" class="encoding-option" data-convert-encoding="UTF-16 BE">UTF-16 BE</button><div class="encoding-sep"></div><button type="button" class="encoding-option" id="btn-save-as">{{btn_save_as}}</button></div></div><button class="tab-open" id="tab-open" type="button" title="{{btn_new}}" aria-label="{{btn_new}}">+</button></div>
-	<aside class="sidebar" id="sidebar" aria-label="{{btn_sidebar}}">
+	<aside class="sidebar rider-layout" id="sidebar" aria-label="{{btn_sidebar}}">
 	  <div class="sidebar-resizer" id="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="{{sidebar_resizer}}" tabindex="0"></div>
-	  <div class="sidebar-sections">
-	    <button type="button" data-sidebar-section="folder" aria-pressed="true">{{sidebar_folder}}</button>
-	    <button type="button" data-sidebar-section="recent" aria-pressed="false">{{sidebar_recent}}</button>
-	    <button type="button" data-sidebar-section="outline" aria-pressed="false">{{sidebar_outline}}</button>
+	  <div class="sidebar-stripe" role="tablist" aria-label="{{btn_sidebar}}">
+	    <button type="button" class="stripe-btn" data-sidebar-section="folder" aria-pressed="true" title="{{sidebar_folder}}" aria-label="{{sidebar_folder}}"></button>
+	    <button type="button" class="stripe-btn" data-sidebar-section="recent" aria-pressed="false" title="{{sidebar_recent}}" aria-label="{{sidebar_recent}}"></button>
+	    <button type="button" class="stripe-btn" data-sidebar-section="outline" aria-pressed="false" title="{{sidebar_outline}}" aria-label="{{sidebar_outline}}"></button>
 	  </div>
-	  <div class="sidebar-filter-wrap" id="sidebar-filter-wrap">
-	    <input id="sidebar-filter" class="sidebar-filter-input" type="search" placeholder="{{sidebar_filter_placeholder}}" aria-label="{{sidebar_filter_placeholder}}">
+	  <div class="sidebar-main">
+	    <div class="sidebar-header">
+	      <span class="sidebar-title" id="sidebar-title">{{sidebar_folder}}</span>
+	      <div class="sidebar-actions" id="sidebar-actions">
+	        <button type="button" class="sidebar-action-btn" id="btn-sidebar-locate" title="{{sidebar_locate}}" aria-label="{{sidebar_locate}}"></button>
+	        <button type="button" class="sidebar-action-btn" id="btn-sidebar-collapse" title="{{sidebar_collapse_all}}" aria-label="{{sidebar_collapse_all}}"></button>
+	        <button type="button" class="sidebar-action-btn" id="btn-sidebar-refresh" title="{{sidebar_refresh}}" aria-label="{{sidebar_refresh}}"></button>
+	      </div>
+	    </div>
+	    <div class="sidebar-root-bar" id="sidebar-root-bar">
+	      <button type="button" class="sidebar-action-btn" id="btn-sidebar-up" title="{{sidebar_up}}" aria-label="{{sidebar_up}}"></button>
+	      <span class="sidebar-root-name" id="sidebar-root-name"></span>
+	      <button type="button" class="sidebar-action-btn" id="btn-sidebar-open-folder" title="{{sidebar_open_folder}}" aria-label="{{sidebar_open_folder}}"></button>
+	    </div>
+	    <div class="sidebar-filter-wrap" id="sidebar-filter-wrap">
+	      <input id="sidebar-filter" class="sidebar-filter-input" type="search" placeholder="{{sidebar_filter_placeholder}}" aria-label="{{sidebar_filter_placeholder}}">
+	    </div>
+	    <div class="sidebar-list" id="sidebar-list" tabindex="-1"></div>
+	    <div class="sidebar-footer" id="sidebar-footer" style="display:none;"><button type="button" class="sidebar-clear" id="sidebar-clear-recent">{{recent_clear_all}}</button></div>
 	  </div>
-	  <div class="sidebar-list" id="sidebar-list"></div>
-	  <div class="sidebar-footer" id="sidebar-footer" style="display:none;"><button type="button" class="sidebar-clear" id="sidebar-clear-recent">{{recent_clear_all}}</button></div>
 	</aside>
 	<div id="topbar">
 	<div class="toolbar sidebar-toggle">
@@ -268,11 +283,39 @@
 	  <button id="find-close" title="Close" aria-label="Close"></button>
 	</div>
 	<div id="tab-context-menu" class="context-menu" style="display:none;" role="menu">
+	  <button type="button" class="context-menu-item" data-tab-action="toggle-pin">{{tab_menu_pin}}</button>
+	  <div class="context-menu-sep"></div>
 	  <button type="button" class="context-menu-item" data-tab-action="close">{{tab_menu_close}}</button>
 	  <button type="button" class="context-menu-item" data-tab-action="close-others">{{tab_menu_close_others}}</button>
+	  <button type="button" class="context-menu-item" data-tab-action="close-left">{{tab_menu_close_left}}</button>
+	  <button type="button" class="context-menu-item" data-tab-action="close-right">{{tab_menu_close_right}}</button>
+	  <button type="button" class="context-menu-item" data-tab-action="close-all">{{tab_menu_close_all}}</button>
 	  <div class="context-menu-sep"></div>
 	  <button type="button" class="context-menu-item" data-tab-action="copy-path">{{tab_menu_copy_path}}</button>
 	  <button type="button" class="context-menu-item" data-tab-action="reveal">{{tab_menu_reveal}}</button>
+	</div>
+	<div id="folder-context-menu" class="context-menu" style="display:none;" role="menu">
+	  <button type="button" class="context-menu-item" data-folder-action="new-file">{{folder_menu_new_file}}</button>
+	  <button type="button" class="context-menu-item" data-folder-action="new-dir">{{folder_menu_new_dir}}</button>
+	  <div class="context-menu-sep"></div>
+	  <button type="button" class="context-menu-item" data-folder-action="rename">{{folder_menu_rename}}</button>
+	  <button type="button" class="context-menu-item" data-folder-action="delete">{{folder_menu_delete}}</button>
+	  <div class="context-menu-sep"></div>
+	  <button type="button" class="context-menu-item" data-folder-action="copy-path">{{tab_menu_copy_path}}</button>
+	  <button type="button" class="context-menu-item" data-folder-action="copy-rel-path">{{folder_menu_copy_rel_path}}</button>
+	  <button type="button" class="context-menu-item" data-folder-action="reveal">{{tab_menu_reveal}}</button>
+	</div>
+	<div id="input-modal" class="input-modal" style="display:none;" role="dialog" aria-modal="true">
+	  <div class="input-modal-backdrop" id="input-modal-backdrop"></div>
+	  <form class="input-modal-dialog" id="input-modal-form">
+	    <div class="input-modal-title" id="input-modal-title"></div>
+	    <input type="text" class="input-modal-field" id="input-modal-field" autocomplete="off">
+	    <div class="input-modal-error" id="input-modal-error" style="display:none;"></div>
+	    <div class="input-modal-actions">
+	      <button type="button" class="update-btn-secondary" id="input-modal-cancel">{{modal_cancel}}</button>
+	      <button type="submit" class="update-btn-primary" id="input-modal-ok">{{modal_ok}}</button>
+	    </div>
+	  </form>
 	</div>
 	<div id="tab-switcher" class="tab-switcher" role="listbox" aria-label="{{switch_tab_title}}" aria-hidden="true" style="display:none;">
 	  <div class="tab-switcher-title">{{switch_tab_title}}</div>
