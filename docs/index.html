@@ -3,487 +3,458 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MD Previewer — 本地优先的 Markdown 阅读器与编辑器（Windows）</title>
-<meta name="description" content="MD Previewer 是一个用 Rust 和系统 WebView 写的本地 Markdown 阅读器与编辑器：多标签、文件实时监听、编码自动识别、大纲与全文搜索、KaTeX 公式与 Mermaid 图表、深色模式。无 Electron、无遥测、不联网。Windows 10/11 免费下载，另附 iOS 与 Android 只读预览版。">
-<meta name="keywords" content="Markdown 阅读器,Markdown 预览器,Markdown 编辑器,Windows Markdown,Rust,本地离线,KaTeX,Mermaid,GBK 编码">
+<title>MD Previewer — 本地优先的 Markdown 阅读器与编辑器</title>
+<meta name="description" content="MD Previewer 是用 Rust 和系统 WebView 写的本地优先 Markdown 阅读器与编辑器：Rider 风格目录树与多标签、分栏实时编辑、文件监听、编码识别、离线 KaTeX 公式与 Mermaid 图表。无 Electron、无遥测、不联网。支持 Windows、Linux 与 Android。">
+<meta name="keywords" content="Markdown 阅读器,Markdown 预览器,Markdown 编辑器,Windows Markdown,Linux Markdown,Rust,本地离线,KaTeX,Mermaid,GBK 编码">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#0f766e">
+<meta name="theme-color" content="#0d7377">
 <link rel="canonical" href="https://arnoldredman.github.io/MD-Previewer/">
 <link rel="alternate" hreflang="zh-CN" href="https://arnoldredman.github.io/MD-Previewer/">
 <link rel="alternate" hreflang="en" href="https://arnoldredman.github.io/MD-Previewer/en.html">
 <link rel="alternate" hreflang="x-default" href="https://arnoldredman.github.io/MD-Previewer/en.html">
 <link rel="icon" href="icon.png">
 <meta property="og:type" content="website">
-<meta property="og:title" content="MD Previewer — 本地优先的 Markdown 阅读器">
-<meta property="og:description" content="Rust + 系统 WebView 写的本地 Markdown 阅读器：多标签、实时文件监听、编码自动识别、公式与图表渲染，无 Electron、无遥测。">
-<meta property="og:image" content="https://arnoldredman.github.io/MD-Previewer/icon.png">
+<meta property="og:title" content="MD Previewer — 本地优先的 Markdown 阅读器与编辑器">
+<meta property="og:description" content="Rust + 系统 WebView 打造的本地 Markdown 阅读器与编辑器：多标签、目录树、分栏实时预览、离线公式与图表，无 Electron、无遥测。">
+<meta property="og:image" content="https://arnoldredman.github.io/MD-Previewer/preview.png">
 <meta property="og:url" content="https://arnoldredman.github.io/MD-Previewer/">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
+<a class="skip-link" href="#main">跳到正文</a>
 
-<header>
+<header class="site-header">
   <div class="wrap">
-    <a class="brand" href="./"><img src="icon.png" alt="" width="28" height="28">MD Previewer</a>
-    <nav class="links">
+    <a class="brand" href="index.html">
+      <img src="icon.png" alt="" width="28" height="28">
+      <span>MD Previewer</span>
+    </a>
+    <a class="version-pill" href="#whats-new">v1.8.0</a>
+
+    <nav class="nav-links" aria-label="主导航">
+      <a href="#shots">界面</a>
       <a href="#features">功能</a>
-      <a href="#shots">截图</a>
-      <a href="#whats-new">更新</a>
       <a href="#shortcuts">快捷键</a>
-      <a href="#mobile">移动端</a>
-      <a href="#faq">常见问题</a>
+      <a href="#whats-new">更新</a>
       <a href="#download">下载</a>
     </nav>
-    <div class="lang"><span class="on">中文</span><a href="en.html" hreflang="en">English</a></div>
+
+    <div class="header-utils">
+      <div class="lang-switch" aria-label="语言切换">
+        <span class="on">中文</span>
+        <a href="en.html" hreflang="en">EN</a>
+      </div>
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换浅色或深色外观" title="切换浅色 / 深色">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/ArnoldRedman/MD-Previewer" aria-label="GitHub 仓库" title="GitHub">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
+      </a>
+    </div>
   </div>
 </header>
 
-<div class="hero">
-  <div class="wrap">
-    <img class="mark" src="icon.png" alt="MD Previewer 图标" width="84" height="84">
-    <h1>打开 Markdown，就该像打开记事本一样快</h1>
-    <p class="lead">
-      MD Previewer 是一个本地优先的 Markdown 阅读器与编辑器。它用 Rust 加系统自带的 WebView 写成，
-      不打包浏览器内核，双击即开、秒出正文；渲染全在本地完成，不上传任何文档。
-    </p>
-    <ul class="chips">
-      <li>Windows 10/11 · Linux · ARM64</li>
-      <li>安装包约 4 MB</li>
-      <li>无 Electron</li>
-      <li>无遥测、无账号</li>
-      <li>离线渲染公式与图表</li>
-      <li>MIT 许可</li>
-    </ul>
-    <div class="cta">
-      <a class="button" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-Setup.exe">
-        下载 Windows 版
-        <small>安装向导 · 可选目录与文件关联</small>
-      </a>
-      <a class="button ghost" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-windows-x64.exe">
-        免安装版
-        <small>单文件绿色版，解压即用</small>
-      </a>
-    </div>
-    <p class="note">下载链接永远指向最新版本，不用管版本号。App 内也能检查更新并直接升级。</p>
-  </div>
-</div>
+<main id="main">
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-top">
+        <span class="hero-eyebrow"><span class="dot" aria-hidden="true"></span>Rust · 系统 WebView · 本地优先 · MIT 开源</span>
+        <h1>打开 Markdown，就该像打开记事本一样快</h1>
+        <p class="lead">
+          不打包 Chromium，不上传文档，也没有账号和遥测。MD Previewer 用 Rust 加系统原生 WebView 驱动，
+          双击即开、秒出正文；阅读、目录浏览、分栏编辑、公式图表全在本地完成。
+        </p>
 
-<section id="shots">
-  <div class="wrap">
-    <p class="eyebrow">界面</p>
-    <h2>阅读、编辑、对照，都在同一个窗口里</h2>
-      <p class="intro">左侧是当前文件夹与最近打开，中间是正文，标签栏在顶部——没有多余的侧边面板和工具栏干扰阅读。</p>
-      <div class="shots">
-        <figure>
-          <img src="preview.png" alt="MD Previewer 预览模式：左侧大纲，顶部标签栏，正文渲染了表格、公式与代码块" loading="lazy" width="1584" height="1072">
-          <figcaption>预览模式：标题层级、表格、公式、图表、本地图片和代码高亮都会渲染出来，右上角实时显示字数与字符数。</figcaption>
-        </figure>
-        <figure>
-          <img src="editor.png" alt="MD Previewer 编辑模式：左侧显示源码，右侧是设置面板，可切换作者模式、标签栏行为与外观" loading="lazy" width="1584" height="1072">
-          <figcaption>编辑模式：左侧改源码，右侧随时切回预览；设置面板里可以调打开方式、作者模式、标签栏行为、自动换行与外观。</figcaption>
-        </figure>
-        <figure>
-          <img src="preview-dark.png" alt="MD Previewer 深色模式下的预览界面" loading="lazy" width="1584" height="1072">
-          <figcaption>深色模式：跟随系统，也可以在设置里强制浅色或深色，配色和代码高亮主题都会一起切换。</figcaption>
-        </figure>
-      </div>
-  </div>
-</section>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-Setup.exe">
+            下载 Windows 版
+            <small>安装向导 · Win 10/11 x64</small>
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-windows-x64.exe">
+            免安装单文件
+            <small>绿色单文件 · 约 3.5 MB</small>
+          </a>
+        </div>
 
-<section id="features">
-  <div class="wrap">
-    <p class="eyebrow">功能</p>
-    <h2>为「每天要读很多 Markdown」的人准备</h2>
-    <p class="intro">特别是 AI 生成的长文档、写作项目里的章节文件、手机传到电脑上的 .md——这些文件用重型编辑器打开太慢，用记事本打开又看不清结构。</p>
+        <p class="hero-sublink">
+          永久指向最新版本，支持应用内原地升级 · <a href="#download">Linux / ARM64 / Android 与全部构建 ↓</a>
+        </p>
 
-    <div class="grid">
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h12v18H6.5A2.5 2.5 0 0 1 4 19.5Z"/><path d="M8 7h6M8 11h8"/></svg>
-        <h3>打开就能读</h3>
-        <p>不只是 .md——任何后缀的纯文本（.txt、.json、.log、源码）都能直接打开阅读，8 KB 二进制嗅探会拦住误开的程序与压缩包。打开时按文件类型选好模式：.md 直接进预览，其他文本进源码编辑。</p>
+        <div class="spec-strip" aria-label="核心规格">
+          <div class="spec-item">
+            <span class="spec-val">~3.5 MB</span>
+            <span class="spec-label">免安装单文件</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-val">0 遥测</span>
+            <span class="spec-label">无 Electron · 纯本地</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-val">KaTeX + Mermaid</span>
+            <span class="spec-label">压缩内嵌 · 离线渲染</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-val">Win · Linux · Android</span>
+            <span class="spec-label">x64 / ARM64 全支持</span>
+          </div>
+        </div>
       </div>
 
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-        <h3>随时切换编辑</h3>
-        <p><kbd>Ctrl</kbd>+<kbd>E</kbd> 在预览与源码之间切换，<kbd>Ctrl</kbd>+<kbd>\</kbd> 分栏对照。编辑时实时预览，改完直接保存回原文件。</p>
-      </div>
-
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <h3>全文搜索与大纲</h3>
-        <p><kbd>Ctrl</kbd>+<kbd>F</kbd> 在正文里查找并高亮，回车逐个跳转；侧栏能从标题生成大纲，滚动时自动跟着高亮当前位置。双击或拖选正文里的一个词（拖三五个字也行），同一个词在文中其它位置会一起标出来，点别处或按 <kbd>Esc</kbd> 清除。</p>
-      </div>
-
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>
-        <h3>多标签与分屏</h3>
-        <p>一次打开多个文档；退出后重新打开会恢复上次的标签。同一份文档也能开两个窗口左右对照。</p>
-      </div>
-
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
-        <h3>文件改动自动跟上</h3>
-        <p>磁盘上的文件被其他程序改写时，这里会自动重载。如果你正好有未保存的修改，它会先把冲突摆出来问你怎么处理，而不是默默覆盖。</p>
-      </div>
-
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg>
-        <h3>中文编码不踩坑</h3>
-        <p>自动识别 UTF-8、UTF-8 BOM、GBK / ANSI、UTF-16 LE/BE。老文档乱码时，可以按指定编码重新打开，或转码后另存为新文件。</p>
-      </div>
-
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h13"/></svg>
-        <h3>公式、图表、高亮</h3>
-        <p>KaTeX 数学公式、Mermaid 流程图时序图、代码语法高亮，都随安装包离线带走，断网也能正常渲染，代码块右上角一键复制。</p>
-      </div>
-
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z"/></svg>
-        <h3>排版、侧栏与缩放</h3>
-        <p>侧栏宽度直接拖右缘调整，<kbd>Ctrl</kbd>+<kbd>B</kbd> 开合，宽度跨启动记住；宽表不会顶出窗口，缩放比例也会记住，长表格和长代码行可以一键换行。跟随系统深浅色，也可以强制浅色或深色。</p>
-      </div>
-
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 4v5c0 4.4-3 8.4-7 9.5C8 20.4 5 16.4 5 12V7Z"/><path d="m9 12 2 2 4-4"/></svg>
-        <h3>不联网也能放心用</h3>
-        <p>不收集数据、不埋点、不要账号，打开文档不产生任何网络请求。唯一的联网动作是你主动点「检查更新」。</p>
-      </div>
-
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9"/><path d="M12 7v5l3 2"/></svg>
-        <h3>应用内升级</h3>
-        <p>发现新版本后可以直接在应用里下载，进度条看得见，下完自动替换重启，不用再手动去网页里找安装包。</p>
-      </div>
-
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg>
-        <h3>作者模式</h3>
-        <p>写长文的人可以把作者批注、章节编号这类内容折叠起来，只留干净正文给读者，开关就在设置面板里。</p>
-      </div>
-
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h5M10 17h5"/></svg>
-        <h3>打印与另存</h3>
-        <p><kbd>Ctrl</kbd>+<kbd>P</kbd> 直接调系统打印（不是浏览器打印对话框），<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> 另存为，编码可选。</p>
+      <div class="hero-stage">
+        <button type="button" class="shot-trigger" data-zoom-src="preview.png" data-zoom-title="MD Previewer — 预览模式与 Rider 风格目录树" aria-label="放大查看预览模式截图">
+          <img class="shot-frame" src="preview.png" alt="MD Previewer 预览模式：左侧 Rider 风格竖向工具条与目录树，顶部多标签栏含固定页签，正文渲染了 Mermaid 流程图、宽表格、警告框与任务列表" width="1577" height="1089">
+        </button>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section id="whats-new">
-  <div class="wrap">
-    <p class="eyebrow">更新</p>
-    <h2>最近几个版本改了什么</h2>
-    <p class="intro">完整历史一直更新在 <a href="https://github.com/ArnoldRedman/MD-Previewer/releases">GitHub Releases</a>，这里只留最近几版的要点（截至 v1.8.0，2026-12-07）。</p>
-    <div class="grid">
-      <div class="card">
-        <h3>v1.8.0 · Rider 风格页签栏与左侧目录树</h3>
-        <ul>
-          <li>页签仅在选中或悬停时显示关闭 <code>×</code>，当前页签底部加蓝色高亮条；支持右键固定页签（Pin Tab，重启保留）以及关闭左侧 / 右侧 / 全部（跳过固定页签）</li>
-          <li>左侧边栏改为竖向工具条 + 对齐顶栏，支持「定位当前文件 / 全部折叠 / 刷新」、上级目录切换与按需懒加载目录树，目录优先并按自然序号排序（<code>第 2 章</code> 排在 <code>第 10 章</code> 前）</li>
-          <li>目录树右键与 <kbd>F2</kbd> 支持新建文件/文件夹、重命名、移入回收站删除、复制相对路径；同时修复 <code>../</code> 上级目录相对路径本地图片显示</li>
-        </ul>
+  <section class="section" id="shots">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-head-copy">
+          <p class="eyebrow">界面</p>
+          <h2>看文档、改源码、切主题，都在同一个轻量窗口里</h2>
+          <p class="section-intro">不堆砌插件市场和复杂工具栏，只保留高频阅读与编辑动作。点击任意截图可全屏查看高清细节。</p>
+        </div>
       </div>
-      <div class="card">
-        <h3>v1.7.0 · 编辑分屏、导航与移动端全面升级</h3>
-        <ul>
-          <li>编辑模式支持 <kbd>Ctrl</kbd>+<kbd>F</kbd> 搜索与 <kbd>Tab</kbd>/<kbd>Shift</kbd>+<kbd>Tab</kbd> 缩进；分屏实时预览补齐公式/图表/Alerts 增强，支持左右独立滚动、同步滚动与拖动调比例</li>
-          <li>切换深浅色主题时 Mermaid 图表自动重绘；支持 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> 重开刚关闭的标签、侧栏文件名筛选、长目录自动跟随、页内外部修改冲突条与灯箱多图 <kbd>←</kbd>/<kbd>→</kbd> 切换</li>
-          <li>移动端补齐白名单 HTML 消毒器、目录（TOC）抽屉、图片点击放大灯箱与带上下跳转按钮的防抖搜索</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.6.4 · 更新默认走镜像加速</h3>
-        <ul>
-          <li>检查更新和下载安装包默认走 <code>gh-proxy.com</code> 镜像，国内直连 GitHub 超时也能更新</li>
-          <li>设置里「更新加速镜像」可以关掉改回直连；镜像只是转发本仓库的 release，下载地址仍按白名单校验</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.6.3 · 编码菜单不再被工具栏盖住</h3>
-        <ul>
-          <li>修复点 <code>UTF-8</code> 展开编码菜单时，弹层上半截被「打开文件夹 / 搜索 / 书签 / 编辑」那一行遮住、前几个选项点不到的问题</li>
-          <li>标签栏层级提到工具栏之上，弹层完整显示在正文之上</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.6.2 · 安装时能选目录、快捷方式和文件关联</h3>
-        <ul>
-          <li>安装包换成安装向导：可以改安装位置，勾桌面快捷方式、开始菜单入口</li>
-          <li>「打开方式」按格式勾选：Markdown、纯文本、配置与数据、<code>.env</code>，只登记不抢默认程序</li>
-          <li>中文系统上向导也是中文；应用内更新静默升级，不再弹向导弹窗</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.6.1 · Linux 也能一键更新</h3>
-        <ul>
-          <li>Linux 和 Windows 走同一条链路：应用内下载本平台的包，退出后替换或安装，再自动重启、恢复上次的标签</li>
-          <li>便携版覆盖 tar.gz 里的二进制；deb 版用 pkexec 弹系统授权框装新包，取消或失败就重启旧版本</li>
-          <li>修掉 Linux / macOS 上点「立即更新」会去下载 Windows 安装器的问题</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.6.0 · 标签拖出拆窗、拖回合并</h3>
-        <ul>
-          <li>Windows 标签带着完整预览跟随鼠标，拖到正文区或窗口外松手即可拆窗</li>
-          <li>拖到其他窗口标签栏合并，未保存正文、选区、阅读位置和缩放随标签保留</li>
-          <li>Esc 取消；多窗口共享阅读记录，重启后文件统一恢复到一个窗口</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.5.6 · 标签栏不再弹回开头</h3>
-        <ul>
-          <li>修复 1.5.4 / 1.5.5 里“累计标签模式下滚到后面叉掉一个标签，标签栏就弹回开头”的问题</li>
-          <li>书签现在连正文缩放一起记：书签文件里调缩放只影响这个文件，下次打开位置和缩放都还原</li>
-          <li>没记住位置的文件仍共用全局缩放，行为不变</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.5.5 · 书签进度修复</h3>
-        <ul>
-          <li>修复 1.5.3 / 1.5.4 里“书签记住的阅读进度被改成文档顶部”的问题，建议升级</li>
-          <li>超过 3MB 的 Markdown 按纯文本快速打开，提示条上可以选“仍按 Markdown 渲染”</li>
-          <li>移动硬盘没插或网盘没挂时，不再把书签当成失效记录清掉</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.5.4 · 大文档与多标签都顺手了</h3>
-        <ul>
-          <li>几 MB 的 Markdown 打开与重排不再整篇重排：1MB 首次布局 502ms → 5ms，2MB 1011ms → 10ms</li>
-          <li>Ctrl+Tab 在最近用过的标签间切换：按住 Ctrl 选、松开切换，也能直接用鼠标点</li>
-          <li>标签栏宽度固定不再越开越窄，放不下就横向滚动，鼠标滚轮也能横向滚</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.5.3 · 书签记住阅读位置、大文件不卡</h3>
-        <ul>
-          <li>换文件默认从头打开；点亮工具栏书签，这个文件下次就从上次的位置接着读</li>
-          <li>十几 MB 的纯文本不再整篇重排，开侧栏、缩放、改窗口大小都回到毫秒级</li>
-          <li>字数统计移到空闲时间计算，打开大文件和打字都不再被它堵住</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.5.2 · 侧栏可拖动、取词高亮</h3>
-        <ul>
-          <li>侧栏右缘可拖动调宽（180–560px），<kbd>Ctrl</kbd>+<kbd>B</kbd> 开合，宽度跨启动记住</li>
-          <li>键盘也能调：展开侧栏后焦点就在拖拽条上，<kbd>←</kbd>/<kbd>→</kbd> 微调，带读屏播报</li>
-          <li>双击或拖选一个词，它在文中的其它出现位置一起标绿</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.5.2 · 本体小了 42%</h3>
-        <ul>
-          <li>免安装版 6.2 MB → 3.5 MB</li>
-          <li>公式、图表、代码高亮资源改为压缩内嵌，离线渲染能力不变</li>
-          <li>大文档搜索命中超过 2000 处时先标前 2000 处，不再拖慢界面</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.5.0 / v1.4.4 · 打开方式与大表格</h3>
-        <ul>
-          <li>.md 默认进预览、其他文本默认进编辑</li>
-          <li>宽表按可视宽度自适应，不再顶出窗口</li>
-          <li>大文档首屏不塞正文，打开更稳</li>
-        </ul>
+
+      <div class="spotlight-stack">
+        <div class="spotlight">
+          <div class="spotlight-copy">
+            <h3>分栏实时对照，公式与图表随改随看</h3>
+            <p>按 <kbd>Ctrl</kbd>+<kbd>\</kbd> 进入分栏模式，或 <kbd>Ctrl</kbd>+<kbd>E</kbd> 直接切源码。左写 Markdown，右侧同步渲染 LaTeX 公式、Mermaid 图表与表格，不用切窗口也不必等构建。</p>
+            <ul class="feature-points">
+              <li>支持拖动中间分隔条调整比例，左右可独立滚动或同步跟随</li>
+              <li>编辑区支持 <kbd>Ctrl</kbd>+<kbd>F</kbd> 查找替换与 <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> 缩进</li>
+              <li>非 Markdown 纯文本（<code>.txt</code> / <code>.json</code> / <code>.log</code>）打开时自动进入源码模式</li>
+            </ul>
+          </div>
+          <div class="spotlight-media">
+            <button type="button" class="shot-trigger" data-zoom-src="editor.png" data-zoom-title="MD Previewer — 分栏实时编辑与预览" aria-label="放大查看分栏编辑截图">
+              <img class="shot-frame" src="editor.png" alt="MD Previewer 分栏模式：左侧编辑 Markdown、KaTeX 公式与 Mermaid 源码，右侧实时渲染对应内容" loading="lazy" width="1577" height="1089">
+            </button>
+          </div>
+        </div>
+
+        <div class="spotlight spotlight-reverse">
+          <div class="spotlight-copy">
+            <h3>深色外观与 Rider 风格工作区</h3>
+            <p>外观可跟随系统或手动固定浅色 / 深色，代码高亮与 Mermaid 图表配色同步切换。左侧竖条在「当前文件夹 / 最近打开 / 大纲」之间一键切换，不占多余横向空间。</p>
+            <ul class="feature-points">
+              <li>页签仅在选中或悬停时显示关闭 <code>×</code>，支持右键固定页签与批量关闭</li>
+              <li>目录树按需懒加载并按自然序号排序，支持 <kbd>F2</kbd> 重命名与新建文件</li>
+              <li>大纲自动高亮当前阅读章节，点击即可直达任意层级标题</li>
+            </ul>
+          </div>
+          <div class="spotlight-media">
+            <button type="button" class="shot-trigger" data-zoom-src="preview-dark.png" data-zoom-title="MD Previewer — 深色模式与文档大纲" aria-label="放大查看深色模式截图">
+              <img class="shot-frame" src="preview-dark.png" alt="MD Previewer 深色模式：左侧竖条切换至文档大纲并高亮当前章节，正文展示 Rust 代码高亮与表格" loading="lazy" width="1577" height="1089">
+            </button>
+          </div>
+        </div>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section id="shortcuts">
-  <div class="wrap">
-    <p class="eyebrow">快捷键</p>
-    <h2>常用操作都能只用键盘完成</h2>
-    <p class="intro">macOS 上把 Ctrl 换成 Cmd 即可，下面这些快捷键两边一致。设置面板里可以按需关掉任意一条，也可以整体关闭。</p>
-    <table>
-      <tbody>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>打开文件</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td>新建 Markdown</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>在正文里查找</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>预览 / 编辑模式切换</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>\</kbd></td><td>分栏对照编辑</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd></td><td>开合左侧栏</td></tr>
-        <tr><td><kbd>F2</kbd></td><td>重命名侧栏选中文件或文件夹</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>保存</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>另存为</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>打印</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>W</kbd></td><td>关闭当前标签</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>重新打开刚关闭的标签</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>放大 / 缩小 / 恢复默认缩放</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>R</kbd></td><td>重新渲染当前文档</td></tr>
-        <tr><td><kbd>Esc</kbd></td><td>关闭浮层，或退出编辑模式</td></tr>
-      </tbody>
-    </table>
-  </div>
-</section>
+  <section class="section section-alt" id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-head-copy">
+          <p class="eyebrow">功能</p>
+          <h2>为每天翻阅大量 Markdown 的人打磨</h2>
+          <p class="section-intro">AI 生成的长文档、README、项目方案、小说章节或手机传来的 <code>.md</code>——重型 IDE 启动太慢，记事本又看不清结构。</p>
+        </div>
+      </div>
 
-<section id="install">
-  <div class="wrap">
-    <p class="eyebrow">安装</p>
-    <h2>三步开始用</h2>
-    <div class="grid">
-      <div class="card">
-        <h3>1 · 下载</h3>
-        <p>推荐用安装包：向导里可以选安装目录、要不要桌面快捷方式，以及把哪些格式加入“打开方式”（默认含 <code>.md</code>），并写入卸载信息。</p>
-      </div>
-      <div class="card">
-        <h3>2 · 如果出现 SmartScreen 提示</h3>
-        <p>安装包暂时没有代码签名，Windows 可能提示「未知发布者」。点「更多信息」→「仍要运行」即可；下载页下方也附了 SHA-256 校验文件。</p>
-      </div>
-      <div class="card">
-        <h3>3 · 不想安装就用绿色版</h3>
-        <p><code>MD-Previewer-windows-x64.exe</code> 是单文件版本，放到任意目录双击就能用，卸载就是删掉它。ARM64 机器用 <code>MD-Previewer-windows-arm64.exe</code>。</p>
-      </div>
-    </div>
-    <p class="note">
-      系统要求：Windows 10 1809 或更高（Windows 11 均可）。渲染用的是系统自带的 WebView2，Win10 1809 之前的系统可能需要另外装一次 WebView2 Runtime。
-    </p>
-  </div>
-</section>
+      <div class="bento-grid">
+        <article class="bento-card bento-card-lead">
+          <span class="bento-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg>
+          </span>
+          <h3>Rider 风格页签与目录树</h3>
+          <p>多标签管理支持固定页签（重启保留）、关闭左侧 / 右侧 / 全部、拖拽拆窗与合并，以及 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> 恢复刚关掉的文档。左侧目录树支持筛选、定位当前文件、自然序号排序和基础文件管理。</p>
+          <div class="tag-row">
+            <span>Pin Tab</span>
+            <span>懒加载目录树</span>
+            <span>拖拽拆窗合并</span>
+            <span>F2 重命名</span>
+          </div>
+        </article>
 
-<section id="mobile">
-  <div class="wrap">
-    <p class="eyebrow">移动端</p>
-    <h2>手机收到的 .md，也能直接看</h2>
-    <p class="intro">
-      iOS 与 Android 各有一个只读预览版，共用同一套渲染逻辑：在文件管理器、微信或其他应用里用「打开方式」选中 MD Previewer，就能看到排版好的正文，
-      不用担心手机上没有编辑器打不开。Android 包已经可以直接下载安装；iOS 需要 macOS + Xcode 自行构建，尚未提供二进制。
-    </p>
-    <div class="grid">
-      <div class="card">
-        <h3>Android</h3>
-        <p>原生 WebView 外壳，支持 <code>ACTION_VIEW</code> 与分享进入。<a href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-mobile.apk">下载 MD-Previewer-mobile.apk</a>（选「允许安装未知应用」即可）。</p>
-      </div>
-      <div class="card">
-        <h3>iOS</h3>
-        <p>UIKit + WKWebView，支持系统「用其他应用打开」。目前需自行用 Xcode 构建：<code>mobile/ios</code>。</p>
-      </div>
-      <div class="card">
-        <h3>只读、无广告</h3>
-        <p>移动端定位是「看一眼就走」：不登录、不上传、不弹广告，安卓包连网络权限都没声明。</p>
+        <article class="bento-card bento-card-lead">
+          <span class="bento-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h14"/><circle cx="18" cy="13" r="3"/></svg>
+          </span>
+          <h3>完整离线排版与大文档流畅度</h3>
+          <p>GFM 表格、任务列表、YAML Front Matter、GitHub Alerts、本地相对路径图片（含上级目录）、KaTeX 公式、Mermaid 图表与代码高亮全部离线内嵌。几 MB 长文档走首屏快速渲染与流式搜索，不卡界面。</p>
+          <div class="tag-row">
+            <span>KaTeX</span>
+            <span>Mermaid</span>
+            <span>highlight.js</span>
+            <span>流式搜索</span>
+          </div>
+        </article>
+
+        <article class="bento-card">
+          <span class="bento-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+          </span>
+          <h3>不挑后缀的纯文本打开</h3>
+          <p>除 <code>.md</code> 外，<code>.txt</code>、<code>.json</code>、<code>.yaml</code>、<code>.log</code> 和源码都能直接打开；8 KB 二进制嗅探会拦住误开的程序与压缩包。</p>
+        </article>
+
+        <article class="bento-card">
+          <span class="bento-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11M12 4l3 3-3 3M20 17H9m3-3-3 3 3 3"/></svg>
+          </span>
+          <h3>编码自动识别与一键转换</h3>
+          <p>自动识别 UTF-8、UTF-8 BOM、GBK 与 UTF-16；点右上角编码标签即可切换编码重开或转换保存，不再被老文档乱码困扰。</p>
+        </article>
+
+        <article class="bento-card">
+          <span class="bento-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
+          </span>
+          <h3>文件热重载与冲突保护</h3>
+          <p>磁盘上的文件被外部工具改写时自动刷新；若当前有未保存改动，页内弹出冲突条让你选择保留或重载，绝不默默覆盖。</p>
+        </article>
+
+        <article class="bento-card">
+          <span class="bento-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          </span>
+          <h3>取词高亮、作者模式与原地升级</h3>
+          <p>双击或划词即高亮全文同词；作者模式支持一键复制标题和正文；内置 GitHub Release 检查与应用内更新（支持镜像加速）。</p>
+        </article>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section id="faq">
+  <section class="section" id="shortcuts">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-head-copy">
+          <p class="eyebrow">快捷键</p>
+          <h2>常用快捷键</h2>
+          <p class="section-intro">不记也能用，记住后会更顺手。偏好设置里支持按条目单独禁用或恢复默认。</p>
+        </div>
+      </div>
+
+      <div class="shortcut-grid">
+        <div class="shortcut-panel">
+          <h3>导航、标签与窗口</h3>
+          <ul class="shortcut-list">
+            <li><span class="shortcut-desc">展开 / 收起左侧栏</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>B</kbd></span></li>
+            <li><span class="shortcut-desc">在已打开标签间切换</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>Tab</kbd></span></li>
+            <li><span class="shortcut-desc">关闭当前标签</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>W</kbd></span></li>
+            <li><span class="shortcut-desc">重新打开刚关闭的标签</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></span></li>
+            <li><span class="shortcut-desc">新建 / 打开文档</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>N</kbd> / <kbd>O</kbd></span></li>
+            <li><span class="shortcut-desc">目录树中重命名文件</span><span class="shortcut-keys"><kbd>F2</kbd></span></li>
+          </ul>
+        </div>
+
+        <div class="shortcut-panel">
+          <h3>阅读、编辑与输出</h3>
+          <ul class="shortcut-list">
+            <li><span class="shortcut-desc">切换预览 / 源码编辑</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>E</kbd></span></li>
+            <li><span class="shortcut-desc">分栏对照（源码 + 实时预览）</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>\</kbd></span></li>
+            <li><span class="shortcut-desc">保存 / 另存为</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>Shift</kbd>+<kbd>S</kbd></span></li>
+            <li><span class="shortcut-desc">页内查找</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>F</kbd></span></li>
+            <li><span class="shortcut-desc">放大 / 缩小 / 重置缩放</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd></span></li>
+            <li><span class="shortcut-desc">系统打印 / 重新渲染</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>P</kbd> / <kbd>R</kbd></span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="whats-new">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-head-copy">
+          <p class="eyebrow">更新</p>
+          <h2>近期版本摘要</h2>
+          <p class="section-intro">只保留近期大版本的核心变化，逐项细节与历史归档统一维护在 GitHub Releases。</p>
+        </div>
+        <a class="section-action" href="https://github.com/ArnoldRedman/MD-Previewer/releases">完整更新日志 →</a>
+      </div>
+
+      <div class="release-list">
+        <div class="release-row release-row-latest">
+          <div class="release-meta">
+            <span class="release-ver">v1.8.0</span>
+            <span class="release-date">2026-12</span>
+          </div>
+          <div class="release-body">
+            <h3>Rider 风格页签栏与懒加载目录树</h3>
+            <p>页签改为选中 / 悬停时才显示关闭按钮，支持固定页签与批量关闭；左侧改为竖向工具条 + 自然排序目录树，补齐新建、重命名与回收站删除，同时修复 <code>../</code> 上级目录图片显示。</p>
+          </div>
+        </div>
+
+        <div class="release-row">
+          <div class="release-meta">
+            <span class="release-ver">v1.7.0</span>
+            <span class="release-date">2026-12</span>
+          </div>
+          <div class="release-body">
+            <h3>分栏编辑体验、主题同步与移动端增强</h3>
+            <p>补齐编辑查找、分栏实时公式图表与同步滚动、深浅主题切换自动重绘 Mermaid、<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> 恢复标签、侧栏筛选，以及移动端目录抽屉与图片灯箱。</p>
+          </div>
+        </div>
+
+        <div class="release-row">
+          <div class="release-meta">
+            <span class="release-ver">v1.6.x</span>
+            <span class="release-date">2026-10</span>
+          </div>
+          <div class="release-body">
+            <h3>安装向导、镜像加速与 ARM64 支持</h3>
+            <p>Windows 安装包升级为可选目录与文件关联向导，内置更新镜像加速开关，新增 Windows ARM64 与 Linux ARM64 正式构建包。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="download">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-head-copy">
+          <p class="eyebrow">下载</p>
+          <h2>选择你的平台</h2>
+          <p class="section-intro">所有链接均指向最新 GitHub Release 的固定资产名，不会随发版失效；校验值见同页 <code>SHA256SUMS.txt</code>。</p>
+        </div>
+        <a class="section-action" href="https://github.com/ArnoldRedman/MD-Previewer/releases">查看 SHA256SUMS.txt →</a>
+      </div>
+
+      <div class="dl-shell">
+        <table class="dl-table">
+          <thead>
+            <tr>
+              <th>平台</th>
+              <th>形态</th>
+              <th>直链下载</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Windows 10/11 (x64)</td>
+              <td>安装向导 <span class="badge-rec">推荐</span></td>
+              <td><a class="dl-link" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-Setup.exe">MD-Previewer-Setup.exe</a></td>
+            </tr>
+            <tr>
+              <td>Windows 10/11 (x64)</td>
+              <td>免安装单文件</td>
+              <td><a class="dl-link" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-windows-x64.exe">MD-Previewer-windows-x64.exe</a></td>
+            </tr>
+            <tr>
+              <td>Windows 11 (ARM64)</td>
+              <td>安装向导</td>
+              <td><a class="dl-link" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-Setup-arm64.exe">MD-Previewer-Setup-arm64.exe</a></td>
+            </tr>
+            <tr>
+              <td>Windows 11 (ARM64)</td>
+              <td>免安装单文件</td>
+              <td><a class="dl-link" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-windows-arm64.exe">MD-Previewer-windows-arm64.exe</a></td>
+            </tr>
+            <tr>
+              <td>Linux (x64)</td>
+              <td>Debian / Ubuntu .deb</td>
+              <td><a class="dl-link" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-linux-amd64.deb">MD-Previewer-linux-amd64.deb</a></td>
+            </tr>
+            <tr>
+              <td>Linux (x64)</td>
+              <td>免安装压缩包</td>
+              <td><a class="dl-link" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-linux-x64.tar.gz">MD-Previewer-linux-x64.tar.gz</a></td>
+            </tr>
+            <tr>
+              <td>Linux (ARM64)</td>
+              <td>Debian / Ubuntu .deb</td>
+              <td><a class="dl-link" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-linux-arm64.deb">MD-Previewer-linux-arm64.deb</a></td>
+            </tr>
+            <tr>
+              <td>Linux (ARM64)</td>
+              <td>免安装压缩包</td>
+              <td><a class="dl-link" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-linux-arm64.tar.gz">MD-Previewer-linux-arm64.tar.gz</a></td>
+            </tr>
+            <tr>
+              <td>Android</td>
+              <td>只读预览版 APK</td>
+              <td><a class="dl-link" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-mobile.apk">MD-Previewer-mobile.apk</a></td>
+            </tr>
+            <tr>
+              <td>iOS / 源码</td>
+              <td>MIT · Xcode / Cargo 构建</td>
+              <td><a class="dl-link" href="https://github.com/ArnoldRedman/MD-Previewer">GitHub 仓库</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="info-split">
+        <div class="info-box">
+          <h3>系统要求与首次运行提示</h3>
+          <p>Windows 需 10 1809 或 Windows 11（复用系统 WebView2）。安装包暂未做代码签名，首次运行若弹出 SmartScreen 提示，点「更多信息」→「仍要运行」即可。</p>
+          <p>Linux 依赖系统自带的 WebKitGTK 4.1（Ubuntu 22.04+、Debian 12+、Fedora 36+ 均已内置）。ARM64 包由 GitHub CI 原生构建。</p>
+        </div>
+
+        <div class="info-box" id="mobile">
+          <h3>移动端只读预览（Android / iOS）</h3>
+          <p>手机收到微信或文件管理器里的 <code>.md</code> 时，用「打开方式」选中 MD Previewer 即可直接阅读排版正文，同样支持目录抽屉、图片灯箱与搜索。</p>
+          <p>定位是轻量只读、无广告无登录：Android 包甚至没有声明网络权限；iOS 工程位于仓库 <code>mobile/ios</code>，暂需自行用 Xcode 构建。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="faq">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-head-copy">
+          <p class="eyebrow">常见问题</p>
+          <h2>使用前你可能关心的事</h2>
+        </div>
+      </div>
+
+      <div class="faq-grid">
+        <details class="faq-item">
+          <summary>会把我的文档传到网上吗？</summary>
+          <p>不会。渲染、搜索、公式与图表全部在本地完成，没有账号、统计或遥测；唯一联网动作是你主动检查更新时请求 GitHub Releases。</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>为什么体积只有 3.5 MB、启动这么快？</summary>
+          <p>桌面端不打包 Chromium，直接复用系统 WebView；KaTeX、Mermaid 和代码高亮以压缩包内嵌、按需解压，既轻快又能完全离线渲染。</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>能当日常编辑器用吗？</summary>
+          <p>能。源码编辑、分栏实时预览、另存为和编码转换都齐备。它刻意不做插件生态与 Git 面板，专注「快速打开、顺手改完」。</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>GBK 老文档打开乱码怎么办？</summary>
+          <p>点击标签栏右侧的编码按钮，选「以指定编码重新打开」；要长期改编码就选「转换为指定编码」，再用 <kbd>Ctrl</kbd>+<kbd>S</kbd> 保存。</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>几 MB 的超长文档能打开吗？</summary>
+          <p>能。首屏只渲染可见区域，搜索采用流式处理并在命中超过 2000 处时分批标记，避免界面卡死。</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>和上游 MD Preview 是什么关系？</summary>
+          <p>派生自 <a href="https://github.com/vorojar/md-preview">MD Preview</a>，独立维护品牌标识、功能演进与发布通道，延续 MIT 开源许可。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
   <div class="wrap">
-    <p class="eyebrow">常见问题</p>
-    <h2>你可能想先确认的几件事</h2>
-
-    <details>
-      <summary>它会把我的文档传到网上吗？</summary>
-      <p>不会。渲染、搜索、公式和图表全部在本地完成，应用只在更新检查时访问一次 GitHub 的发布接口（你也可以完全不管它）。没有统计、没有遥测、没有账号。</p>
-    </details>
-    <details>
-      <summary>为什么打开大文件比 VS Code 快？</summary>
-      <p>因为它不携带 Chromium：界面跑在系统自带的 WebView 上，安装包只有几 MB，冷启动不需要先拉起一个浏览器内核。</p>
-    </details>
-    <details>
-      <summary>能当 Markdown 编辑器用吗？</summary>
-      <p>能。源码编辑、实时预览、分栏对照、另存为和编码转换都有。它不是 IDE，没有插件生态和 Git 面板——如果你要的是「快速看、顺手改」，这个取舍刚好。</p>
-    </details>
-    <details>
-      <summary>老文档是 GBK 编码，打开是乱码怎么办？</summary>
-      <p>点标题栏下方的编码标签，选「以指定编码重新打开」；要长期使用就选「转换为指定编码」，再用 <kbd>Ctrl</kbd>+<kbd>S</kbd> 保存。</p>
-    </details>
-    <details>
-      <summary>为什么安装包这么小？</summary>
-      <p>桌面端不打包 Chromium，界面跑在系统自带的 WebView 上；1.5.2 起又把 Mermaid、KaTeX 和代码高亮这三份前端资源改成压缩内嵌、真正用到时才解压，免安装版从 6.2 MB 降到 3.5 MB，离线渲染能力一点没减。</p>
-    </details>
-    <details>
-      <summary>几 MB 的长文档能打开吗？</summary>
-      <p>能。首屏只渲染看得见的部分，解析和搜索都是流式的；搜索时命中太多（超过 2000 处）会先标出前 2000 处并显示 <code>1/2000+</code>，避免一次造出几万个标记把界面拖住。</p>
-    </details>
-    <details>
-      <summary>和上游 MD Preview 是什么关系？</summary>
-      <p>这是从 <a href="https://github.com/vorojar/md-preview">MD Preview</a> 派生出来的分支，做了品牌隔离并换成自己的发布与更新通道，保留 MIT 许可。</p>
-    </details>
-  </div>
-</section>
-
-<section id="download">
-  <div class="wrap">
-    <p class="eyebrow">下载</p>
-    <h2>选择适合你的版本</h2>
-    <p class="intro">下面每个链接都指向 GitHub 上最新一版 release 的固定文件名，因此不会过期。</p>
-    <table class="dl-table">
-      <thead>
-        <tr><th>平台</th><th>包</th><th>下载</th></tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>Windows 10/11 (x64)</td>
-          <td>安装包（推荐）</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-Setup.exe">MD-Previewer-Setup.exe</a></td>
-        </tr>
-        <tr>
-          <td>Windows 11 ARM64</td>
-          <td>安装包</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-Setup-arm64.exe">MD-Previewer-Setup-arm64.exe</a></td>
-        </tr>
-        <tr>
-          <td>Windows 10/11 (x64)</td>
-          <td>免安装单文件</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-windows-x64.exe">MD-Previewer-windows-x64.exe</a></td>
-        </tr>
-        <tr>
-          <td>Windows 11 ARM64</td>
-          <td>免安装单文件</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-windows-arm64.exe">MD-Previewer-windows-arm64.exe</a></td>
-        </tr>
-        <tr>
-          <td>Linux (x64)</td>
-          <td>Debian / Ubuntu deb</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-linux-amd64.deb">MD-Previewer-linux-amd64.deb</a></td>
-        </tr>
-        <tr>
-          <td>Linux ARM64</td>
-          <td>Debian / Ubuntu deb</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-linux-arm64.deb">MD-Previewer-linux-arm64.deb</a></td>
-        </tr>
-        <tr>
-          <td>Linux (x64)</td>
-          <td>免安装压缩包</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-linux-x64.tar.gz">MD-Previewer-linux-x64.tar.gz</a></td>
-        </tr>
-        <tr>
-          <td>Linux ARM64</td>
-          <td>免安装压缩包</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-linux-arm64.tar.gz">MD-Previewer-linux-arm64.tar.gz</a></td>
-        </tr>
-        <tr>
-          <td>Android</td>
-          <td>只读预览版</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-mobile.apk">MD-Previewer-mobile.apk</a></td>
-        </tr>
-        <tr>
-          <td>iOS</td>
-          <td>只读预览版</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer">需自行用 Xcode 构建</a></td>
-        </tr>
-        <tr>
-          <td>源码</td>
-          <td>Rust · MIT</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer">GitHub 仓库</a></td>
-        </tr>
-        <tr>
-          <td>校验</td>
-          <td>SHA-256</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer/releases">SHA256SUMS.txt</a></td>
-        </tr>
-      </tbody>
-    </table>
-    <p class="note">Windows 版本暂未做代码签名，首次运行可能被 SmartScreen 拦一下，属正常现象。Linux 版需要系统自带 WebKitGTK 4.1（Ubuntu 22.04+、Debian 12+、Fedora 36+ 均已内置）。ARM64 包由 CI 的 windows-11-arm / ubuntu-24.04-arm runner 构建，Windows ARM64 的静默安装与卸载在 arm64 机器上真实跑过；Linux ARM64 尚未在真机验证渲染效果。</p>
-  </div>
-</section>
-
-<footer>
-  <div class="wrap">
-    <span>派生自 <a href="https://github.com/vorojar/md-preview">MD Preview</a>，遵循 MIT 许可。</span>
-    <nav>
+    <span>MD Previewer · 派生自 <a href="https://github.com/vorojar/md-preview">MD Preview</a> · MIT 许可</span>
+    <nav class="footer-nav" aria-label="页脚链接">
       <a href="privacy.html">隐私</a>
       <a href="support.html">支持</a>
       <a href="en.html" hreflang="en">English</a>
@@ -492,14 +463,66 @@
   </div>
 </footer>
 
+<dialog class="shot-lightbox" id="shot-lightbox" aria-label="截图预览">
+  <div class="shot-lightbox-bar">
+    <span id="shot-lightbox-title"></span>
+    <button type="button" class="shot-lightbox-close" id="shot-lightbox-close" aria-label="关闭大图">关闭</button>
+  </div>
+  <img id="shot-lightbox-img" alt="">
+</dialog>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var toggle = document.getElementById('theme-toggle');
+  var saved = null;
+  try { saved = localStorage.getItem('md-previewer-site-theme'); } catch (_) {}
+  if (saved === 'light' || saved === 'dark') root.setAttribute('data-theme', saved);
+
+  function currentTheme() {
+    var attr = root.getAttribute('data-theme');
+    if (attr === 'light' || attr === 'dark') return attr;
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  if (toggle) {
+    toggle.addEventListener('click', function () {
+      var next = currentTheme() === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('md-previewer-site-theme', next); } catch (_) {}
+    });
+  }
+
+  var dialog = document.getElementById('shot-lightbox');
+  var img = document.getElementById('shot-lightbox-img');
+  var title = document.getElementById('shot-lightbox-title');
+  var closeBtn = document.getElementById('shot-lightbox-close');
+  if (!dialog || !img) return;
+
+  document.querySelectorAll('.shot-trigger').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      img.src = btn.getAttribute('data-zoom-src') || '';
+      img.alt = btn.getAttribute('data-zoom-title') || '';
+      if (title) title.textContent = btn.getAttribute('data-zoom-title') || '';
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+    });
+  });
+
+  if (closeBtn) closeBtn.addEventListener('click', function () { dialog.close(); });
+  dialog.addEventListener('click', function (e) {
+    if (e.target === dialog) dialog.close();
+  });
+})();
+</script>
+
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "MD Previewer",
   "applicationCategory": "UtilitiesApplication",
-  "operatingSystem": "Windows 10, Windows 11",
-  "description": "本地优先的 Markdown 阅读器与编辑器，Rust 加系统 WebView 实现，支持多标签、文件监听、编码识别、KaTeX 与 Mermaid 离线渲染。",
+  "operatingSystem": "Windows 10, Windows 11, Linux, Android",
+  "description": "本地优先的 Markdown 阅读器与编辑器，Rust 加系统 WebView 实现，支持 Rider 风格多标签与目录树、分栏实时编辑、文件监听、编码识别、KaTeX 与 Mermaid 离线渲染。",
   "url": "https://arnoldredman.github.io/MD-Previewer/",
   "downloadUrl": "https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-Setup.exe",
   "softwareHelp": "https://github.com/ArnoldRedman/MD-Previewer",
@@ -509,6 +532,5 @@
   "inLanguage": "zh-CN"
 }
 </script>
-
 </body>
 </html>

@@ -3,493 +3,516 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MD Previewer — a local-first Markdown reader and editor for Windows</title>
-<meta name="description" content="MD Previewer is a local-first Markdown reader and editor built with Rust and the system WebView: tabs, live file watching, encoding detection, document outline, full-text search, offline KaTeX and Mermaid rendering, dark mode. No Electron, no telemetry. Free for Windows 10/11, plus read-only iOS and Android shells.">
+<title>MD Previewer — a local-first Markdown reader and editor</title>
+<meta name="description" content="MD Previewer is a local-first Markdown reader and editor built with Rust and the system WebView: Rider-style directory tree and tabs, live split editing, file watching, encoding detection, offline KaTeX math and Mermaid diagrams. No Electron, no telemetry. Free for Windows, Linux and Android.">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#0f766e">
+<meta name="theme-color" content="#0d7377">
 <link rel="canonical" href="https://arnoldredman.github.io/MD-Previewer/en.html">
 <link rel="alternate" hreflang="zh-CN" href="https://arnoldredman.github.io/MD-Previewer/">
 <link rel="alternate" hreflang="en" href="https://arnoldredman.github.io/MD-Previewer/en.html">
 <link rel="alternate" hreflang="x-default" href="https://arnoldredman.github.io/MD-Previewer/en.html">
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="site.css">
 <meta property="og:type" content="website">
-<meta property="og:title" content="MD Previewer — a local-first Markdown reader">
-<meta property="og:description" content="A Markdown reader and editor built on Rust and the system WebView: tabs, live file watching, encoding detection, offline math and diagram rendering. No Electron, no telemetry.">
-<meta property="og:image" content="https://arnoldredman.github.io/MD-Previewer/icon.png">
+<meta property="og:title" content="MD Previewer — a local-first Markdown reader and editor">
+<meta property="og:description" content="Built with Rust and the system WebView: directory tree, tabs, live split editing, offline math and diagrams. No Electron, no telemetry.">
+<meta property="og:image" content="https://arnoldredman.github.io/MD-Previewer/preview.png">
 <meta property="og:url" content="https://arnoldredman.github.io/MD-Previewer/en.html">
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 
-<header>
+<header class="site-header">
   <div class="wrap">
-    <a class="brand" href="en.html"><img src="icon.png" alt="" width="28" height="28">MD Previewer</a>
-    <nav class="links">
+    <a class="brand" href="en.html">
+      <img src="icon.png" alt="" width="28" height="28">
+      <span>MD Previewer</span>
+    </a>
+    <a class="version-pill" href="#whats-new">v1.8.0</a>
+
+    <nav class="nav-links" aria-label="Primary navigation">
+      <a href="#shots">Interface</a>
       <a href="#features">Features</a>
-      <a href="#shots">Screenshots</a>
-      <a href="#whats-new">What's new</a>
       <a href="#shortcuts">Shortcuts</a>
-      <a href="#mobile">Mobile</a>
-      <a href="#faq">FAQ</a>
+      <a href="#whats-new">Releases</a>
       <a href="#download">Download</a>
     </nav>
-    <div class="lang"><a href="./" hreflang="zh-CN">中文</a><span class="on">English</span></div>
+
+    <div class="header-utils">
+      <div class="lang-switch" aria-label="Language switcher">
+        <a href="index.html" hreflang="zh-CN">中文</a>
+        <span class="on">EN</span>
+      </div>
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle light or dark theme" title="Toggle light / dark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/ArnoldRedman/MD-Previewer" aria-label="GitHub repository" title="GitHub">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
+      </a>
+    </div>
   </div>
 </header>
 
-<div class="hero">
-  <div class="wrap">
-    <img class="mark" src="icon.png" alt="MD Previewer icon" width="84" height="84">
-    <h1>Markdown should open as fast as a text file</h1>
-    <p class="lead">
-      MD Previewer is a local-first Markdown reader and editor written in Rust on top of the system WebView.
-      It ships no browser engine, opens on double click, and renders everything on your machine.
-    </p>
-    <ul class="chips">
-      <li>Windows 10/11 · Linux · ARM64</li>
-      <li>~4 MB installer</li>
-      <li>No Electron</li>
-      <li>No telemetry, no account</li>
-      <li>Offline math and diagrams</li>
-      <li>MIT licensed</li>
-    </ul>
-    <div class="cta">
-      <a class="button" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-Setup.exe">
-        Download for Windows
-        <small>Setup wizard · folder and associations</small>
-      </a>
-      <a class="button ghost" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-windows-x64.exe">
-        Portable build
-        <small>Single .exe, nothing to install</small>
-      </a>
-    </div>
-    <p class="note">These links always resolve to the newest release, so the version number never goes stale. The app can also check for updates and upgrade itself in place.</p>
-  </div>
-</div>
+<main id="main">
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-top">
+        <span class="hero-eyebrow"><span class="dot" aria-hidden="true"></span>Rust · System WebView · Local-First · MIT</span>
+        <h1>Markdown should open as fast as a text file</h1>
+        <p class="lead">
+          No bundled Chromium, no uploads, no accounts or telemetry. MD Previewer runs on Rust and your OS WebView,
+          opening on double click with local rendering for math, diagrams, tables and live split editing.
+        </p>
 
-<section id="shots">
-  <div class="wrap">
-    <p class="eyebrow">Interface</p>
-    <h2>Read, edit, and compare in one window</h2>
-    <p class="intro">Folder and recent files on the left, document in the middle, tabs on top. Nothing else competes for attention.</p>
-    <div class="shots">
-      <figure>
-        <img src="preview.png" alt="MD Previewer in preview mode: outline on the left, tabs on top, rendered tables, math and highlighted code" loading="lazy" width="1584" height="1072">
-        <figcaption>Preview mode: headings, tables, math, diagrams, local images and highlighted code all render, with live word and character counts in the corner.</figcaption>
-      </figure>
-      <figure>
-        <img src="editor.png" alt="MD Previewer in source mode: raw Markdown on the left, settings panel on the right" loading="lazy" width="1584" height="1072">
-        <figcaption>Source mode: edit on the left, switch back to preview at any time, and tune open behaviour, author mode, tab handling, word wrap and appearance in the settings panel.</figcaption>
-      </figure>
-      <figure>
-        <img src="preview-dark.png" alt="MD Previewer in dark mode" loading="lazy" width="1584" height="1072">
-        <figcaption>Dark mode: follow the system, or force light/dark in the settings — the palette and the code highlighting theme switch together.</figcaption>
-      </figure>
-    </div>
-  </div>
-</section>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-Setup.exe">
+            Download for Windows
+            <small>Setup wizard · Win 10/11 x64</small>
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-windows-x64.exe">
+            Portable build
+            <small>Single .exe · ~3.5 MB</small>
+          </a>
+        </div>
 
-<section id="features">
-  <div class="wrap">
-    <p class="eyebrow">Features</p>
-    <h2>Built for people who read a lot of Markdown</h2>
-    <p class="intro">Long AI-generated documents, chapter files inside a writing project, a .md that arrived from your phone — heavy editors are slow for these, and a plain text editor shows you no structure.</p>
+        <p class="hero-sublink">
+          Always points to the newest release, with in-app updates · <a href="#download">Linux / ARM64 / Android &amp; all builds ↓</a>
+        </p>
 
-    <div class="grid">
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h12v18H6.5A2.5 2.5 0 0 1 4 19.5Z"/><path d="M8 7h6M8 11h8"/></svg>
-        <h3>Opens anything readable</h3>
-        <p>Not just .md: any plain-text file — .txt, .json, .log, source code — opens directly. An 8 KB binary sniff stops you from opening an executable or archive by accident. The mode is picked from the file type: .md lands in preview, other text files land in source editing.</p>
+        <div class="spec-strip" aria-label="Key specifications">
+          <div class="spec-item">
+            <span class="spec-val">~3.5 MB</span>
+            <span class="spec-label">Portable binary</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-val">0 telemetry</span>
+            <span class="spec-label">No Electron · Local-only</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-val">KaTeX + Mermaid</span>
+            <span class="spec-label">Embedded · Offline</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-val">Win · Linux · Android</span>
+            <span class="spec-label">x64 &amp; ARM64 builds</span>
+          </div>
+        </div>
       </div>
 
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-        <h3>Edit whenever you want</h3>
-        <p><kbd>Ctrl</kbd>+<kbd>E</kbd> flips between preview and source, <kbd>Ctrl</kbd>+<kbd>\</kbd> puts them side by side. Edits preview live and save straight back to the original file.</p>
-      </div>
-
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <h3>Search and outline</h3>
-        <p><kbd>Ctrl</kbd>+<kbd>F</kbd> highlights matches in the document and steps through them; the sidebar builds an outline from your headings and follows the scroll position. Double-click or drag-select a word (three or four characters is enough) and its other occurrences in the document are marked too; click elsewhere or press <kbd>Esc</kbd> to clear them.</p>
-      </div>
-
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>
-        <h3>Tabs and split views</h3>
-        <p>Keep several documents open, and get your tabs back the next time you launch. The same file can also be opened in two windows for a side-by-side comparison.</p>
-      </div>
-
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
-        <h3>Keeps up with the file</h3>
-        <p>When another program rewrites the file on disk, the view reloads itself. If you happen to have unsaved changes, it surfaces the conflict and asks what to do instead of overwriting.</p>
-      </div>
-
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg>
-        <h3>Encoding handled for you</h3>
-        <p>Detects UTF-8, UTF-8 BOM, GBK / ANSI and UTF-16 LE/BE. If an old file still shows as garbage, reopen it with a chosen encoding or convert it and save as a new file.</p>
-      </div>
-
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h13"/></svg>
-        <h3>Math, diagrams, highlighting</h3>
-        <p>KaTeX math, Mermaid flowcharts and sequence diagrams, and syntax highlighting all ship inside the installer. They render offline, and every code block has a copy button.</p>
-      </div>
-
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z"/></svg>
-        <h3>Layout, sidebar and zoom</h3>
-        <p>Drag the sidebar's right edge to resize it, <kbd>Ctrl</kbd>+<kbd>B</kbd> to collapse or expand it, and the width is remembered across launches. Wide tables follow the visible width instead of pushing out of the window, zoom level is remembered, and long tables or code lines can be wrapped with one toggle. Follows the system theme, or force light/dark.</p>
-      </div>
-
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 4v5c0 4.4-3 8.4-7 9.5C8 20.4 5 16.4 5 12V7Z"/><path d="m9 12 2 2 4-4"/></svg>
-        <h3>Quiet by design</h3>
-        <p>No data collection, no analytics, no account, and no network request when you open a document. The only time it goes online is when you ask it to check for updates.</p>
-      </div>
-
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9"/><path d="M12 7v5l3 2"/></svg>
-        <h3>Updates itself</h3>
-        <p>When a new version exists, the app downloads it with a visible progress bar and swaps itself in on restart — no hunting for the installer again.</p>
-      </div>
-
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg>
-        <h3>Author mode</h3>
-        <p>For long-form writers: fold away author notes and chapter numbering so only clean prose remains. One switch in the settings panel.</p>
-      </div>
-
-      <div class="card">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h5M10 17h5"/></svg>
-        <h3>Print and save as</h3>
-        <p><kbd>Ctrl</kbd>+<kbd>P</kbd> goes through the native print path rather than a browser dialog, and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> saves a copy with an encoding of your choice.</p>
+      <div class="hero-stage">
+        <button type="button" class="shot-trigger" data-zoom-src="preview.png" data-zoom-title="MD Previewer — Preview mode & Rider-style directory tree" aria-label="Zoom preview mode screenshot">
+          <img class="shot-frame" src="preview.png" alt="MD Previewer preview mode with Rider-style sidebar directory tree, pinned and active tabs, rendered Mermaid diagram, wide table, warning alert and task list" width="1577" height="1089">
+        </button>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section id="whats-new">
-  <div class="wrap">
-    <p class="eyebrow">What's new</p>
-    <h2>What changed in the last few releases</h2>
-    <p class="intro">The full history lives in <a href="https://github.com/ArnoldRedman/MD-Previewer/releases">GitHub Releases</a>. Only the highlights are kept here (as of v1.8.0, 2026-12-07).</p>
-    <div class="grid">
-      <div class="card">
-        <h3>v1.8.0 · Rider-style tabs and explorer sidebar</h3>
-        <ul>
-          <li>Tab close <code>×</code> stays hidden until active or hovered, with a blue bottom bar on the active tab; adds Pin Tab (persisted across launches) and Close Left / Right / All (keeping pinned tabs)</li>
-          <li>Left sidebar adopts a vertical tool stripe and aligned header with Select Opened File, Collapse All, Refresh, parent navigation, and a lazy directory tree with natural numeric sorting</li>
-          <li>Folder context menu and <kbd>F2</kbd> support New File / Folder, Rename, Recycle Bin Delete, and Copy Relative Path; local relative images now resolve <code>../</code> parent paths</li>
-        </ul>
+  <section class="section" id="shots">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-head-copy">
+          <p class="eyebrow">Interface</p>
+          <h2>Read, edit, and switch themes in one quiet window</h2>
+          <p class="section-intro">No plugin marketplace or cluttered chrome—only the tools you reach for when reading and editing Markdown. Click any screenshot to inspect full size.</p>
+        </div>
       </div>
-      <div class="card">
-        <h3>v1.7.0 · editor search, upgraded split view and mobile polish</h3>
-        <ul>
-          <li><kbd>Ctrl</kbd>+<kbd>F</kbd> search and <kbd>Tab</kbd>/<kbd>Shift</kbd>+<kbd>Tab</kbd> indentation now work in edit mode; split view renders alerts, math and Mermaid live with independent synced scrolling and a draggable divider</li>
-          <li>Mermaid diagrams redraw automatically on theme switch; adds <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> to reopen closed tabs, sidebar filename filtering, outline auto-follow, inline external-change conflict bar and multi-image lightbox navigation</li>
-          <li>Mobile renderer adds an allowlist HTML sanitizer, TOC outline drawer, image lightbox and debounced search with prev/next buttons</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.6.4 · update checks and downloads go through a mirror</h3>
-        <ul>
-          <li>Update checks and installer downloads use the <code>gh-proxy.com</code> mirror by default, so updating still works where GitHub times out</li>
-          <li>“Faster update mirror” in settings switches back to a direct connection; the mirror only relays this repository's releases and the download URL is still checked against an allowlist</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.6.3 · the encoding menu is no longer covered</h3>
-        <ul>
-          <li>Fixes the encoding menu opened from <code>UTF-8</code> being half-hidden behind the folder / search / bookmark / edit row, which made its first options unclickable</li>
-          <li>The tab bar now stacks above the toolbar row, so the menu shows in full over the document</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.6.2 · choose the folder, shortcut and associations</h3>
-        <ul>
-          <li>The installer is now a real wizard: pick the install folder and whether to add desktop and Start Menu shortcuts</li>
-          <li>“Open with” formats are ticked per group — Markdown, plain text, config and data, <code>.env</code> — registered, never forced as the default app</li>
-          <li>Chinese wizard on Chinese systems; in-app updates install silently instead of showing the wizard</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.6.1 · one-click updates on Linux too</h3>
-        <ul>
-          <li>Linux now follows the same path as Windows: in-app download of the platform's own package, replacement or install after exit, then a restart that restores the previous tabs</li>
-          <li>Portable builds swap the binary from the tar.gz; `.deb` installs use pkexec to run dpkg, and fall back to relaunching the old version if authorisation is cancelled</li>
-          <li>Fixes clicking "Update Now" on Linux / macOS downloading the Windows installer</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.6.0 · tear off and merge tabs</h3>
-        <ul>
-          <li>On Windows, a full tab preview follows the pointer. Drop in the document area or outside the window to detach</li>
-          <li>Drop onto another window's tab bar to merge, preserving unsaved text, selection, reading position and zoom</li>
-          <li>Escape cancels; windows share reading records and restore their files into one window on restart</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.5.6 · tab bar keeps its place</h3>
-        <ul>
-          <li>Fixes 1.5.4 / 1.5.5 jumping back to the first tab when you closed a tab after scrolling the bar</li>
-          <li>Bookmarks now remember content zoom too, per file, and restore position and zoom together</li>
-          <li>Files without a bookmark keep sharing the global zoom, unchanged</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.5.5 · reading position fix</h3>
-        <ul>
-          <li>Fixes 1.5.3 / 1.5.4 overwriting a bookmarked reading position with the top of the document — updating is recommended</li>
-          <li>Markdown over 3MB opens as plain text for speed, with a notice offering “Render as Markdown anyway”</li>
-          <li>Bookmarks are no longer discarded when the drive or network share holding them is unavailable</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.5.4 · big documents and many tabs</h3>
-        <ul>
-          <li>Multi-megabyte Markdown no longer lays out the whole document: 1MB first layout 502ms → 5ms, 2MB 1011ms → 10ms</li>
-          <li><kbd>Ctrl</kbd>+<kbd>Tab</kbd> switches between recently used tabs — hold Ctrl to pick, release to switch, or just click</li>
-          <li>Tabs keep a fixed width and scroll horizontally instead of shrinking, and the mouse wheel scrolls them</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.5.3 · bookmarked reading position, big files</h3>
-        <ul>
-          <li>A newly opened document starts at the top; bookmark a file and it resumes where you left off</li>
-          <li>Multi-megabyte plain text is no longer laid out as one block, so the sidebar, zoom and resizing stay fast</li>
-          <li>Word and character counting runs in idle time instead of blocking open and typing</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.5.2 · resizable sidebar, word highlighting</h3>
-        <ul>
-          <li>Drag the sidebar's right edge (180–560px); <kbd>Ctrl</kbd>+<kbd>B</kbd> toggles it and the width is remembered</li>
-          <li>Keyboard too: the handle is focused on expand, <kbd>←</kbd>/<kbd>→</kbd> nudge it, and screen readers get the width</li>
-          <li>Double-click or drag-select a word to mark its other occurrences</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.5.2 · 42% smaller</h3>
-        <ul>
-          <li>Portable build: 6.2 MB → 3.5 MB</li>
-          <li>Math, diagram and syntax-highlighting assets are now stored compressed, still fully offline</li>
-          <li>Searching a large document marks the first 2000 hits instead of freezing the UI</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>v1.5.0 / v1.4.4 · opening modes and wide tables</h3>
-        <ul>
-          <li>.md opens in preview, other text files in source editing</li>
-          <li>Wide tables fit the visible width instead of pushing out of the window</li>
-          <li>Large documents open more reliably (the first paint no longer carries the body text)</li>
-        </ul>
+
+      <div class="spotlight-stack">
+        <div class="spotlight">
+          <div class="spotlight-copy">
+            <h3>Live split view for source, math and diagrams</h3>
+            <p>Press <kbd>Ctrl</kbd>+<kbd>\</kbd> for side-by-side editing or <kbd>Ctrl</kbd>+<kbd>E</kbd> for source mode. Edit raw Markdown, LaTeX and Mermaid on the left while the rendered preview updates live on the right.</p>
+            <ul class="feature-points">
+              <li>Drag the divider to resize panes; scroll independently or in sync</li>
+              <li>In-editor <kbd>Ctrl</kbd>+<kbd>F</kbd> search and <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> indentation</li>
+              <li>Plain text files (<code>.txt</code>, <code>.json</code>, <code>.log</code>) open straight into source mode</li>
+            </ul>
+          </div>
+          <div class="spotlight-media">
+            <button type="button" class="shot-trigger" data-zoom-src="editor.png" data-zoom-title="MD Previewer — Side-by-side live split editing" aria-label="Zoom split editing screenshot">
+              <img class="shot-frame" src="editor.png" alt="MD Previewer split view showing Markdown, KaTeX and Mermaid source on the left with live rendered output on the right" loading="lazy" width="1577" height="1089">
+            </button>
+          </div>
+        </div>
+
+        <div class="spotlight spotlight-reverse">
+          <div class="spotlight-copy">
+            <h3>Dark mode and a Rider-inspired workspace</h3>
+            <p>Follow the system appearance or lock light/dark in settings—syntax highlighting and Mermaid diagrams switch palettes together. The vertical sidebar rail flips cleanly between Folder Tree, Recent and Outline.</p>
+            <ul class="feature-points">
+              <li>Tabs show close <code>×</code> only when active or hovered, with Pin Tab and batch close</li>
+              <li>Lazy-loaded folder tree with natural sorting, <kbd>F2</kbd> rename and file creation</li>
+              <li>Scroll-synced heading outline jumps straight to any section</li>
+            </ul>
+          </div>
+          <div class="spotlight-media">
+            <button type="button" class="shot-trigger" data-zoom-src="preview-dark.png" data-zoom-title="MD Previewer — Dark mode & document outline" aria-label="Zoom dark mode screenshot">
+              <img class="shot-frame" src="preview-dark.png" alt="MD Previewer in dark mode with document outline active in the sidebar, syntax-highlighted Rust code and comparison table" loading="lazy" width="1577" height="1089">
+            </button>
+          </div>
+        </div>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section id="shortcuts">
-  <div class="wrap">
-    <p class="eyebrow">Shortcuts</p>
-    <h2>The common actions stay on the keyboard</h2>
-    <p class="intro">On macOS, replace Ctrl with Cmd — everything else behaves the same. Any single shortcut can be turned off in the settings panel, or all of them at once.</p>
-    <table>
-      <tbody>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Open a file</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td>New Markdown file</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Find in the document</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Toggle preview / source</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>\</kbd></td><td>Split source and preview</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd></td><td>Toggle the sidebar</td></tr>
-        <tr><td><kbd>F2</kbd></td><td>Rename the selected file or folder in the sidebar</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Save as</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>Print</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>W</kbd></td><td>Close the current tab</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>Reopen the last closed tab</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>Zoom in / out / reset</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>R</kbd></td><td>Re-render the document</td></tr>
-        <tr><td><kbd>Esc</kbd></td><td>Close overlays, or leave edit mode</td></tr>
-      </tbody>
-    </table>
-  </div>
-</section>
+  <section class="section section-alt" id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-head-copy">
+          <p class="eyebrow">Features</p>
+          <h2>Built for people who read a lot of Markdown</h2>
+          <p class="section-intro">Long AI-generated specs, READMEs, chapter drafts or a <code>.md</code> sent from your phone—heavy IDEs are slow for these, while plain text editors hide the structure.</p>
+        </div>
+      </div>
 
-<section id="install">
-  <div class="wrap">
-    <p class="eyebrow">Install</p>
-    <h2>Three steps</h2>
-    <div class="grid">
-      <div class="card">
-        <h3>1 · Download</h3>
-        <p>The installer lets you pick the folder, an optional desktop shortcut, and which formats join the “Open with” list (Markdown included by default), and it registers an uninstaller.</p>
-      </div>
-      <div class="card">
-        <h3>2 · If SmartScreen complains</h3>
-        <p>Builds are not code signed yet, so Windows may show "unknown publisher". Choose "More info" → "Run anyway"; the release also ships a SHA-256 checksum file.</p>
-      </div>
-      <div class="card">
-        <h3>3 · Or use the portable build</h3>
-        <p><code>MD-Previewer-windows-x64.exe</code> is a single file that runs from any folder. Uninstalling means deleting it. On ARM64 Windows use <code>MD-Previewer-windows-arm64.exe</code>.</p>
-      </div>
-    </div>
-    <p class="note">
-      Requirements: Windows 10 1809 or newer (any Windows 11 build). Rendering uses the WebView2 runtime that ships with Windows; builds older than 1809 may need the WebView2 runtime installed once.
-    </p>
-  </div>
-</section>
+      <div class="bento-grid">
+        <article class="bento-card bento-card-lead">
+          <span class="bento-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg>
+          </span>
+          <h3>Rider-style tabs and directory tree</h3>
+          <p>Pin tabs across restarts, close left/right/all, drag tabs out into separate windows or merge them back, and restore closed tabs with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>. Browse folders lazily with natural sorting, quick filtering and basic file ops.</p>
+          <div class="tag-row">
+            <span>Pin Tab</span>
+            <span>Lazy folder tree</span>
+            <span>Tab tear-off</span>
+            <span>F2 rename</span>
+          </div>
+        </article>
 
-<section id="mobile">
-  <div class="wrap">
-    <p class="eyebrow">Mobile</p>
-    <h2>A .md that arrives on your phone still opens</h2>
-    <p class="intro">
-      iOS and Android each have a read-only shell that shares the same rendering rules. Pick MD Previewer from "Open with" in Files, WeChat or any other app and the document is laid out properly —
-      no editor required on the phone. The Android package is published and installable; the iOS shell has to be built with Xcode for now.
-    </p>
-    <div class="grid">
-      <div class="card">
-        <h3>Android</h3>
-        <p>A native WebView shell that responds to <code>ACTION_VIEW</code> and share intents. <a href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-mobile.apk">Download MD-Previewer-mobile.apk</a> — allow installs from unknown sources; the package declares no network permission at all.</p>
-      </div>
-      <div class="card">
-        <h3>iOS</h3>
-        <p>UIKit + WKWebView, handles the system "open in" flow. Build it from <code>mobile/ios</code> with Xcode; no binary is published yet.</p>
-      </div>
-      <div class="card">
-        <h3>Read-only and quiet</h3>
-        <p>The mobile shells are meant to be opened, read and closed: no sign-in, no uploads, no ads.</p>
+        <article class="bento-card bento-card-lead">
+          <span class="bento-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h14"/><circle cx="18" cy="13" r="3"/></svg>
+          </span>
+          <h3>Full offline rendering that stays fast</h3>
+          <p>GFM tables, task lists, YAML front matter, GitHub alerts, local relative images (including parent directories), KaTeX math, Mermaid diagrams and code highlighting are embedded compressed and unpacked only when needed. Multi-megabyte files stream smoothly.</p>
+          <div class="tag-row">
+            <span>KaTeX</span>
+            <span>Mermaid</span>
+            <span>highlight.js</span>
+            <span>Streamed search</span>
+          </div>
+        </article>
+
+        <article class="bento-card">
+          <span class="bento-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+          </span>
+          <h3>Opens any readable text file</h3>
+          <p>Not just <code>.md</code>—open <code>.txt</code>, <code>.json</code>, <code>.yaml</code>, <code>.log</code> and source files directly, with an 8 KB binary sniff blocking accidental executables or archives.</p>
+        </article>
+
+        <article class="bento-card">
+          <span class="bento-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11M12 4l3 3-3 3M20 17H9m3-3-3 3 3 3"/></svg>
+          </span>
+          <h3>Encoding detection &amp; conversion</h3>
+          <p>Detects UTF-8, UTF-8 BOM, GBK and UTF-16 automatically. Reopen or convert encodings from the tab bar indicator with one click.</p>
+        </article>
+
+        <article class="bento-card">
+          <span class="bento-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
+          </span>
+          <h3>Live watching &amp; conflict guard</h3>
+          <p>External disk edits reload automatically. If you have unsaved changes, an inline conflict bar lets you keep your draft or reload instead of overwriting silently.</p>
+        </article>
+
+        <article class="bento-card">
+          <span class="bento-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          </span>
+          <h3>Word highlight, author mode &amp; updates</h3>
+          <p>Double-click or select a word to highlight every occurrence. Author mode copies clean titles and bodies; built-in updater upgrades in place from GitHub Releases.</p>
+        </article>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section id="faq">
+  <section class="section" id="shortcuts">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-head-copy">
+          <p class="eyebrow">Shortcuts</p>
+          <h2>Keyboard shortcuts</h2>
+          <p class="section-intro">Every action works with the mouse too; individual shortcuts can be disabled in Settings if they clash with your setup.</p>
+        </div>
+      </div>
+
+      <div class="shortcut-grid">
+        <div class="shortcut-panel">
+          <h3>Navigation, tabs &amp; files</h3>
+          <ul class="shortcut-list">
+            <li><span class="shortcut-desc">Toggle sidebar</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>B</kbd></span></li>
+            <li><span class="shortcut-desc">Cycle open tabs</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>Tab</kbd></span></li>
+            <li><span class="shortcut-desc">Close current tab</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>W</kbd></span></li>
+            <li><span class="shortcut-desc">Reopen last closed tab</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></span></li>
+            <li><span class="shortcut-desc">New / open document</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>N</kbd> / <kbd>O</kbd></span></li>
+            <li><span class="shortcut-desc">Rename selected file in tree</span><span class="shortcut-keys"><kbd>F2</kbd></span></li>
+          </ul>
+        </div>
+
+        <div class="shortcut-panel">
+          <h3>Reading, editing &amp; export</h3>
+          <ul class="shortcut-list">
+            <li><span class="shortcut-desc">Toggle preview / source mode</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>E</kbd></span></li>
+            <li><span class="shortcut-desc">Split view (source + live preview)</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>\</kbd></span></li>
+            <li><span class="shortcut-desc">Save / Save As</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>Shift</kbd>+<kbd>S</kbd></span></li>
+            <li><span class="shortcut-desc">Find in document</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>F</kbd></span></li>
+            <li><span class="shortcut-desc">Zoom in / out / reset</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd></span></li>
+            <li><span class="shortcut-desc">System print / re-render</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>P</kbd> / <kbd>R</kbd></span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="whats-new">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-head-copy">
+          <p class="eyebrow">Releases</p>
+          <h2>Recent highlights</h2>
+          <p class="section-intro">A quick look at recent milestones—full release notes and older versions live on GitHub Releases.</p>
+        </div>
+        <a class="section-action" href="https://github.com/ArnoldRedman/MD-Previewer/releases">Full changelog →</a>
+      </div>
+
+      <div class="release-list">
+        <div class="release-row release-row-latest">
+          <div class="release-meta">
+            <span class="release-ver">v1.8.0</span>
+            <span class="release-date">2026-12</span>
+          </div>
+          <div class="release-body">
+            <h3>Rider-style tab bar &amp; lazy directory tree</h3>
+            <p>Tabs reveal their close button only when active or hovered, with tab pinning and batch close. Added vertical sidebar rail, naturally sorted lazy folder tree with file creation/rename/trash, and parent-directory (<code>../</code>) relative image support.</p>
+          </div>
+        </div>
+
+        <div class="release-row">
+          <div class="release-meta">
+            <span class="release-ver">v1.7.0</span>
+            <span class="release-date">2026-12</span>
+          </div>
+          <div class="release-body">
+            <h3>Split editing, theme sync &amp; mobile upgrade</h3>
+            <p>Added in-editor search, live KaTeX/Mermaid rendering and synced scrolling in split view, Mermaid re-theming on light/dark switch, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> tab reopen, sidebar filtering, and mobile TOC + image lightbox.</p>
+          </div>
+        </div>
+
+        <div class="release-row">
+          <div class="release-meta">
+            <span class="release-ver">v1.6.x</span>
+            <span class="release-date">2026-10</span>
+          </div>
+          <div class="release-body">
+            <h3>Setup wizard, update mirror &amp; ARM64 builds</h3>
+            <p>Added a Windows setup wizard with directory and file-association choices, optional update acceleration mirror, and native Windows &amp; Linux ARM64 packages.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="download">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-head-copy">
+          <p class="eyebrow">Download</p>
+          <h2>Pick your platform</h2>
+          <p class="section-intro">Every link resolves to a stable asset name in the latest GitHub release so bookmarks never expire. Checksums live in <code>SHA256SUMS.txt</code>.</p>
+        </div>
+        <a class="section-action" href="https://github.com/ArnoldRedman/MD-Previewer/releases">SHA256SUMS.txt →</a>
+      </div>
+
+      <div class="dl-shell">
+        <table class="dl-table">
+          <thead>
+            <tr>
+              <th>Platform</th>
+              <th>Package</th>
+              <th>Direct download</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Windows 10/11 (x64)</td>
+              <td>Setup wizard <span class="badge-rec">Recommended</span></td>
+              <td><a class="dl-link" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-Setup.exe">MD-Previewer-Setup.exe</a></td>
+            </tr>
+            <tr>
+              <td>Windows 10/11 (x64)</td>
+              <td>Portable single file</td>
+              <td><a class="dl-link" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-windows-x64.exe">MD-Previewer-windows-x64.exe</a></td>
+            </tr>
+            <tr>
+              <td>Windows 11 (ARM64)</td>
+              <td>Setup wizard</td>
+              <td><a class="dl-link" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-Setup-arm64.exe">MD-Previewer-Setup-arm64.exe</a></td>
+            </tr>
+            <tr>
+              <td>Windows 11 (ARM64)</td>
+              <td>Portable single file</td>
+              <td><a class="dl-link" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-windows-arm64.exe">MD-Previewer-windows-arm64.exe</a></td>
+            </tr>
+            <tr>
+              <td>Linux (x64)</td>
+              <td>Debian / Ubuntu .deb</td>
+              <td><a class="dl-link" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-linux-amd64.deb">MD-Previewer-linux-amd64.deb</a></td>
+            </tr>
+            <tr>
+              <td>Linux (x64)</td>
+              <td>Portable tarball</td>
+              <td><a class="dl-link" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-linux-x64.tar.gz">MD-Previewer-linux-x64.tar.gz</a></td>
+            </tr>
+            <tr>
+              <td>Linux (ARM64)</td>
+              <td>Debian / Ubuntu .deb</td>
+              <td><a class="dl-link" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-linux-arm64.deb">MD-Previewer-linux-arm64.deb</a></td>
+            </tr>
+            <tr>
+              <td>Linux (ARM64)</td>
+              <td>Portable tarball</td>
+              <td><a class="dl-link" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-linux-arm64.tar.gz">MD-Previewer-linux-arm64.tar.gz</a></td>
+            </tr>
+            <tr>
+              <td>Android</td>
+              <td>Read-only APK</td>
+              <td><a class="dl-link" href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-mobile.apk">MD-Previewer-mobile.apk</a></td>
+            </tr>
+            <tr>
+              <td>iOS / Source</td>
+              <td>MIT · Xcode / Cargo</td>
+              <td><a class="dl-link" href="https://github.com/ArnoldRedman/MD-Previewer">GitHub repository</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="info-split">
+        <div class="info-box">
+          <h3>Requirements &amp; SmartScreen note</h3>
+          <p>Windows builds require Windows 10 1809+ or Windows 11 (uses the system WebView2). Binaries are not code-signed yet—if SmartScreen prompts on first launch, choose "More info" → "Run anyway".</p>
+          <p>Linux packages require WebKitGTK 4.1 (bundled on Ubuntu 22.04+, Debian 12+, Fedora 36+). ARM64 builds are compiled on native CI runners.</p>
+        </div>
+
+        <div class="info-box" id="mobile">
+          <h3>Mobile read-only preview (Android / iOS)</h3>
+          <p>Open <code>.md</code> files straight from your file manager or chat apps via "Open with" or Share, complete with heading outline, image lightbox and in-page search.</p>
+          <p>Built strictly for quick reading: no login, no ads, and the Android APK declares no network permission at all. The iOS project lives in <code>mobile/ios</code> for building with Xcode.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="faq">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-head-copy">
+          <p class="eyebrow">FAQ</p>
+          <h2>A few things worth checking first</h2>
+        </div>
+      </div>
+
+      <div class="faq-grid">
+        <details class="faq-item">
+          <summary>Does it upload my documents anywhere?</summary>
+          <p>No. Rendering, search, math and diagrams all run locally with zero telemetry or accounts. The only network request happens when you explicitly check for updates on GitHub Releases.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>Why is the binary only ~3.5 MB and so fast?</summary>
+          <p>It reuses your operating system's WebView instead of bundling Chromium. KaTeX, Mermaid and highlight.js are stored compressed inside the binary and unpacked only when a file needs them.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>Can I use it as my Markdown editor?</summary>
+          <p>Yes—source mode, live split preview, Save As and encoding conversion are built in. It deliberately skips plugin ecosystems and Git panels to stay fast for "open, read, tweak, save".</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>An older GBK file shows garbled text</summary>
+          <p>Click the encoding label on the right of the tab bar and pick "Reopen with", or choose "Convert to" and save with <kbd>Ctrl</kbd>+<kbd>S</kbd>.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>Can it handle multi-megabyte documents?</summary>
+          <p>Yes. First paint renders only the visible slice, and search streams results while capping instant highlights at 2000 hits so huge files stay responsive.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>How does it relate to upstream MD Preview?</summary>
+          <p>It is a fork of <a href="https://github.com/vorojar/md-preview">MD Preview</a> with independent branding, features and release channel, kept under the MIT license.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
   <div class="wrap">
-    <p class="eyebrow">FAQ</p>
-    <h2>Things worth checking first</h2>
-
-    <details>
-      <summary>Does it send my documents anywhere?</summary>
-      <p>No. Rendering, search, math and diagrams all happen locally. The app only touches the network when it checks GitHub for a release (and you can ignore that entirely). No analytics, no telemetry, no account.</p>
-    </details>
-    <details>
-      <summary>Why does it open large files faster than a code editor?</summary>
-      <p>Because it does not ship Chromium: the interface runs on the WebView your operating system already provides, the installer is a few megabytes, and start-up does not have to boot a browser engine first.</p>
-    </details>
-    <details>
-      <summary>Can I use it as an editor?</summary>
-      <p>Yes — source editing, live preview, split view, save as and encoding conversion are all there. It is not an IDE: no plugin ecosystem, no Git panel. If what you want is "look quickly, fix quickly", that trade is the point.</p>
-    </details>
-    <details>
-      <summary>An old file is GBK-encoded and shows as garbage</summary>
-      <p>Click the encoding label under the tab bar and pick "Reopen with" that encoding, or choose "Convert to" and save with <kbd>Ctrl</kbd>+<kbd>S</kbd>.</p>
-    </details>
-    <details>
-      <summary>Why is the installer so small?</summary>
-      <p>The desktop app does not ship Chromium — the interface runs on the WebView your OS already has. Since 1.5.2 the three largest front-end assets (Mermaid, KaTeX and the syntax highlighter) are stored compressed and only unpacked when a document actually needs them, which took the portable build from 6.2 MB down to 3.5 MB with no loss of offline rendering.</p>
-    </details>
-    <details>
-      <summary>Can it open a multi-megabyte document?</summary>
-      <p>Yes. Only the visible part is rendered on the first paint, and parsing plus search are streamed. When a search matches too many places (over 2000) it marks the first 2000 and shows <code>1/2000+</code> rather than building tens of thousands of markers at once.</p>
-    </details>
-    <details>
-      <summary>How does this relate to upstream MD Preview?</summary>
-      <p>It is a fork of <a href="https://github.com/vorojar/md-preview">MD Preview</a> with its own branding and release/update channel, kept under the MIT license.</p>
-    </details>
-  </div>
-</section>
-
-<section id="download">
-  <div class="wrap">
-    <p class="eyebrow">Download</p>
-    <h2>Pick the build you want</h2>
-    <p class="intro">Every link below points at a stable asset name inside the newest GitHub release, so it never expires.</p>
-    <table class="dl-table">
-      <thead>
-        <tr><th>Platform</th><th>Package</th><th>Download</th></tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>Windows 10/11 (x64)</td>
-          <td>Installer (recommended)</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-Setup.exe">MD-Previewer-Setup.exe</a></td>
-        </tr>
-        <tr>
-          <td>Windows 11 ARM64</td>
-          <td>Installer</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-Setup-arm64.exe">MD-Previewer-Setup-arm64.exe</a></td>
-        </tr>
-        <tr>
-          <td>Windows 10/11 (x64)</td>
-          <td>Portable single file</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-windows-x64.exe">MD-Previewer-windows-x64.exe</a></td>
-        </tr>
-        <tr>
-          <td>Windows 11 ARM64</td>
-          <td>Portable single file</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-windows-arm64.exe">MD-Previewer-windows-arm64.exe</a></td>
-        </tr>
-        <tr>
-          <td>Linux (x64)</td>
-          <td>Debian / Ubuntu deb</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-linux-amd64.deb">MD-Previewer-linux-amd64.deb</a></td>
-        </tr>
-        <tr>
-          <td>Linux ARM64</td>
-          <td>Debian / Ubuntu deb</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-linux-arm64.deb">MD-Previewer-linux-arm64.deb</a></td>
-        </tr>
-        <tr>
-          <td>Linux (x64)</td>
-          <td>Portable tarball</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-linux-x64.tar.gz">MD-Previewer-linux-x64.tar.gz</a></td>
-        </tr>
-        <tr>
-          <td>Linux ARM64</td>
-          <td>Portable tarball</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-linux-arm64.tar.gz">MD-Previewer-linux-arm64.tar.gz</a></td>
-        </tr>
-        <tr>
-          <td>Android</td>
-          <td>Read-only preview shell</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer/releases">APK on the releases page</a></td>
-        </tr>
-        <tr>
-          <td>iOS</td>
-          <td>Read-only preview shell</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer/releases">See the releases page</a></td>
-        </tr>
-        <tr>
-          <td>Source</td>
-          <td>Rust · MIT</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer">GitHub repository</a></td>
-        </tr>
-        <tr>
-          <td>Checksums</td>
-          <td>SHA-256</td>
-          <td><a href="https://github.com/ArnoldRedman/MD-Previewer/releases">SHA256SUMS.txt</a></td>
-        </tr>
-      </tbody>
-    </table>
-    <p class="note">Windows builds are not code signed yet, so SmartScreen may warn on first launch. That is expected. Linux packages need WebKitGTK 4.1, which Ubuntu 22.04+, Debian 12+ and Fedora 36+ ship by default. ARM64 packages are built by the windows-11-arm and ubuntu-24.04-arm CI runners; the Windows ARM64 silent install and uninstall run for real on an arm64 host, while Linux ARM64 has not been rendered on real hardware yet.</p>
-  </div>
-</section>
-
-<footer>
-  <div class="wrap">
-    <span>Derived from <a href="https://github.com/vorojar/md-preview">MD Preview</a> under the MIT license.</span>
-    <nav>
+    <span>MD Previewer · Derived from <a href="https://github.com/vorojar/md-preview">MD Preview</a> · MIT License</span>
+    <nav class="footer-nav" aria-label="Footer links">
       <a href="privacy.html">Privacy</a>
       <a href="support.html">Support</a>
-      <a href="./" hreflang="zh-CN">中文</a>
+      <a href="index.html" hreflang="zh-CN">中文</a>
       <a href="https://github.com/ArnoldRedman/MD-Previewer">GitHub</a>
     </nav>
   </div>
 </footer>
+
+<dialog class="shot-lightbox" id="shot-lightbox" aria-label="Screenshot preview">
+  <div class="shot-lightbox-bar">
+    <span id="shot-lightbox-title"></span>
+    <button type="button" class="shot-lightbox-close" id="shot-lightbox-close" aria-label="Close preview">Close</button>
+  </div>
+  <img id="shot-lightbox-img" alt="">
+</dialog>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var toggle = document.getElementById('theme-toggle');
+  var saved = null;
+  try { saved = localStorage.getItem('md-previewer-site-theme'); } catch (_) {}
+  if (saved === 'light' || saved === 'dark') root.setAttribute('data-theme', saved);
+
+  function currentTheme() {
+    var attr = root.getAttribute('data-theme');
+    if (attr === 'light' || attr === 'dark') return attr;
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  if (toggle) {
+    toggle.addEventListener('click', function () {
+      var next = currentTheme() === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('md-previewer-site-theme', next); } catch (_) {}
+    });
+  }
+
+  var dialog = document.getElementById('shot-lightbox');
+  var img = document.getElementById('shot-lightbox-img');
+  var title = document.getElementById('shot-lightbox-title');
+  var closeBtn = document.getElementById('shot-lightbox-close');
+  if (!dialog || !img) return;
+
+  document.querySelectorAll('.shot-trigger').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      img.src = btn.getAttribute('data-zoom-src') || '';
+      img.alt = btn.getAttribute('data-zoom-title') || '';
+      if (title) title.textContent = btn.getAttribute('data-zoom-title') || '';
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+    });
+  });
+
+  if (closeBtn) closeBtn.addEventListener('click', function () { dialog.close(); });
+  dialog.addEventListener('click', function (e) {
+    if (e.target === dialog) dialog.close();
+  });
+})();
+</script>
 
 <script type="application/ld+json">
 {
@@ -497,8 +520,8 @@
   "@type": "SoftwareApplication",
   "name": "MD Previewer",
   "applicationCategory": "UtilitiesApplication",
-  "operatingSystem": "Windows 10, Windows 11",
-  "description": "A local-first Markdown reader and editor built with Rust and the system WebView, with tabs, file watching, encoding detection and offline KaTeX/Mermaid rendering.",
+  "operatingSystem": "Windows 10, Windows 11, Linux, Android",
+  "description": "A local-first Markdown reader and editor built with Rust and the system WebView, with Rider-style tabs and directory tree, live split editing, file watching, encoding detection and offline KaTeX/Mermaid rendering.",
   "url": "https://arnoldredman.github.io/MD-Previewer/en.html",
   "downloadUrl": "https://github.com/ArnoldRedman/MD-Previewer/releases/latest/download/MD-Previewer-Setup.exe",
   "softwareHelp": "https://github.com/ArnoldRedman/MD-Previewer",
@@ -508,6 +531,5 @@
   "inLanguage": "en"
 }
 </script>
-
 </body>
 </html>

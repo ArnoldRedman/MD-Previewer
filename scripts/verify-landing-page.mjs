@@ -111,5 +111,23 @@ for (const [name, needles] of Object.entries(expectText)) {
     await page.close();
   }
 }
+
+// 本地 file:// 打开时，中英文切换链接必须直接落到对应 html 文件，不能跳到目录列表
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await page.goto(`file://${join(SITE, 'en.html')}`);
+  await page.locator('.lang-switch a[hreflang="zh-CN"]').click();
+  await page.waitForLoadState('domcontentloaded');
+  if ((await page.evaluate(() => document.documentElement.lang)) !== 'zh-CN') {
+    throw new Error(`英文页点击中文切换后未落到中文页，当前 URL: ${page.url()}`);
+  }
+  await page.locator('.lang-switch a[hreflang="en"]').click();
+  await page.waitForLoadState('domcontentloaded');
+  if ((await page.evaluate(() => document.documentElement.lang)) !== 'en') {
+    throw new Error(`中文页点击英文切换后未落到英文页，当前 URL: ${page.url()}`);
+  }
+  await page.close();
+}
+
 await browser.close();
 console.log('[landing-page-verify] OK');
