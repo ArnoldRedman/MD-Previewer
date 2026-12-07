@@ -145,6 +145,7 @@ fn embed_local_images<'a>(events: Vec<MdEvent<'a>>, base_dir: Option<&Path>) -> 
 }
 
 fn local_image_data_url(base_dir: &Path, url: &str) -> Option<String> {
+    // shortcut: 本地图片以 base64 内嵌，单篇含多张几 MB 大图并实时分屏编辑卡顿时改走自定义协议
     let image_path = resolve_local_relative_image_path(base_dir, url)?;
     let mime = image_mime_type(&image_path)?;
     let bytes = fs::read(image_path).ok()?;
@@ -157,23 +158,38 @@ fn resolve_local_relative_image_path(base_dir: &Path, url: &str) -> Option<PathB
         return None;
     }
 
+    // 允许经 `..` 引用上级或兄弟目录的本地图片，但拒绝越过根目录或注入绝对路径/盘符
     let mut candidate = base_dir.to_path_buf();
+    let mut last_is_normal = false;
     for segment in path_part.split('/') {
         if segment.is_empty() || segment == "." {
             continue;
         }
         let decoded = percent_decode_path_segment(segment)?;
         let segment_path = Path::new(&decoded);
-        if segment_path
-            .components()
-            .any(|component| !matches!(component, Component::Normal(_)))
-        {
-            return None;
+        for component in segment_path.components() {
+            match component {
+                Component::CurDir => continue,
+                Component::Normal(part) => {
+                    candidate.push(part);
+                    last_is_normal = true;
+                }
+                Component::ParentDir => {
+                    match candidate.components().next_back() {
+                        Some(Component::Normal(_)) => {
+                            candidate.pop();
+                        }
+                        Some(Component::RootDir | Component::Prefix(_)) => return None,
+                        _ => candidate.push(Component::ParentDir),
+                    }
+                    last_is_normal = false;
+                }
+                Component::RootDir | Component::Prefix(_) => return None,
+            }
         }
-        candidate.push(segment_path);
     }
 
-    if candidate == base_dir {
+    if !last_is_normal || candidate == base_dir {
         return None;
     }
     Some(candidate)

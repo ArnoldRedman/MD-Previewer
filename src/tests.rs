@@ -521,13 +521,53 @@ pub(crate) fn local_relative_images_keep_original_src_when_unreadable() {
 }
 
 #[test]
-pub(crate) fn local_relative_images_do_not_embed_parent_traversal() {
-    let dir = temp_test_dir("traversal-image");
+pub(crate) fn local_relative_images_embed_parent_directory_paths() {
+    let dir = temp_test_dir("parent-image");
+    let chapter_dir = dir.join("章节");
+    let map_dir = dir.join("大纲").join("设定").join("舆图");
+    fs::create_dir_all(&chapter_dir).unwrap();
+    fs::create_dir_all(&map_dir).unwrap();
+    fs::write(map_dir.join("舆图 1.png"), b"abc").unwrap();
+    fs::write(chapter_dir.join("pixel.png"), b"def").unwrap();
 
-    let html = md_to_html_with_base("![secret](../secret.png)", Some(&dir));
+    let parent_html =
+        md_to_html_with_base("![map](../大纲/设定/舆图/舆图%201.png)", Some(&chapter_dir));
+    assert!(parent_html.contains(r#"<img src="data:image/png;base64,YWJj" alt="map" />"#));
 
-    assert!(html.contains(r#"<img src="../secret.png" alt="secret" />"#));
-    assert!(!html.contains("data:image/png"));
+    let normalize_html = md_to_html_with_base("![map](assets/../pixel.png)", Some(&chapter_dir));
+    assert!(normalize_html.contains(r#"<img src="data:image/png;base64,ZGVm" alt="map" />"#));
+
+    let missing_html = md_to_html_with_base("![missing](../missing.png)", Some(&chapter_dir));
+    assert!(missing_html.contains(r#"<img src="../missing.png" alt="missing" />"#));
+    assert!(!missing_html.contains("data:image/png"));
+
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+pub(crate) fn local_relative_images_reject_absolute_and_root_escaping_paths() {
+    let dir = temp_test_dir("reject-image");
+    fs::write(dir.join("secret.png"), b"abc").unwrap();
+
+    for (alt, url) in [
+        ("abs", "/abs.png"),
+        ("encoded-abs", "%2Fabs.png"),
+        (
+            "escape",
+            "../../../../../../../../../../../../../../../../secret.png",
+        ),
+        ("dotdot", ".."),
+    ] {
+        let md = format!("![{alt}]({url})");
+        let html = md_to_html_with_base(&md, Some(&dir));
+        let expected = format!(r#"<img src="{url}" alt="{alt}" />"#);
+        assert!(
+            html.contains(&expected),
+            "unexpected html for {url}: {html}"
+        );
+        assert!(!html.contains("data:image/png"));
+    }
+
     let _ = fs::remove_dir_all(dir);
 }
 
