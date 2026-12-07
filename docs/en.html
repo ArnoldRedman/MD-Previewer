@@ -175,8 +175,16 @@
   <div class="wrap">
     <p class="eyebrow">What's new</p>
     <h2>What changed in the last few releases</h2>
-    <p class="intro">The full history lives in <a href="https://github.com/ArnoldRedman/MD-Previewer/releases">GitHub Releases</a>. Only the highlights are kept here (as of v1.7.0, 2026-12-03).</p>
+    <p class="intro">The full history lives in <a href="https://github.com/ArnoldRedman/MD-Previewer/releases">GitHub Releases</a>. Only the highlights are kept here (as of v1.8.0, 2026-12-07).</p>
     <div class="grid">
+      <div class="card">
+        <h3>v1.8.0 · Rider-style tabs and explorer sidebar</h3>
+        <ul>
+          <li>Tab close <code>×</code> stays hidden until active or hovered, with a blue bottom bar on the active tab; adds Pin Tab (persisted across launches) and Close Left / Right / All (keeping pinned tabs)</li>
+          <li>Left sidebar adopts a vertical tool stripe and aligned header with Select Opened File, Collapse All, Refresh, parent navigation, and a lazy directory tree with natural numeric sorting</li>
+          <li>Folder context menu and <kbd>F2</kbd> support New File / Folder, Rename, Recycle Bin Delete, and Copy Relative Path; local relative images now resolve <code>../</code> parent paths</li>
+        </ul>
+      </div>
       <div class="card">
         <h3>v1.7.0 · editor search, upgraded split view and mobile polish</h3>
         <ul>
@@ -296,6 +304,7 @@
         <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Toggle preview / source</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>\</kbd></td><td>Split source and preview</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd></td><td>Toggle the sidebar</td></tr>
+        <tr><td><kbd>F2</kbd></td><td>Rename the selected file or folder in the sidebar</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Save as</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>Print</td></tr>

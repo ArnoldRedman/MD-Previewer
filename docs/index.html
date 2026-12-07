@@ -176,8 +176,16 @@
   <div class="wrap">
     <p class="eyebrow">更新</p>
     <h2>最近几个版本改了什么</h2>
-    <p class="intro">完整历史一直更新在 <a href="https://github.com/ArnoldRedman/MD-Previewer/releases">GitHub Releases</a>，这里只留最近几版的要点（截至 v1.7.0，2026-12-03）。</p>
+    <p class="intro">完整历史一直更新在 <a href="https://github.com/ArnoldRedman/MD-Previewer/releases">GitHub Releases</a>，这里只留最近几版的要点（截至 v1.8.0，2026-12-07）。</p>
     <div class="grid">
+      <div class="card">
+        <h3>v1.8.0 · Rider 风格页签栏与左侧目录树</h3>
+        <ul>
+          <li>页签仅在选中或悬停时显示关闭 <code>×</code>，当前页签底部加蓝色高亮条；支持右键固定页签（Pin Tab，重启保留）以及关闭左侧 / 右侧 / 全部（跳过固定页签）</li>
+          <li>左侧边栏改为竖向工具条 + 对齐顶栏，支持「定位当前文件 / 全部折叠 / 刷新」、上级目录切换与按需懒加载目录树，目录优先并按自然序号排序（<code>第 2 章</code> 排在 <code>第 10 章</code> 前）</li>
+          <li>目录树右键与 <kbd>F2</kbd> 支持新建文件/文件夹、重命名、移入回收站删除、复制相对路径；同时修复 <code>../</code> 上级目录相对路径本地图片显示</li>
+        </ul>
+      </div>
       <div class="card">
         <h3>v1.7.0 · 编辑分屏、导航与移动端全面升级</h3>
         <ul>
@@ -297,6 +305,7 @@
         <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>预览 / 编辑模式切换</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>\</kbd></td><td>分栏对照编辑</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd></td><td>开合左侧栏</td></tr>
+        <tr><td><kbd>F2</kbd></td><td>重命名侧栏选中文件或文件夹</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>保存</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>另存为</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>打印</td></tr>
