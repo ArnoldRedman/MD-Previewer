@@ -2,6 +2,14 @@
 
 This file tracks MD Previewer releases. The upstream MD Preview history remains available at <https://github.com/vorojar/md-preview/releases>.
 
+## 1.8.2
+
+- **`Ctrl+T` 默认快速打开**：将快速打开面板默认快捷键由 `Ctrl+K` 改为 `Ctrl+T`（保留 `Ctrl+Shift+T` 恢复已关标签）。
+- **可视化自定义快捷键与双击 `Shift`**：设置面板「快捷键」页签支持点击徽标录制改绑，支持 Rider 风格双击 `Shift`（`Shift+Shift`，仅在两次独立纯 `Shift` 按放间触发，输入大写字母、`Ctrl+Shift+*` 与鼠标点击不误触）；内置合法性校验、冲突拦截、单条 `↺` 恢复与一键全部重置，并将自定义映射持久化到 `settings.json`。
+- **Windows WebView2 防抢键**：通过 `with_browser_accelerator_keys(false)` 防止 WebView2 截获 `Ctrl+T`/`F3`/`F5` 等键位而不影响文本编辑常用键。
+- **README 与发布网页同步**：补齐结构化预览、阅读色板、CLI 管道、`Ctrl+T` 与自定义快捷键（含双击 `Shift`）说明。
+- **验证**：`./scripts/verify.sh` 全量通过（142 项 Rust 单测 + ESLint + 21 项 Playwright 桌面与移动端验证 + Android Debug 构建）。
+
 ## 1.8.1
 
 - **YAML Frontmatter 属性卡片（桌面端 + 移动端）**：正文顶部 Frontmatter 自动折叠为标签/布尔/块级属性卡片，不可解析时安全回退至折叠源码块。

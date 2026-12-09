@@ -28,7 +28,7 @@
       <img src="icon.png" alt="" width="28" height="28">
       <span>MD Previewer</span>
     </a>
-    <a class="version-pill" href="#whats-new">v1.8.1</a>
+    <a class="version-pill" href="#whats-new">v1.8.2</a>
 
     <nav class="nav-links" aria-label="Primary navigation">
       <a href="#shots">Interface</a>
@@ -198,8 +198,8 @@
           <span class="bento-ico" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
           </span>
-          <h3>Opens any readable text file</h3>
-          <p>Not just <code>.md</code>—open <code>.txt</code>, <code>.json</code>, <code>.yaml</code>, <code>.log</code> and source files directly, with an 8 KB binary sniff blocking accidental executables or archives.</p>
+          <h3>Structured &amp; plain text previews</h3>
+          <p>Beyond Markdown, YAML front matter collapses into property cards, <code>.json</code> opens as a collapsible tree and <code>.csv</code>/<code>.tsv</code> as sticky tables with one-click raw toggle, plus Default / Sepia / Slate palettes; an 8 KB sniff blocks binaries.</p>
         </article>
 
         <article class="bento-card">
@@ -235,7 +235,7 @@
         <div class="section-head-copy">
           <p class="eyebrow">Shortcuts</p>
           <h2>Keyboard shortcuts</h2>
-          <p class="section-intro">Every action works with the mouse too; individual shortcuts can be disabled in Settings if they clash with your setup.</p>
+          <p class="section-intro">Every action works with the mouse too; click any key badge in Settings to rebind (including double-tap <code>Shift</code>), disable individual shortcuts, or reset all.</p>
         </div>
       </div>
 
@@ -243,7 +243,7 @@
         <div class="shortcut-panel">
           <h3>Navigation, tabs &amp; files</h3>
           <ul class="shortcut-list">
-            <li><span class="shortcut-desc">Quick Open file</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>K</kbd></span></li>
+            <li><span class="shortcut-desc">Quick Open file</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>T</kbd></span></li>
             <li><span class="shortcut-desc">Toggle sidebar</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>B</kbd></span></li>
             <li><span class="shortcut-desc">Cycle open tabs</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>Tab</kbd></span></li>
             <li><span class="shortcut-desc">Close current tab</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>W</kbd></span></li>
@@ -282,12 +282,23 @@
       <div class="release-list">
         <div class="release-row release-row-latest">
           <div class="release-meta">
+            <span class="release-ver">v1.8.2</span>
+            <span class="release-date">2026-12</span>
+          </div>
+          <div class="release-body">
+            <h3>Ctrl+T Quick Open, custom shortcuts &amp; double-tap Shift</h3>
+            <p>Moved Quick Open to <kbd>Ctrl</kbd>+<kbd>T</kbd>, added visual key rebinding with conflict checks and per-row/global reset in Settings (including Rider-style double-tap <kbd>Shift</kbd>), disabled WebView2 browser accelerator hijacking on Windows, and refreshed docs.</p>
+          </div>
+        </div>
+
+        <div class="release-row">
+          <div class="release-meta">
             <span class="release-ver">v1.8.1</span>
             <span class="release-date">2026-12</span>
           </div>
           <div class="release-body">
-            <h3>Structured previews, reading palettes, Ctrl+K Quick Open &amp; CLI piping</h3>
-            <p>Added collapsible YAML Frontmatter cards, JSON tree &amp; CSV/TSV table previews, Sepia/Slate reading palettes, a <kbd>Ctrl</kbd>+<kbd>K</kbd> Quick Open modal, and ephemeral <code>md-previewer -</code> (stdin) / <code>--wait</code> CLI modes.</p>
+            <h3>Structured previews, reading palettes, Quick Open &amp; CLI piping</h3>
+            <p>Added collapsible YAML Frontmatter cards, JSON tree &amp; CSV/TSV table previews, Sepia/Slate reading palettes, a Quick Open modal, and ephemeral <code>md-previewer -</code> (stdin) / <code>--wait</code> CLI modes.</p>
           </div>
         </div>
 
@@ -310,17 +321,6 @@
           <div class="release-body">
             <h3>Split editing, theme sync &amp; mobile upgrade</h3>
             <p>Added in-editor search, live KaTeX/Mermaid rendering and synced scrolling in split view, Mermaid re-theming on light/dark switch, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> tab reopen, sidebar filtering, and mobile TOC + image lightbox.</p>
-          </div>
-        </div>
-
-        <div class="release-row">
-          <div class="release-meta">
-            <span class="release-ver">v1.6.x</span>
-            <span class="release-date">2026-10</span>
-          </div>
-          <div class="release-body">
-            <h3>Setup wizard, update mirror &amp; ARM64 builds</h3>
-            <p>Added a Windows setup wizard with directory and file-association choices, optional update acceleration mirror, and native Windows &amp; Linux ARM64 packages.</p>
           </div>
         </div>
       </div>

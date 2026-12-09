@@ -29,7 +29,7 @@
       <img src="icon.png" alt="" width="28" height="28">
       <span>MD Previewer</span>
     </a>
-    <a class="version-pill" href="#whats-new">v1.8.1</a>
+    <a class="version-pill" href="#whats-new">v1.8.2</a>
 
     <nav class="nav-links" aria-label="主导航">
       <a href="#shots">界面</a>
@@ -199,8 +199,8 @@
           <span class="bento-ico" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
           </span>
-          <h3>不挑后缀的纯文本打开</h3>
-          <p>除 <code>.md</code> 外，<code>.txt</code>、<code>.json</code>、<code>.yaml</code>、<code>.log</code> 和源码都能直接打开；8 KB 二进制嗅探会拦住误开的程序与压缩包。</p>
+          <h3>结构化视图、阅读色板与纯文本打开</h3>
+          <p>除 Markdown 外，YAML Frontmatter 自动收起为属性卡片，<code>.json</code> 与 <code>.csv</code>/<code>.tsv</code> 默认以折叠树和粘性表头表格打开并支持一键切源码；内置默认 / 暖纸（Sepia）/ 墨灰（Slate）三套阅读色板，其余文本走等宽纯文本，8 KB 二进制嗅探拦住可执行文件与压缩包。</p>
         </article>
 
         <article class="bento-card">
@@ -236,7 +236,7 @@
         <div class="section-head-copy">
           <p class="eyebrow">快捷键</p>
           <h2>常用快捷键</h2>
-          <p class="section-intro">不记也能用，记住后会更顺手。偏好设置里支持按条目单独禁用或恢复默认。</p>
+          <p class="section-intro">不记也能用，记住后会更顺手。偏好设置里支持点击按键自定义（包括双击 <code>Shift</code>）、按条目禁用或一键恢复默认。</p>
         </div>
       </div>
 
@@ -244,7 +244,7 @@
         <div class="shortcut-panel">
           <h3>导航、标签与窗口</h3>
           <ul class="shortcut-list">
-            <li><span class="shortcut-desc">快速打开文件</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>K</kbd></span></li>
+            <li><span class="shortcut-desc">快速打开文件</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>T</kbd></span></li>
             <li><span class="shortcut-desc">展开 / 收起左侧栏</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>B</kbd></span></li>
             <li><span class="shortcut-desc">在已打开标签间切换</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>Tab</kbd></span></li>
             <li><span class="shortcut-desc">关闭当前标签</span><span class="shortcut-keys"><kbd>Ctrl</kbd>+<kbd>W</kbd></span></li>
@@ -283,12 +283,23 @@
       <div class="release-list">
         <div class="release-row release-row-latest">
           <div class="release-meta">
+            <span class="release-ver">v1.8.2</span>
+            <span class="release-date">2026-12</span>
+          </div>
+          <div class="release-body">
+            <h3>Ctrl+T 快速打开、自定义快捷键与双击 Shift</h3>
+            <p>快速打开默认快捷键改为 <kbd>Ctrl</kbd>+<kbd>T</kbd>，并在设置面板新增可视化快捷键录制��冲突检测与单条/全部恢复默认（支持 Rider 风格双击 <kbd>Shift</kbd>）；同步关闭 Windows WebView2 默认浏览器抢键并更新文档说明。</p>
+          </div>
+        </div>
+
+        <div class="release-row">
+          <div class="release-meta">
             <span class="release-ver">v1.8.1</span>
             <span class="release-date">2026-12</span>
           </div>
           <div class="release-body">
-            <h3>结构化预览、阅读色板、Ctrl+K 快速打开与 CLI 管道</h3>
-            <p>新增 Frontmatter 属性卡片、JSON 折叠树与 CSV/TSV 表格预览，加入暖纸（Sepia）/ 墨灰（Slate）阅读色板、<kbd>Ctrl</kbd>+<kbd>K</kbd> 快速打开面板，以及 <code>md-previewer -</code>（stdin）与 <code>--wait</code> 临时等待会话。</p>
+            <h3>结构化预览、阅读色板、快速打开与 CLI 管道</h3>
+            <p>新增 Frontmatter 属性卡片、JSON 折叠树与 CSV/TSV 表格预览，加入暖纸（Sepia）/ 墨灰（Slate）阅读色板、快速打开面板，以及 <code>md-previewer -</code>（stdin）与 <code>--wait</code> 临时等待会话。</p>
           </div>
         </div>
 
@@ -311,17 +322,6 @@
           <div class="release-body">
             <h3>分栏编辑体验、主题同步与移动端增强</h3>
             <p>补齐编辑查找、分栏实时公式图表与同步滚动、深浅主题切换自动重绘 Mermaid、<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> 恢复标签、侧栏筛选，以及移动端目录抽屉与图片灯箱。</p>
-          </div>
-        </div>
-
-        <div class="release-row">
-          <div class="release-meta">
-            <span class="release-ver">v1.6.x</span>
-            <span class="release-date">2026-10</span>
-          </div>
-          <div class="release-body">
-            <h3>安装向导、镜像加速与 ARM64 支持</h3>
-            <p>Windows 安装包升级为可选目录与文件关联向导，内置更新镜像加速开关，新增 Windows ARM64 与 Linux ARM64 正式构建包。</p>
           </div>
         </div>
       </div>
