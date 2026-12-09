@@ -1,7 +1,10 @@
 // 文档读写：编码探测与转换、保存、外部改动保护
 use crate::i18n::Strings;
 use crate::markdown::{enhance_flags_for, md_to_html_with_base, txt_to_html, EnhanceFlags};
-use crate::paths::{base_href_for_file, is_markdown_document};
+use crate::paths::{
+    base_href_for_file, is_csv_document, is_json_document, is_markdown_document, is_tsv_document,
+};
+use crate::structured::{csv_to_html, json_to_html};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -316,7 +319,7 @@ fn encode_wide_to_codepage(wide: &[u16], code_page: u32) -> Option<(Vec<u8>, boo
 /// 用户可以在提示条上选择仍按 Markdown 渲染（每个标签各自记着）
 pub(crate) const LARGE_MARKDOWN_LIMIT: usize = 3 * 1024 * 1024;
 
-/// Markdown 按扩展名识别；其余任何文本文件都按纯文本渲染，不做 Markdown 解析。
+/// Markdown、JSON 与 CSV/TSV 按扩展名识别；其余任何文本文件都按纯文本渲染，不做 Markdown 解析。
 /// 返回的第四个值表示这次是否因为体积过大而退化成了纯文本
 pub(crate) fn document_to_html(
     path: &Path,
@@ -331,6 +334,15 @@ pub(crate) fn document_to_html(
             md_to_html_with_base(raw, path.parent()),
             enhance_flags_for(raw),
             base_href_for_file(path),
+            false,
+        )
+    } else if is_json_document(path) {
+        (json_to_html(raw), EnhanceFlags::default(), None, false)
+    } else if is_csv_document(path) {
+        (
+            csv_to_html(raw, is_tsv_document(path)),
+            EnhanceFlags::default(),
+            None,
             false,
         )
     } else {

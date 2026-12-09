@@ -155,6 +155,9 @@ impl Desktop {
             sidebar_expanded: HashSet::new(),
             theme_applied: theme,
             update_downloading: false,
+            ephemeral_mode: false,
+            wait_tabs: HashSet::new(),
+            temp_files: Vec::new(),
             bench_started: None,
             ready: false,
         })

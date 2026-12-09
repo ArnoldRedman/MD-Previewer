@@ -2,6 +2,7 @@
 use crate::assets::{katex_js, mermaid_js, KATEX_CSS};
 use crate::escape::{escape_js, html_escape_text};
 use crate::sanitize::sanitize_raw_html;
+use crate::structured::{render_yaml_front_matter, split_yaml_front_matter};
 use pulldown_cmark::Event as MdEvent;
 use pulldown_cmark::{html, CowStr, Options, Parser, Tag, TagEnd};
 use std::collections::HashMap;
@@ -41,9 +42,7 @@ pub(crate) fn md_to_html_with_base(md: &str, base_dir: Option<&Path>) -> String 
     );
     let mut html_out = String::new();
     if let Some(metadata) = front_matter {
-        html_out.push_str(r#"<aside class="front-matter"><pre>"#);
-        html_out.push_str(&html_escape_text(metadata.trim_end_matches(['\r', '\n'])));
-        html_out.push_str("</pre></aside>\n");
+        render_yaml_front_matter(metadata, &mut html_out);
     }
     if markdown.len() >= LAZY_CHUNK_MIN_BYTES {
         push_chunked_html(&mut html_out, events);
@@ -94,27 +93,6 @@ fn flush_chunk<'a>(out: &mut String, group: &mut Vec<MdEvent<'a>>) {
     out.push_str("<div class=\"mdp-md-chunk\">");
     html::push_html(out, group.drain(..));
     out.push_str("</div>\n");
-}
-
-fn split_yaml_front_matter(md: &str) -> Option<(&str, &str)> {
-    let mut lines = md.split_inclusive('\n');
-    let first = lines.next()?;
-    if first.trim_end_matches(['\r', '\n']) != "---" {
-        return None;
-    }
-
-    let metadata_start = first.len();
-    let mut offset = metadata_start;
-    for line in lines {
-        let value = line.trim_end_matches(['\r', '\n']);
-        if value == "---" || value == "..." {
-            let metadata = &md[metadata_start..offset];
-            let body = &md[offset + line.len()..];
-            return Some((metadata, body));
-        }
-        offset += line.len();
-    }
-    None
 }
 
 fn embed_local_images<'a>(events: Vec<MdEvent<'a>>, base_dir: Option<&Path>) -> Vec<MdEvent<'a>> {

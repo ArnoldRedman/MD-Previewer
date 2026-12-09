@@ -117,6 +117,8 @@ if command -v node >/dev/null 2>&1 && node -e "import('playwright')" >/dev/null 
   node scripts/verify-desktop-reading-tools.mjs
   node scripts/verify-desktop-tables.mjs
   node scripts/verify-desktop-plain-text.mjs
+  node scripts/verify-frontmatter-and-json.mjs
+  node scripts/verify-csv-palette-quickopen.mjs
   node scripts/verify-desktop-large-markdown.mjs
   node scripts/verify-desktop-tab-switcher.mjs
   node scripts/verify-desktop-tabbar-scroll.mjs

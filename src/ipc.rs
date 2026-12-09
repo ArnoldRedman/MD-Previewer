@@ -116,6 +116,7 @@ pub(crate) enum IpcMessage {
         new_name: String,
     },
     SidebarDelete(PathBuf),
+    QuickOpenList,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -154,6 +155,7 @@ pub(crate) fn parse_ipc_message(body: &str) -> Option<IpcMessage> {
         "sidebar-locate-active" => Some(IpcMessage::SidebarLocateActive),
         "sidebar-collapse-all" => Some(IpcMessage::SidebarCollapseAll),
         "sidebar-refresh" => Some(IpcMessage::SidebarRefresh),
+        "quick-open-list" => Some(IpcMessage::QuickOpenList),
         _ => None,
     };
     if exact.is_some() {

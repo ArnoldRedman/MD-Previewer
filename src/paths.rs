@@ -90,6 +90,18 @@ pub(crate) fn is_markdown_document(path: &Path) -> bool {
     has_extension_in(path, MARKDOWN_EXTENSIONS)
 }
 
+pub(crate) fn is_json_document(path: &Path) -> bool {
+    has_extension_in(path, &["json"])
+}
+
+pub(crate) fn is_csv_document(path: &Path) -> bool {
+    has_extension_in(path, &["csv", "tsv"])
+}
+
+pub(crate) fn is_tsv_document(path: &Path) -> bool {
+    has_extension_in(path, &["tsv"])
+}
+
 /// 列目录时不读文件内容，只按扩展名判断
 pub(crate) fn is_listed_document(path: &Path) -> bool {
     is_markdown_document(path) || has_extension_in(path, TEXT_EXTENSIONS)

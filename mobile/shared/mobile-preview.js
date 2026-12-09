@@ -322,6 +322,173 @@
     }
   }
 
+  function splitYamlFrontMatter(markdown) {
+    var firstBreak = markdown.indexOf('\n');
+    if (firstBreak < 0) return null;
+    var firstLine = markdown.slice(0, firstBreak).replace(/\r$/, '');
+    if (firstLine !== '---') return null;
+    var offset = firstBreak + 1;
+    while (offset <= markdown.length) {
+      var nextBreak = markdown.indexOf('\n', offset);
+      var lineEnd = nextBreak < 0 ? markdown.length : nextBreak;
+      var line = markdown.slice(offset, lineEnd).replace(/\r$/, '');
+      if (line === '---' || line === '...') {
+        return {
+          metadata: markdown.slice(firstBreak + 1, offset),
+          body: nextBreak < 0 ? '' : markdown.slice(nextBreak + 1)
+        };
+      }
+      if (nextBreak < 0) break;
+      offset = nextBreak + 1;
+    }
+    return null;
+  }
+
+  function unquoteYamlScalar(raw) {
+    var s = String(raw || '').trim();
+    if (s.length >= 2 && s.charAt(0) === '"' && s.charAt(s.length - 1) === '"') {
+      return s.slice(1, -1).replace(/\\(["\\nt])/g, function(_, ch) {
+        if (ch === 'n') return '\n';
+        if (ch === 't') return '\t';
+        return ch;
+      });
+    }
+    if (s.length >= 2 && s.charAt(0) === "'" && s.charAt(s.length - 1) === "'") {
+      return s.slice(1, -1).replace(/''/g, "'");
+    }
+    return s;
+  }
+
+  function parseYamlInlineList(inner) {
+    var items = [];
+    var cur = '';
+    var quote = '';
+    var esc = false;
+    for (var i = 0; i < inner.length; i++) {
+      var ch = inner.charAt(i);
+      if (esc) { cur += ch; esc = false; continue; }
+      if (quote) {
+        if (quote === '"' && ch === '\\') { esc = true; cur += ch; }
+        else if (ch === quote) { quote = ''; cur += ch; }
+        else cur += ch;
+        continue;
+      }
+      if (ch === '"' || ch === "'") { quote = ch; cur += ch; }
+      else if (ch === ',') {
+        var item = unquoteYamlScalar(cur);
+        if (item) items.push(item);
+        cur = '';
+      } else cur += ch;
+    }
+    var tail = unquoteYamlScalar(cur);
+    if (tail) items.push(tail);
+    return items;
+  }
+
+  function parseYamlFrontMatter(raw) {
+    var lines = String(raw || '').split(/\r?\n/);
+    var entries = [];
+    var i = 0;
+    while (i < lines.length) {
+      var line = lines[i];
+      var trimmed = line.trim();
+      if (!trimmed || trimmed.charAt(0) === '#') { i++; continue; }
+      if (/^[ \t]/.test(line)) return null;
+      var colon = -1;
+      for (var c = 0; c < line.length; c++) {
+        if (line.charAt(c) === ':' && (c + 1 === line.length || /[ \t]/.test(line.charAt(c + 1)))) {
+          colon = c;
+          break;
+        }
+      }
+      if (colon <= 0) return null;
+      var key = line.slice(0, colon).trim();
+      if (!key || /^[-[{"']/.test(key)) return null;
+      var rest = line.slice(colon + 1).trim();
+      i++;
+      var val;
+      if (!rest) {
+        var cont = [];
+        while (i < lines.length) {
+          var next = lines[i];
+          var nt = next.trim();
+          if (!nt || /^[ \t]/.test(next) || nt === '-' || nt.indexOf('- ') === 0) {
+            cont.push(next);
+            i++;
+          } else break;
+        }
+        var nonEmpty = cont.filter(function(l) {
+          var t = l.trim();
+          return t && t.charAt(0) !== '#';
+        });
+        if (!nonEmpty.length) {
+          val = { kind: 'empty' };
+        } else if (nonEmpty.every(function(l) { var t = l.trim(); return t === '-' || t.indexOf('- ') === 0; })) {
+          var list = [];
+          for (var li = 0; li < nonEmpty.length; li++) {
+            var entryText = unquoteYamlScalar(nonEmpty[li].trim().slice(1));
+            if (entryText) list.push(entryText);
+          }
+          val = list.length ? { kind: 'list', items: list } : { kind: 'empty' };
+        } else {
+          val = { kind: 'block', text: nonEmpty.map(function(l) { return l.trim(); }).join('\n') };
+        }
+      } else if (/^[|>][+-]?$/.test(rest)) {
+        var folded = rest.charAt(0) === '>';
+        var blockLines = [];
+        while (i < lines.length) {
+          var bl = lines[i];
+          if (!bl.trim() || /^[ \t]/.test(bl)) { blockLines.push(bl.trim()); i++; }
+          else break;
+        }
+        var joined = blockLines.join(folded ? ' ' : '\n').trim();
+        val = joined ? { kind: 'block', text: joined } : { kind: 'empty' };
+      } else if (rest.charAt(0) === '[' && rest.charAt(rest.length - 1) === ']') {
+        var inlineItems = parseYamlInlineList(rest.slice(1, -1));
+        val = inlineItems.length ? { kind: 'list', items: inlineItems } : { kind: 'empty' };
+      } else if (rest === 'true' || rest === 'false') {
+        val = { kind: 'bool', value: rest === 'true' };
+      } else {
+        val = { kind: 'scalar', text: unquoteYamlScalar(rest) };
+      }
+      entries.push({ key: key, val: val });
+    }
+    return entries.length ? entries : null;
+  }
+
+  function renderFrontMatterHtml(metadata) {
+    var trimmed = String(metadata || '').replace(/[\r\n]+$/, '');
+    var label = /^zh/i.test(navigator.language || '') ? '属性' : 'Properties';
+    var entries = parseYamlFrontMatter(trimmed);
+    if (!entries) {
+      return '<aside class="front-matter"><details class="fm-card" open><summary class="fm-summary"><span class="fm-title">' +
+        escapeHtml(label) + '</span></summary><pre class="fm-raw">' + escapeHtml(trimmed) + '</pre></details></aside>';
+    }
+    var rows = '';
+    for (var i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      var valHtml;
+      if (e.val.kind === 'scalar') valHtml = escapeHtml(e.val.text);
+      else if (e.val.kind === 'bool') {
+        valHtml = '<span class="fm-bool ' + (e.val.value ? 'fm-bool-true' : 'fm-bool-false') + '">' +
+          (e.val.value ? 'true' : 'false') + '</span>';
+      } else if (e.val.kind === 'list') {
+        valHtml = '<span class="fm-tags">' + e.val.items.map(function(item) {
+          return '<span class="fm-tag">' + escapeHtml(item) + '</span>';
+        }).join('') + '</span>';
+      } else if (e.val.kind === 'block') {
+        valHtml = '<div class="fm-block">' + escapeHtml(e.val.text) + '</div>';
+      } else {
+        valHtml = '<span class="fm-empty">—</span>';
+      }
+      rows += '<div class="fm-row"><dt class="fm-key">' + escapeHtml(e.key) +
+        '</dt><dd class="fm-val">' + valHtml + '</dd></div>';
+    }
+    return '<aside class="front-matter"><details class="fm-card" open><summary class="fm-summary"><span class="fm-title">' +
+      escapeHtml(label) + '</span><span class="fm-count">' + entries.length +
+      '</span></summary><dl class="fm-list">' + rows + '</dl></details></aside>';
+  }
+
   function render(payload) {
     closeSearch();
     closeToc();
@@ -339,9 +506,12 @@
       previewEl.innerHTML = '<div class="mdp-plain-text">' + escapeHtml(markdown) + '</div>';
       buildToc();
     } else {
-      var flags = featureFlags(markdown);
-      var rendered = window.marked ? window.marked.parse(markdown) : escapeHtml(markdown);
-      previewEl.innerHTML = sanitizeHtml(rendered);
+      var fm = splitYamlFrontMatter(markdown);
+      var body = fm ? fm.body : markdown;
+      var flags = featureFlags(body);
+      var rendered = window.marked ? window.marked.parse(body) : escapeHtml(body);
+      var fmHtml = fm ? renderFrontMatterHtml(fm.metadata) : '';
+      previewEl.innerHTML = fmHtml + sanitizeHtml(rendered);
       setupCodeBlockCopyButtons();
       buildToc();
       idle(function() {
@@ -357,6 +527,7 @@
     for (var i = 0; i < pres.length; i++) {
       var pre = pres[i];
       if (pre.classList && (pre.classList.contains('front-matter') || pre.classList.contains('mdp-mermaid'))) continue;
+      if (pre.closest && pre.closest('.front-matter')) continue;
       if (pre.querySelector('.code-copy-btn')) continue;
       var btn = document.createElement('button');
       btn.type = 'button';

@@ -68,7 +68,11 @@ impl Workspace {
     }
 
     fn persist(&self) {
-        if !self.apps.values().any(|app| app.settings.keeps_session()) {
+        if !self
+            .apps
+            .values()
+            .any(|app| app.settings.keeps_session() && !app.ephemeral_mode)
+        {
             return;
         }
         // 保持原有恢复格式：所有窗口的文件合并恢复到一个窗口，不引入新的布局配置
@@ -76,7 +80,7 @@ impl Workspace {
         for app in self
             .apps
             .values()
-            .filter(|app| app.settings.keeps_session())
+            .filter(|app| app.settings.keeps_session() && !app.ephemeral_mode)
         {
             for tab in &app.session.tabs {
                 let id = session.open(tab.path.clone(), false);

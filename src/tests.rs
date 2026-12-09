@@ -18,7 +18,8 @@ use crate::markdown::{
 };
 use crate::page::{build_page, build_page_with_encoding, empty_preview_html, startup_page};
 use crate::paths::{
-    is_listed_document, is_markdown_document, is_supported_document, local_document_path_from_url,
+    is_csv_document, is_json_document, is_listed_document, is_markdown_document,
+    is_supported_document, is_tsv_document, local_document_path_from_url,
     supported_dialog_extensions,
 };
 use crate::platform::linux_webkit_compat_env;
@@ -26,9 +27,10 @@ use crate::reading::ReadingPositions;
 use crate::sanitize::is_safe_url;
 use crate::session::{normalize_path, strip_verbatim_prefix};
 use crate::sidebar::{
-    author_doc, folder_documents, natural_cmp, new_sidebar_file_path, sidebar_json,
-    sidebar_tree_json, strip_chapter_prefix, validate_entry_name,
+    author_doc, folder_documents, natural_cmp, new_sidebar_file_path, quick_open_json,
+    sidebar_json, sidebar_tree_json, strip_chapter_prefix, validate_entry_name,
 };
+use crate::structured::{csv_to_html, json_to_html};
 use crate::updater;
 use crate::watch::{event_should_reload_file, watch_scope_for_file};
 use crate::webview::{is_script_bearing_url, navigation_decision, Navigation};
@@ -697,9 +699,14 @@ pub(crate) fn yaml_front_matter_keeps_metadata_readable_without_blank_lines() {
     let html =
         md_to_html("---\nname: skill-creator-lite\ndescription: Skill 创建封装工具。\n---\n# Body");
 
-    assert!(html.contains(r#"<aside class="front-matter">"#));
-    assert!(html.contains("name: skill-creator-lite"));
-    assert!(html.contains("description: Skill 创建封装工具。"));
+    assert!(html.contains(r#"<aside class="front-matter"><details class="fm-card" open>"#));
+    assert!(html.contains(r#"<span class="fm-count">2</span>"#));
+    assert!(
+        html.contains(r#"<dt class="fm-key">name</dt><dd class="fm-val">skill-creator-lite</dd>"#)
+    );
+    assert!(html.contains(
+        r#"<dt class="fm-key">description</dt><dd class="fm-val">Skill 创建封装工具。</dd>"#
+    ));
     assert!(html.contains("<h1 id=\"body\">Body</h1>"));
     assert!(!html.contains("<h2"));
 }
@@ -708,9 +715,87 @@ pub(crate) fn yaml_front_matter_keeps_metadata_readable_without_blank_lines() {
 pub(crate) fn yaml_front_matter_accepts_dots_and_escapes_html() {
     let html = md_to_html("---\ntitle: <script>alert(1)</script>\n...\nParagraph");
 
-    assert!(html.contains("title: &lt;script&gt;alert(1)&lt;/script&gt;"));
+    assert!(html.contains(
+        r#"<dt class="fm-key">title</dt><dd class="fm-val">&lt;script&gt;alert(1)&lt;/script&gt;</dd>"#
+    ));
     assert!(!html.contains("<script>alert(1)</script>"));
     assert!(html.contains("<p>Paragraph</p>"));
+}
+
+#[test]
+pub(crate) fn yaml_front_matter_renders_tags_booleans_multiline_and_falls_back_when_unstructured() {
+    let md = concat!(
+        "---\n",
+        "topic: \"数字音频: 采样\"\n",
+        "reviewed: true\n",
+        "draft: false\n",
+        "tags: [rust, \"ai, tools\"]\n",
+        "aliases:\n",
+        "  - 笔记一\n",
+        "  - 笔记二\n",
+        "empty_field:\n",
+        "summary: |\n",
+        "  line one\n",
+        "  line two\n",
+        "---\n",
+        "# 正文"
+    );
+    let html = md_to_html(md);
+
+    assert!(html.contains(r#"<span class="fm-count">7</span>"#));
+    assert!(html.contains(r#"<dt class="fm-key">topic</dt><dd class="fm-val">数字音频: 采样</dd>"#));
+    assert!(html.contains(r#"<span class="fm-bool fm-bool-true">true</span>"#));
+    assert!(html.contains(r#"<span class="fm-bool fm-bool-false">false</span>"#));
+    assert!(
+        html.contains(r#"<span class="fm-tag">rust</span><span class="fm-tag">ai, tools</span>"#)
+    );
+    assert!(
+        html.contains(r#"<span class="fm-tag">笔记一</span><span class="fm-tag">笔记二</span>"#)
+    );
+    assert!(html.contains(r#"<span class="fm-empty">—</span>"#));
+    assert!(html.contains(r#"<div class="fm-block">line one"#));
+    assert!(html.contains("line two</div>"));
+
+    // 非键值内容平滑回退到可折叠的原始块，不丢元数据
+    let fallback = md_to_html("---\njust some plain note\n---\n# Heading");
+    assert!(fallback.contains(r#"<pre class="fm-raw">just some plain note</pre>"#));
+    assert!(fallback.contains(r#"<h1 id="heading">Heading</h1>"#));
+}
+
+#[test]
+pub(crate) fn json_document_renders_collapsible_tree_syntax_error_and_escapes_html() {
+    assert!(is_json_document(Path::new("settings.json")));
+    assert!(is_json_document(Path::new("DATA.JSON")));
+    assert!(!is_json_document(Path::new("tsconfig.jsonc")));
+
+    let raw = r#"{"app":"MD Previewer","count":3,"ok":true,"empty":null,"nested":{"deep":{"tag":"<b>x</b>"}},"list":[1,{"k":"v"}]}"#;
+    let (html, flags, base_href, degraded) = document_to_html(Path::new("app.json"), raw, false);
+
+    assert!(!flags.math && !flags.mermaid);
+    assert!(base_href.is_none());
+    assert!(!degraded);
+    assert!(html.contains(r#"<div class="mdp-json-viewer" data-view="tree">"#));
+    assert!(html.contains("Object · 6 keys"));
+    // 根与第 1 层默认展开，第 2 层（deep）默认折叠
+    assert!(html.contains(r#"<details class="jt-node jt-root" open>"#));
+    assert!(html.contains(
+        r#"<details class="jt-node"><summary class="jt-summary"><span class="jt-key">"deep"</span>"#
+    ));
+    assert!(html.contains(r#""&lt;b&gt;x&lt;/b&gt;""#));
+    assert!(!html.contains("<b>x</b>"));
+    assert!(html.contains(r#"<div class="mdp-json-raw"><div class="mdp-plain-text">"#));
+
+    // 语法错误展示行列提示并保留纯文本源码
+    let broken = json_to_html("{\n  \"a\": 1,\n}");
+    assert!(broken.contains(r#"<div class="mdp-json-error">"#));
+    assert!(broken.contains("line 3"));
+    assert!(broken.contains(r#"<div class="mdp-plain-text">"#));
+
+    // 超过节点阈值时回退纯文本，避免生成过重 DOM
+    let huge_array = format!("[{}]", vec!["1"; 10_005].join(","));
+    let huge_html = json_to_html(&huge_array);
+    assert!(huge_html.starts_with(r#"<div class="mdp-plain-text">"#));
+    assert!(!huge_html.contains("mdp-json-viewer"));
 }
 
 #[test]
@@ -813,9 +898,8 @@ pub(crate) fn page_blocks_native_preview_reload_paths() {
     assert!(page.contains("id=\"btn-check-update\""));
     assert!(page.contains("id=\"update-modal\""));
     assert!(page.contains("Cmd/Ctrl+F"));
-    assert!(page.contains(
-        "if (!isShortcutEnabled('find')) return;\n\t      e.preventDefault();\n\t      showFind();"
-    ));
+    assert!(page.contains("if (!M.isShortcutEnabled('find')) return;"));
+    assert!(page.contains("if (M.showFind) M.showFind();"));
     assert!(page.contains("body.editing #btn-open"));
     assert!(page.contains("id=\"topbar\""));
     assert!(page.contains("top: var(--bar-top); z-index: 110;"));
@@ -826,23 +910,25 @@ pub(crate) fn page_blocks_native_preview_reload_paths() {
     assert!(!page.contains("position: fixed; top: var(--chrome-top); right: 12px;"));
     assert!(!page.contains(".toolbar { opacity: 0; pointer-events: none; }"));
     assert!(!page.contains("body.editing .findbar { display: none !important; }"));
-    assert!(page.contains("ta.focus({ preventScroll: true })"));
+    assert!(page.contains("dom.ta.focus({ preventScroll: true })"));
     assert!(page.contains("window.__setEmptyPreview"));
     assert!(page.contains("id=\"tabbar\""));
     assert!(page.contains("window.__setTabs"));
     assert!(page.contains("tab-action:'));") || page.contains("'tab-action:' + action"));
     assert!(page.contains("window.__markSaved"));
-    assert!(!page.contains("window.ipc.postMessage('save:' + ta.value);\n\t    setDirty(false);"));
+    assert!(
+        !page.contains("window.ipc.postMessage('save:' + dom.ta.value);\n\t    M.setDirty(false);")
+    );
     assert!(page.contains("compositionstart"));
     assert!(page.contains("e.isComposing"));
     assert!(page.contains("focusFindInput"));
     assert!(page.contains("FIND_DEBOUNCE_MS = 300"));
-    assert!(page.contains("document.createTreeWalker(previewEl, NodeFilter.SHOW_TEXT"));
+    assert!(page.contains("document.createTreeWalker(dom.previewEl, NodeFilter.SHOW_TEXT"));
     assert!(page.contains("mark.className = 'search-hit'"));
-    assert!(page.contains("selectFindHit(currentFindHit + (backward ? -1 : 1))"));
+    assert!(page.contains("selectFindHit(state.currentFindHit + (backward ? -1 : 1))"));
     assert!(page.contains("#preview mark.search-hit.current"));
     assert!(page.contains("restoreFindInput(selectionStart, selectionEnd)"));
-    assert!(page.contains("findInput.setSelectionRange(selectionStart, selectionEnd)"));
+    assert!(page.contains("dom.findInput.setSelectionRange(selectionStart, selectionEnd)"));
     assert!(page.contains("body.empty #topbar"));
     assert!(page.contains("bindAnchorNavigation"));
     assert!(page.contains("event.target.closest('#preview a[href]')"));
@@ -869,13 +955,13 @@ pub(crate) fn page_separates_new_file_from_open_and_debounces_autosave() {
     );
 
     assert!(page.contains("window.ipc.postMessage('new-file')"));
-    assert!(page.contains("tabOpen.addEventListener('click', newFile)"));
-    assert!(!page.contains("tabOpen.addEventListener('click', openFile)"));
-    assert!(page.contains("AUTOSAVE_DEBOUNCE_MS = 700"));
+    assert!(page.contains("dom.tabOpen.addEventListener('click', newFile)"));
+    assert!(!page.contains("dom.tabOpen.addEventListener('click', openFile)"));
+    assert!(page.contains("AUTOSAVE_DEBOUNCE_MS: 700"));
     assert!(page.contains("pendingAutosaveTimer = setTimeout"));
     assert!(page.contains("window.__markSaved = function(savedRaw)"));
     assert!(page.contains("window.__mdPreviewerResolveExternalChange"));
-    assert!(page.contains("'external-change:' + (dirty ? 'dirty' : 'clean')"));
+    assert!(page.contains("'external-change:' + (state.dirty ? 'dirty' : 'clean')"));
     assert!(page.contains("(e.key === 'n' || e.key === 'N')"));
     assert!(page.contains("id=\"doc-stats\""));
     assert!(page.contains("updateDocumentStats"));
@@ -884,7 +970,7 @@ pub(crate) fn page_separates_new_file_from_open_and_debounces_autosave() {
     assert!(page.contains("id=\"btn-remember\""));
     assert!(page.contains("window.__setRememberPosition"));
     assert!(page.contains("'reading-progress:'"));
-    assert!(page.contains("'reading-zoom:' + activeTabId"));
+    assert!(page.contains("'reading-zoom:' + state.activeTabId"));
     assert!(page.contains("md-previewer-content-zoom-v1"));
     assert!(page.contains("data-setting=\"author-mode\" data-value=\"on\""));
     assert!(page.contains("class=\"settings-help\""));
@@ -928,7 +1014,7 @@ pub(crate) fn closing_the_last_editing_tab_restores_the_empty_preview() {
     );
     // 空白页和缺失页共用 showPlaceholder：退出编辑、复位工具栏按钮、收起所有浮层
     let start = page
-        .find("function showPlaceholder(state, previewHtml)")
+        .find("function showPlaceholder(kind, previewHtml)")
         .unwrap();
     let end = page[start..]
         .find("window.__setMissing = function")
@@ -936,7 +1022,7 @@ pub(crate) fn closing_the_last_editing_tab_restores_the_empty_preview() {
         + start;
     let handler = &page[start..end];
     assert!(handler.contains("document.body.classList.remove('editing')"));
-    assert!(handler.contains("btnToggle.innerHTML = ICON_EDIT"));
+    assert!(handler.contains("dom.btnToggle.innerHTML = icons.edit"));
     assert!(handler.contains("resetTransientUi();"));
     assert!(handler.contains("showPlaceholder('empty', previewHtml)"));
     assert!(page.contains("window.__setMissing = function(previewHtml) {{ showPlaceholder('missing', previewHtml); }};".replace("{{", "{").replace("}}", "}").as_str()));
@@ -1225,8 +1311,8 @@ pub(crate) fn build_page_includes_encoding_convert_and_save_as() {
     assert!(page.contains("id=\"btn-save-as\""));
     assert!(page.contains(">以此编码重新打开<"));
     assert!(page.contains(">转换为<"));
-    assert!(page.contains("'convert-encoding:' + enc + '\\n' + ta.value"));
-    assert!(page.contains("'save-as\\n' + ta.value"));
+    assert!(page.contains("'convert-encoding:' + enc + '\\n' + dom.ta.value"));
+    assert!(page.contains("'save-as\\n' + dom.ta.value"));
     assert!(page.contains("e.shiftKey && (e.key === 's' || e.key === 'S')"));
 }
 
@@ -1668,8 +1754,8 @@ pub(crate) fn page_template_fills_every_placeholder() {
 pub(crate) fn page_config_covers_every_frontend_key() {
     let strings = Strings::for_lang(Lang::En);
     let page = build_page("", "", None, EnhanceFlags::default(), &strings, true);
-    // page.js 里读 CFG.xxx 的字段必须都由 Rust 注入，键名写错前端只会静默拿到 undefined
-    let page_js = include_str!("../frontend/page.js");
+    // 前端脚本里读 CFG.xxx 的字段必须都由 Rust 注入，键名写错前端只会静默拿到 undefined
+    let page_js = crate::assets::PAGE_JS;
     let mut checked = 0;
     for (index, _) in page_js.match_indices("CFG.") {
         let rest = &page_js[index + "CFG.".len()..];
@@ -1688,8 +1774,31 @@ pub(crate) fn page_config_covers_every_frontend_key() {
     }
     assert!(
         checked > 20,
-        "只检查到 {checked} 个前端配置项，page.js 大概没被读到"
+        "只检查到 {checked} 个前端配置项，前端脚本大概没被读到"
     );
+}
+
+#[test]
+pub(crate) fn frontend_js_manifest_matches_desktop_page_script() {
+    let desktop_page = include_str!("../scripts/desktop-page.mjs");
+    let expected = crate::assets::FRONTEND_JS_FILES
+        .iter()
+        .map(|name| format!("'{name}'"))
+        .collect::<Vec<_>>()
+        .join(",\n  ");
+    assert!(
+        desktop_page.contains(&expected),
+        "scripts/desktop-page.mjs 的前端脚本清单与 src/assets.rs 不一致"
+    );
+    let assets_rs = include_str!("assets.rs");
+    let mut cursor = 0;
+    for file in crate::assets::FRONTEND_JS_FILES {
+        let marker = format!(r#"include_str!("../frontend/js/{file}")"#);
+        let pos = assets_rs[cursor..]
+            .find(&marker)
+            .unwrap_or_else(|| panic!("src/assets.rs 缺少或顺序不一致: {marker}"));
+        cursor += pos + marker.len();
+    }
 }
 
 /// 首屏页不能带任何文档内容：WebView2 的 NavigateToString 上限是 2MiB，
@@ -2169,4 +2278,136 @@ pub(crate) fn parses_reopen_tab_and_external_change_discard_ipc() {
         parse_ipc_message("external-change:discard"),
         Some(IpcMessage::ExternalChangeDiscard)
     );
+    assert_eq!(
+        parse_ipc_message("quick-open-list"),
+        Some(IpcMessage::QuickOpenList)
+    );
+}
+
+#[test]
+pub(crate) fn csv_and_tsv_render_tables_with_raw_toggle_and_fallbacks() {
+    assert!(is_csv_document(Path::new("report.CSV")));
+    assert!(is_csv_document(Path::new("rows.tsv")));
+    assert!(is_tsv_document(Path::new("rows.TSV")));
+    assert!(!is_tsv_document(Path::new("report.csv")));
+
+    let csv = "\u{FEFF}name,note\r\n\"Alice\",\"a, \"\"quoted\"\"\nline2 <script>\"\r\nBob\r\n";
+    let (html, flags, _, degraded) = document_to_html(Path::new("sample.csv"), csv, false);
+    assert!(!flags.math && !flags.mermaid && !degraded);
+    assert!(html.contains(r#"<div class="mdp-csv-viewer" data-view="table">"#));
+    assert!(html.contains("CSV · 2 rows × 2 cols"));
+    assert!(html.contains("<th>name</th><th>note</th>"));
+    assert!(html.contains("<td>Alice</td>"));
+    assert!(html.contains("a, \"quoted\"\nline2 &lt;script&gt;"));
+    assert!(html.contains("<tr><td>Bob</td><td></td></tr>"));
+    assert!(html.contains(r#"<div class="mdp-csv-raw"><div class="mdp-plain-text">"#));
+
+    let tsv = "col1\tcol2\nval1\tval2";
+    let tsv_html = csv_to_html(tsv, true);
+    assert!(tsv_html.contains("TSV · 1 row × 2 cols"));
+    assert!(tsv_html.contains("<th>col1</th><th>col2</th>"));
+    assert!(tsv_html.contains("<td>val1</td><td>val2</td>"));
+
+    let empty_html = csv_to_html("   \n", false);
+    assert!(!empty_html.contains("mdp-csv-viewer"));
+    assert!(empty_html.contains("mdp-plain-text"));
+
+    let mut over_rows = String::from("a,b\n");
+    for i in 0..5_005 {
+        over_rows.push_str(&format!("{i},v\n"));
+    }
+    let huge_html = csv_to_html(&over_rows, false);
+    assert!(!huge_html.contains("mdp-csv-viewer"));
+    assert!(huge_html.contains("mdp-plain-text"));
+}
+
+#[test]
+pub(crate) fn parses_cli_flags_stdin_and_wait_exit_condition() {
+    let args = vec![
+        "--edit".to_string(),
+        "--wait".to_string(),
+        "-".to_string(),
+        "--".to_string(),
+        "-literal.md".to_string(),
+        "--edit".to_string(),
+    ];
+    let parsed = parse_cli_args(&args);
+    assert!(parsed.edit);
+    assert!(parsed.wait);
+    assert!(parsed.stdin);
+    assert!(!parsed.show_help);
+    assert_eq!(
+        parsed.raw_paths,
+        vec![PathBuf::from("-literal.md"), PathBuf::from("--edit")]
+    );
+
+    let help = parse_cli_args(&["--help".to_string()]);
+    assert!(help.show_help);
+    assert!(!help.stdin && !help.wait);
+
+    assert!(!crate::app::should_exit_after_wait_tabs(false, 0));
+    assert!(!crate::app::should_exit_after_wait_tabs(true, 1));
+    assert!(crate::app::should_exit_after_wait_tabs(true, 0));
+}
+
+#[test]
+pub(crate) fn quick_open_prioritizes_tabs_workspace_and_recent_with_dedupe() {
+    let dir = temp_test_dir("quick-open");
+    let sub = dir.join("nested");
+    let deep = sub.join("deeper");
+    let ignored_git = dir.join(".git");
+    let ignored_target = dir.join("target");
+    fs::create_dir_all(&deep).unwrap();
+    fs::create_dir_all(&ignored_git).unwrap();
+    fs::create_dir_all(&ignored_target).unwrap();
+
+    let open_doc = dir.join("active.md");
+    let folder_doc = sub.join("notes.md");
+    let deep_doc = deep.join("deep.md");
+    let ignored_doc = ignored_target.join("artifact.md");
+    let recent_doc = dir.join("recent-only.md");
+    let deleted_recent = dir.join("gone.md");
+    let binary_file = dir.join("image.png");
+    let separate_dir = temp_test_dir("quick-open-recent");
+    let outside_recent = separate_dir.join("outside.txt");
+
+    fs::write(&open_doc, "# active").unwrap();
+    fs::write(&folder_doc, "# notes").unwrap();
+    fs::write(&deep_doc, "# deep").unwrap();
+    fs::write(&ignored_doc, "# ignored").unwrap();
+    fs::write(&recent_doc, "# recent").unwrap();
+    fs::write(&binary_file, b"\x89PNG\r\n").unwrap();
+    fs::write(&outside_recent, "outside").unwrap();
+
+    let mut session = DocumentSession::default();
+    session.open(open_doc.clone(), false);
+    let recent = vec![open_doc.clone(), outside_recent.clone(), deleted_recent];
+    let raw = quick_open_json(&session, &recent, Some(&dir));
+    let items: Vec<serde_json::Value> = serde_json::from_str(&raw).unwrap();
+
+    assert_eq!(items[0]["kind"], "tab");
+    assert_eq!(items[0]["name"], "active.md");
+
+    let names = items
+        .iter()
+        .map(|item| item["name"].as_str().unwrap().to_string())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        names.iter().filter(|n| *n == "active.md").count(),
+        1,
+        "已打开标签不能和当前目录/最近打开重复"
+    );
+    assert!(names.contains(&"notes.md".to_string()));
+    assert!(names.contains(&"deep.md".to_string()));
+    assert!(names.contains(&"recent-only.md".to_string()));
+    assert!(names.contains(&"outside.txt".to_string()));
+    assert!(!names.contains(&"artifact.md".to_string()));
+    assert!(!names.contains(&"gone.md".to_string()));
+    assert!(!names.contains(&"image.png".to_string()));
+
+    let outside_item = items
+        .iter()
+        .find(|item| item["name"] == "outside.txt")
+        .unwrap();
+    assert_eq!(outside_item["kind"], "recent");
 }

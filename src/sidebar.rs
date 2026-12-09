@@ -3,7 +3,7 @@
 use crate::escape::html_escape_text;
 use crate::i18n::Strings;
 use crate::paths::is_listed_document;
-use crate::session::DocumentSession;
+use crate::session::{normalize_path, DocumentSession};
 use pulldown_cmark::Event as MdEvent;
 use pulldown_cmark::Parser;
 use std::cmp::Ordering;
@@ -110,6 +110,8 @@ pub(crate) fn author_doc(raw_md: &str) -> AuthorDoc {
 /// 单个文件夹里列出的上限。目录是外部输入，遇到几千个文件的目录不该把界面拖死
 const MAX_FOLDER_FILES: usize = 200;
 const MAX_TREE_DEPTH: usize = 12;
+const QUICK_OPEN_MAX_FOLDER_FILES: usize = 300;
+const QUICK_OPEN_MAX_DEPTH: usize = 2;
 
 /// 自然排序：把连续数字段按数值大小比较，使 `第 2 章` 排在 `第 10 章` 之前
 pub(crate) fn natural_cmp(a: &str, b: &str) -> Ordering {
@@ -189,6 +191,14 @@ pub(crate) fn new_sidebar_file_path(dir: &Path, name: &str) -> PathBuf {
 
 fn is_skipped_dir(name: &str) -> bool {
     matches!(name, ".git" | "node_modules")
+}
+
+fn is_quick_open_skipped_dir(name: &str) -> bool {
+    is_skipped_dir(name)
+        || matches!(
+            name,
+            "target" | "dist" | "build" | ".next" | ".cache" | "out"
+        )
 }
 
 /// 当前文档同目录下可预览的文档，按自然序号排序
@@ -381,6 +391,133 @@ pub(crate) fn tabs_json(session: &DocumentSession) -> String {
         })
         .collect::<Vec<_>>();
     serde_json::to_string(&tabs).expect("tab state is serializable")
+}
+
+fn display_file_name(path: &Path) -> String {
+    path.file_name()
+        .map(|name| name.to_string_lossy().to_string())
+        .unwrap_or_else(|| path.to_string_lossy().to_string())
+}
+
+fn display_parent_name(path: &Path) -> String {
+    path.parent()
+        .and_then(Path::file_name)
+        .map(|dir| dir.to_string_lossy().to_string())
+        .unwrap_or_default()
+}
+
+fn collect_quick_open_folder_entries(
+    root: &Path,
+    dir: &Path,
+    depth: usize,
+    seen: &mut HashSet<PathBuf>,
+    folder_count: &mut usize,
+    out: &mut Vec<serde_json::Value>,
+) {
+    if *folder_count >= QUICK_OPEN_MAX_FOLDER_FILES {
+        return;
+    }
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    let mut subdirs = Vec::new();
+    let mut files = Vec::new();
+    for entry in entries.filter_map(Result::ok) {
+        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().to_string();
+        if path.is_dir() {
+            if depth < QUICK_OPEN_MAX_DEPTH && !is_quick_open_skipped_dir(&name) {
+                subdirs.push((name, path));
+            }
+        } else if path.is_file() && is_listed_document(&path) {
+            files.push((name, path));
+        }
+    }
+    subdirs.sort_by(|a, b| natural_cmp(&a.0, &b.0));
+    files.sort_by(|a, b| natural_cmp(&a.0, &b.0));
+
+    let root_name = display_file_name(root);
+    for (name, path) in files {
+        if *folder_count >= QUICK_OPEN_MAX_FOLDER_FILES {
+            return;
+        }
+        let norm = normalize_path(path);
+        if !seen.insert(norm.clone()) {
+            continue;
+        }
+        let rel_dir = norm
+            .parent()
+            .and_then(|parent| parent.strip_prefix(root).ok())
+            .map(|rel| rel.to_string_lossy().replace('\\', "/"))
+            .filter(|rel| !rel.is_empty())
+            .unwrap_or_else(|| root_name.clone());
+        *folder_count += 1;
+        out.push(serde_json::json!({
+            "kind": "folder",
+            "name": name,
+            "path": norm.to_string_lossy(),
+            "dir": rel_dir,
+        }));
+    }
+
+    if depth < QUICK_OPEN_MAX_DEPTH {
+        for (_, subdir) in subdirs {
+            if *folder_count >= QUICK_OPEN_MAX_FOLDER_FILES {
+                return;
+            }
+            collect_quick_open_folder_entries(root, &subdir, depth + 1, seen, folder_count, out);
+        }
+    }
+}
+
+/// 快速打开面板候选列表：按 已打开标签 > 当前工作区目录（最多 2 层） > 最近文件 去重汇总
+pub(crate) fn quick_open_json(
+    session: &DocumentSession,
+    recent: &[PathBuf],
+    root_override: Option<&Path>,
+) -> String {
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+
+    for tab in &session.tabs {
+        let norm = normalize_path(tab.path.clone());
+        seen.insert(norm.clone());
+        out.push(serde_json::json!({
+            "kind": "tab",
+            "tabId": tab.id,
+            "name": display_file_name(&norm),
+            "path": norm.to_string_lossy(),
+            "dir": display_parent_name(&norm),
+            "active": session.active_id == Some(tab.id),
+        }));
+    }
+
+    let root = root_override
+        .filter(|path| path.is_dir())
+        .or_else(|| session.active().and_then(|tab| tab.path.parent()))
+        .map(|path| normalize_path(path.to_path_buf()));
+    if let Some(root) = root.filter(|path| path.is_dir()) {
+        let mut folder_count = 0;
+        collect_quick_open_folder_entries(&root, &root, 0, &mut seen, &mut folder_count, &mut out);
+    }
+
+    for path in recent {
+        if !path.is_file() {
+            continue;
+        }
+        let norm = normalize_path(path.clone());
+        if !seen.insert(norm.clone()) {
+            continue;
+        }
+        out.push(serde_json::json!({
+            "kind": "recent",
+            "name": display_file_name(&norm),
+            "path": norm.to_string_lossy(),
+            "dir": display_parent_name(&norm),
+        }));
+    }
+
+    serde_json::to_string(&out).expect("quick open items are serializable")
 }
 
 pub(crate) fn missing_preview_html(tab_id: u64, path: &Path, s: &Strings) -> String {

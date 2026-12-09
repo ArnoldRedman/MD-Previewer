@@ -8,6 +8,16 @@ export const root = fileURLToPath(new URL('..', import.meta.url));
 
 // 桌面预览页的前端资源目录
 const FRONTEND = 'frontend';
+export const FRONTEND_JS_FILES = [
+  'core.js',
+  'tabs.js',
+  'quick-open.js',
+  'sidebar.js',
+  'editor.js',
+  'find.js',
+  'widgets.js',
+  'settings-update.js',
+];
 
 async function collectRustFiles(dir) {
   const entries = await readdir(dir, { withFileTypes: true });
@@ -26,7 +36,9 @@ export const rustSource = (
 ).join('\n');
 
 export const pageHtml = await readFile(join(root, FRONTEND, 'page.html'), 'utf8');
-export const desktopScript = await readFile(join(root, FRONTEND, 'page.js'), 'utf8');
+export const desktopScript = (
+  await Promise.all(FRONTEND_JS_FILES.map((file) => readFile(join(root, FRONTEND, 'js', file), 'utf8')))
+).join('\n');
 export const desktopCss = await readFile(join(root, FRONTEND, 'page.css'), 'utf8');
 
 // 静态断言的统一查找目标：Rust 全量源码 + 页面模板 + 前端脚本
@@ -45,7 +57,17 @@ const DEFAULT_CONFIG = {
   btnRememberClearJs: 'Stop remembering reading position',
   codeCopyJs: 'Copy',
   codeCopiedJs: 'Copied',
+  fmPropertiesJs: 'Properties',
+  jsonViewTreeJs: 'Tree',
+  jsonViewRawJs: 'Raw',
+  jsonExpandAllJs: 'Expand all',
+  jsonCollapseAllJs: 'Collapse all',
+  csvViewTableJs: 'Table',
   sidebarEmptyJs: 'Nothing to show',
+  quickOpenEmptyJs: 'No matching files',
+  quickOpenTagTabJs: 'Open',
+  quickOpenTagFolderJs: 'Folder',
+  quickOpenTagRecentJs: 'Recent',
   sidebarOutlineEmptyJs: 'No headings',
   sidebarFolderJs: 'This folder',
   sidebarRecentJs: 'Recent',

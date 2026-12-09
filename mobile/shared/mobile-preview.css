@@ -259,6 +259,153 @@ body.empty #preview {
   tab-size: 4;
 }
 
+#preview .front-matter {
+  margin: 0 0 1.25em;
+}
+
+#preview .fm-card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--fg);
+  font-size: 14px;
+  overflow: hidden;
+}
+
+#preview .fm-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+#preview .fm-summary::-webkit-details-marker {
+  display: none;
+}
+
+#preview .fm-summary::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+  flex-shrink: 0;
+}
+
+#preview .fm-card[open] > .fm-summary::before {
+  transform: rotate(45deg);
+  margin-top: -2px;
+}
+
+#preview .fm-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(127, 127, 127, 0.14);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+#preview .fm-list {
+  margin: 0;
+  padding: 4px 12px 10px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 4px;
+}
+
+#preview .fm-row {
+  display: grid;
+  grid-template-columns: minmax(72px, 112px) minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  padding: 4px 0;
+}
+
+#preview .fm-key {
+  color: var(--muted);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+#preview .fm-val {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#preview .fm-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+#preview .fm-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(9, 105, 218, 0.12);
+  color: var(--link);
+  font-size: 12px;
+  line-height: 1.5;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+#preview .fm-bool {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: -apple-system-ui-monospaced, Menlo, Consolas, monospace;
+}
+
+#preview .fm-bool-true {
+  background: rgba(26, 127, 55, 0.16);
+  color: #1a7f37;
+}
+
+#preview .fm-bool-false {
+  background: rgba(127, 127, 127, 0.16);
+  color: var(--muted);
+}
+
+@media (prefers-color-scheme: dark) {
+  #preview .fm-bool-true {
+    color: #56d364;
+  }
+}
+
+#preview .fm-block {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: -apple-system-ui-monospaced, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+#preview .fm-empty {
+  color: var(--muted);
+}
+
+#preview .front-matter pre.fm-raw {
+  margin: 0;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 #preview pre {
   position: relative;
   overflow-x: auto;

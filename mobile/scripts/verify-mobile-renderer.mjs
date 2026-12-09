@@ -263,6 +263,41 @@ const txtResult = await page.evaluate(() => ({
   katexCount: document.querySelectorAll('.katex').length
 }));
 
+// YAML Frontmatter 渲染为可折叠属性卡片，且窄屏下不横向溢出、HTML 被安全转义
+await page.evaluate(() => {
+  window.MDPreviewer.render({
+    name: 'frontmatter.md',
+    markdown: [
+      '---',
+      'title: <script>window.__fmXss = true</script>采样定理',
+      'reviewed: true',
+      'tags: [音频, DSP]',
+      '---',
+      '# 正文标题'
+    ].join('\n')
+  });
+});
+await page.waitForSelector('.fm-card', { timeout: 1000 });
+const fmResult = await page.evaluate(() => {
+  const card = document.querySelector('.fm-card');
+  const keys = Array.from(document.querySelectorAll('.fm-key')).map((el) => el.textContent);
+  const tags = Array.from(document.querySelectorAll('.fm-tag')).map((el) => el.textContent);
+  const beforeOpen = card ? card.open : false;
+  const summary = document.querySelector('.fm-summary');
+  if (summary) summary.click();
+  const afterOpen = card ? card.open : false;
+  return {
+    beforeOpen,
+    afterOpen,
+    keys,
+    tags,
+    count: document.querySelector('.fm-count')?.textContent,
+    xss: Boolean(window.__fmXss),
+    overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    h1Text: document.querySelector('#preview h1')?.textContent
+  };
+});
+
 await browser.close();
 
 if (errors.length) {
@@ -331,6 +366,15 @@ if (!txtResult.plainTextContent.includes('Line 1: Plain text file with <tag> & s
     txtResult.emCount !== 0 ||
     txtResult.katexCount !== 0) {
   throw new Error(`TXT document render check failed: ${JSON.stringify(txtResult)}`);
+}
+if (!fmResult.beforeOpen || fmResult.afterOpen ||
+    fmResult.count !== '3' ||
+    fmResult.keys.join(',') !== 'title,reviewed,tags' ||
+    fmResult.tags.join(',') !== '音频,DSP' ||
+    fmResult.xss ||
+    fmResult.overflowX > 0 ||
+    fmResult.h1Text !== '正文标题') {
+  throw new Error(`Mobile YAML frontmatter card check failed: ${JSON.stringify(fmResult)}`);
 }
 
 console.log(`[mobile-renderer] OK (${inputs} flag inputs matched the reference; dollar-heavy ${heavy.bytes} bytes / ${heavy.dollars} dollars in ${Math.round(heavy.elapsed)}ms)`);

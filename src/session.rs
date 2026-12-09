@@ -1,4 +1,4 @@
-use crate::paths::is_markdown_document;
+use crate::paths::{is_csv_document, is_json_document, is_markdown_document};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io;
@@ -83,9 +83,10 @@ impl DocumentSession {
 
     pub fn open(&mut self, path: PathBuf, edit_on_open: bool) -> u64 {
         let path = normalize_path(path);
-        // 非 Markdown 文件默认直接进编辑器，Markdown 默认看渲染结果；
+        // Markdown、JSON 与 CSV/TSV 默认看预览结果，其余纯文本默认直接进编辑器；
         // edit_on_open 是显式请求（--edit、右键「以 MD Previewer 编辑」、新建文件）
-        let default_edit_mode = edit_on_open || !is_markdown_document(&path);
+        let default_edit_mode = edit_on_open
+            || !(is_markdown_document(&path) || is_json_document(&path) || is_csv_document(&path));
         if let Some(tab) = self.tabs.iter_mut().find(|tab| tab.path == path) {
             tab.missing = !tab.path.exists();
             // 已存在的标签只接受显式编辑请求，不覆盖用户手动选过的模式
@@ -527,12 +528,21 @@ mod tests {
     fn text_files_open_in_edit_mode_and_markdown_in_preview() {
         let dir = temp_dir("default-mode");
         let note = dir.join("note.md");
+        let data = dir.join("config.json");
+        let table = dir.join("data.csv");
+        let tsv = dir.join("rows.tsv");
         let log = dir.join("build.log");
         fs::write(&note, "# Note").unwrap();
+        fs::write(&data, "{\"ok\": true}").unwrap();
+        fs::write(&table, "a,b\n1,2").unwrap();
+        fs::write(&tsv, "a\tb\n1\t2").unwrap();
         fs::write(&log, "line").unwrap();
         let mut session = DocumentSession::default();
 
         let markdown = session.open(note.clone(), false);
+        let json = session.open(data.clone(), false);
+        let csv_id = session.open(table.clone(), false);
+        let tsv_id = session.open(tsv.clone(), false);
         let text = session.open(log, false);
 
         assert!(
@@ -544,6 +554,30 @@ mod tests {
                 .edit_mode
         );
         assert!(
+            !session
+                .tabs
+                .iter()
+                .find(|tab| tab.id == json)
+                .unwrap()
+                .edit_mode
+        );
+        assert!(
+            !session
+                .tabs
+                .iter()
+                .find(|tab| tab.id == csv_id)
+                .unwrap()
+                .edit_mode
+        );
+        assert!(
+            !session
+                .tabs
+                .iter()
+                .find(|tab| tab.id == tsv_id)
+                .unwrap()
+                .edit_mode
+        );
+        assert!(
             session
                 .tabs
                 .iter()
@@ -551,13 +585,31 @@ mod tests {
                 .unwrap()
                 .edit_mode
         );
-        // 显式编辑请求（--edit、右键「以 MD Previewer 编辑」）对 Markdown 也生效
+        // 显式编辑请求（--edit、右键「以 MD Previewer 编辑」）对 Markdown、JSON 与 CSV 也生效
         session.open(note, true);
+        session.open(data, true);
+        session.open(table, true);
         assert!(
             session
                 .tabs
                 .iter()
                 .find(|tab| tab.id == markdown)
+                .unwrap()
+                .edit_mode
+        );
+        assert!(
+            session
+                .tabs
+                .iter()
+                .find(|tab| tab.id == json)
+                .unwrap()
+                .edit_mode
+        );
+        assert!(
+            session
+                .tabs
+                .iter()
+                .find(|tab| tab.id == csv_id)
                 .unwrap()
                 .edit_mode
         );

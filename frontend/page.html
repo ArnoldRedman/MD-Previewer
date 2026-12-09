@@ -114,6 +114,14 @@
 	            </div>
 	          </div>
 	          <div class="settings-row">
+	            <span class="settings-label">{{set_palette}}</span>
+	            <div class="settings-seg">
+	              <button type="button" data-setting="palette" data-value="default" aria-pressed="true">{{set_palette_default}}</button>
+	              <button type="button" data-setting="palette" data-value="sepia" aria-pressed="false">{{set_palette_sepia}}</button>
+	              <button type="button" data-setting="palette" data-value="slate" aria-pressed="false">{{set_palette_slate}}</button>
+	            </div>
+	          </div>
+	          <div class="settings-row">
 	            <span class="settings-label">{{set_update_mirror}}<span class="settings-help" title="{{update_mirror_help}}" aria-label="{{update_mirror_help}}" role="img">?</span></span>
 	            <div class="settings-seg">
 	              <button type="button" data-setting="update-mirror" data-value="off" aria-pressed="false">{{set_wrap_off}}</button>
@@ -149,6 +157,13 @@
 	          </div>
 	          <div class="settings-sep"></div>
 	          <div class="shortcuts-list" id="shortcuts-list">
+	            <div class="shortcut-row">
+	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_quick_open}}</span><kbd class="shortcut-key">Ctrl+K</kbd></div>
+	              <div class="settings-seg">
+	                <button type="button" data-shortcut-toggle="quick-open" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                <button type="button" data-shortcut-toggle="quick-open" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	              </div>
+	            </div>
 	            <div class="shortcut-row">
 	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_close_tab}}</span><kbd class="shortcut-key">Ctrl+W</kbd></div>
 	              <div class="settings-seg">
@@ -321,6 +336,14 @@
 	  <div class="tab-switcher-title">{{switch_tab_title}}</div>
 	  <div class="tab-switcher-list" id="tab-switcher-list"></div>
 	  <div class="tab-switcher-hint">{{switch_tab_hint}}</div>
+	</div>
+	<div id="quick-open" class="quick-open" role="dialog" aria-modal="true" aria-label="{{shortcut_quick_open}}" style="display:none;">
+	  <div class="quick-open-backdrop" id="quick-open-backdrop"></div>
+	  <div class="quick-open-dialog">
+	    <input id="quick-open-input" class="quick-open-input" type="search" autocomplete="off" placeholder="{{quick_open_placeholder}}" aria-label="{{quick_open_placeholder}}">
+	    <div id="quick-open-list" class="quick-open-list" role="listbox"></div>
+	    <div class="quick-open-hint">{{quick_open_hint}}</div>
+	  </div>
 	</div>
 	<div id="recent-context-menu" class="context-menu" style="display:none;" role="menu">
 	  <button type="button" class="context-menu-item" data-recent-action="reveal">{{tab_menu_reveal}}</button>

@@ -57,6 +57,36 @@ impl ThemeChoice {
     }
 }
 
+/// 阅读色板：在浅色/深色主题之外提供暖纸与墨灰配色
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum PaletteChoice {
+    #[default]
+    Default,
+    Sepia,
+    Slate,
+}
+
+impl PaletteChoice {
+    #[allow(dead_code)]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            PaletteChoice::Default => "default",
+            PaletteChoice::Sepia => "sepia",
+            PaletteChoice::Slate => "slate",
+        }
+    }
+
+    /// 未知取值退回默认色板
+    pub fn from_str(value: &str) -> Self {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "sepia" => PaletteChoice::Sepia,
+            "slate" => PaletteChoice::Slate,
+            _ => PaletteChoice::Default,
+        }
+    }
+}
+
 fn default_true() -> bool {
     true
 }
@@ -79,6 +109,8 @@ pub struct Settings {
     pub word_wrap: bool,
     /// 外观：跟随系统 / 浅色 / 深色。macOS 菜单和设置面板共用这一个字段
     pub theme: ThemeChoice,
+    /// 阅读色板：默认 / 暖纸 / 墨灰
+    pub palette: PaletteChoice,
     /// 更新包和更新检查默认走 gh-proxy 镜像：国内直连 GitHub 经常超时，关掉才走直连
     pub update_mirror: bool,
     /// 是否禁用所有快捷键
@@ -98,6 +130,7 @@ impl Default for Settings {
             author_mode: false,
             word_wrap: true,
             theme: ThemeChoice::System,
+            palette: PaletteChoice::Default,
             update_mirror: true,
             disable_all_shortcuts: false,
             disabled_shortcuts: Vec::new(),
@@ -226,6 +259,14 @@ impl Settings {
                 self.theme = choice;
                 true
             }
+            ("palette", "default" | "sepia" | "slate") => {
+                let choice = PaletteChoice::from_str(value);
+                if self.palette == choice {
+                    return false;
+                }
+                self.palette = choice;
+                true
+            }
             ("update-mirror", "on" | "1" | "true") => {
                 if self.update_mirror {
                     return false;
@@ -302,6 +343,7 @@ mod tests {
         assert!(!settings.author_mode);
         assert_eq!(settings.word_wrap, true);
         assert_eq!(settings.theme, ThemeChoice::System);
+        assert_eq!(settings.palette, PaletteChoice::Default);
         assert!(settings.update_mirror);
         assert!(!settings.disable_all_shortcuts);
         assert!(settings.disabled_shortcuts.is_empty());
@@ -315,6 +357,18 @@ mod tests {
         assert_eq!(ThemeChoice::from_str(" Dark\n"), ThemeChoice::Dark);
         assert_eq!(ThemeChoice::from_str("unexpected"), ThemeChoice::System);
         assert_eq!(ThemeChoice::Dark.as_str(), "dark");
+    }
+
+    #[test]
+    fn palette_choice_parses_panel_values() {
+        assert_eq!(PaletteChoice::from_str("default"), PaletteChoice::Default);
+        assert_eq!(PaletteChoice::from_str("sepia"), PaletteChoice::Sepia);
+        assert_eq!(PaletteChoice::from_str(" Slate\n"), PaletteChoice::Slate);
+        assert_eq!(
+            PaletteChoice::from_str("unexpected"),
+            PaletteChoice::Default
+        );
+        assert_eq!(PaletteChoice::Sepia.as_str(), "sepia");
     }
 
     #[test]
@@ -371,6 +425,15 @@ mod tests {
         assert_eq!(settings.theme, ThemeChoice::Dark);
         assert!(settings.apply("theme", "system"));
         assert_eq!(settings.theme, ThemeChoice::System);
+        assert!(settings.apply("palette", "sepia"));
+        assert_eq!(settings.palette, PaletteChoice::Sepia);
+        assert!(!settings.apply("palette", "sepia"));
+        assert!(!settings.apply("palette", "unknown"));
+        assert_eq!(settings.palette, PaletteChoice::Sepia);
+        assert!(settings.apply("palette", "slate"));
+        assert_eq!(settings.palette, PaletteChoice::Slate);
+        assert!(settings.apply("palette", "default"));
+        assert_eq!(settings.palette, PaletteChoice::Default);
         assert!(settings.update_mirror);
         assert!(settings.apply("update-mirror", "off"));
         assert!(!settings.update_mirror);
@@ -446,6 +509,7 @@ mod tests {
             author_mode: true,
             word_wrap: false,
             theme: ThemeChoice::Dark,
+            palette: PaletteChoice::Sepia,
             update_mirror: true,
             disable_all_shortcuts: true,
             disabled_shortcuts: vec!["close-tab".to_string(), "toggle-edit".to_string()],
@@ -458,6 +522,7 @@ mod tests {
         assert!(raw.contains("\"tabMode\": \"single\""), "{raw}");
         assert!(raw.contains("\"wordWrap\": false"), "{raw}");
         assert!(raw.contains("\"theme\": \"dark\""), "{raw}");
+        assert!(raw.contains("\"palette\": \"sepia\""), "{raw}");
         assert!(raw.contains("\"updateMirror\": true"), "{raw}");
         assert!(raw.contains("\"disableAllShortcuts\": true"), "{raw}");
         assert!(raw.contains("\"sidebarWidth\": 340"), "{raw}");
@@ -489,6 +554,7 @@ mod tests {
         assert_eq!(loaded.open_mode, OpenMode::NewTab);
         assert!(loaded.word_wrap);
         assert_eq!(loaded.theme, ThemeChoice::System);
+        assert_eq!(loaded.palette, PaletteChoice::Default);
         assert!(!loaded.disable_all_shortcuts);
         assert!(loaded.disabled_shortcuts.is_empty());
         // 旧配置文件里没有 sidebarWidth，按默认宽度补上

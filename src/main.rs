@@ -24,6 +24,7 @@ mod session;
 mod settings;
 mod sidebar;
 mod single_instance;
+mod structured;
 mod tab_drag_preview;
 mod tab_transfer;
 mod theme;
@@ -81,9 +82,65 @@ fn is_help_arg(arg: &str) -> bool {
     arg == "-h" || arg == "--help"
 }
 
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct CliArgs {
+    pub(crate) show_help: bool,
+    pub(crate) edit: bool,
+    pub(crate) wait: bool,
+    pub(crate) stdin: bool,
+    pub(crate) raw_paths: Vec<PathBuf>,
+}
+
+/// 解析命令行参数：支持 `-h`/`--help`、`--edit`、`--wait`、`-`（标准输入）与 `--`
+pub(crate) fn parse_cli_args(args: &[String]) -> CliArgs {
+    let mut parsed = CliArgs::default();
+    let mut literal_paths = false;
+    for arg in args {
+        if literal_paths {
+            parsed.raw_paths.push(PathBuf::from(arg));
+            continue;
+        }
+        match arg.as_str() {
+            "--" => literal_paths = true,
+            _ if is_help_arg(arg) => parsed.show_help = true,
+            "--edit" => parsed.edit = true,
+            "--wait" => parsed.wait = true,
+            "-" => parsed.stdin = true,
+            _ => parsed.raw_paths.push(PathBuf::from(arg)),
+        }
+    }
+    parsed
+}
+
+const STDIN_MAX_BYTES: usize = 16 * 1024 * 1024;
+
+/// 读取标准输入到临时 Markdown 文件，限制最大 16 MiB，防止管道灌入超大流把进程打爆
+fn read_stdin_to_temp_file() -> Result<PathBuf, String> {
+    use std::io::Read;
+    let mut buf = Vec::new();
+    std::io::stdin()
+        .take((STDIN_MAX_BYTES + 1) as u64)
+        .read_to_end(&mut buf)
+        .map_err(|error| format!("Failed to read stdin: {error}"))?;
+    if buf.len() > STDIN_MAX_BYTES {
+        return Err("stdin exceeds 16 MiB limit".to_string());
+    }
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    let path = std::env::temp_dir().join(format!(
+        "md-previewer-stdin-{}-{nanos}.md",
+        std::process::id()
+    ));
+    std::fs::write(&path, &buf)
+        .map_err(|error| format!("Failed to write temp stdin file: {error}"))?;
+    Ok(crate::session::normalize_path(path))
+}
+
 fn print_help() {
     println!(
-        "MD Previewer {}\n\nUsage:\n  md-previewer [file.md|file.txt]\n\nOptions:\n  -h, --help    Show this help message",
+        "MD Previewer {}\n\nUsage:\n  md-previewer [options] [file.md|file.json|file.csv|file.txt|-]\n\nOptions:\n  --edit        Open files directly in edit mode\n  --wait        Open an isolated window and exit when its tabs close\n  -             Read Markdown/text from standard input\n  -h, --help    Show this help message",
         env!("CARGO_PKG_VERSION")
     );
 }
@@ -100,15 +157,15 @@ fn main() {
     };
     bench_log("main_start");
     let args = std::env::args().skip(1).collect::<Vec<_>>();
-    if args.iter().any(|arg| is_help_arg(arg)) {
+    let cli = parse_cli_args(&args);
+    if cli.show_help {
         print_help();
         return;
     }
-    let edit_from_cli = args.iter().any(|arg| arg == "--edit");
-    let cli_paths = args
+    let edit_from_cli = cli.edit;
+    let mut cli_paths = cli
+        .raw_paths
         .into_iter()
-        .filter(|arg| arg != "--edit")
-        .map(PathBuf::from)
         .map(|path| {
             if path.is_relative() {
                 std::env::current_dir().unwrap_or_default().join(path)
@@ -125,34 +182,59 @@ fn main() {
             }
         })
         .collect::<Vec<_>>();
+    let mut temp_files = Vec::new();
+    if cli.stdin {
+        match read_stdin_to_temp_file() {
+            Ok(path) => {
+                temp_files.push(path.clone());
+                cli_paths.push(path);
+            }
+            Err(error) => {
+                eprintln!("{error}");
+                return;
+            }
+        }
+    }
+    let ephemeral = cli.wait || cli.stdin;
     let lang = detect_lang();
     let strings = Strings::for_lang(lang);
     let mut settings = Settings::load(&settings_path());
     migrate_theme_file(&mut settings);
-    let instance = match single_instance::prepare(
-        &config_dir(),
-        &cli_paths,
-        edit_from_cli,
-        settings.open_mode == OpenMode::NewTab,
-    ) {
-        single_instance::Startup::Primary(server) => server,
-        single_instance::Startup::Forwarded => return,
+    let instance = if ephemeral {
+        // 临时等待模式不转发给已有实例，确保调用方可以通过等待子进程退出得知关闭时机
+        None
+    } else {
+        match single_instance::prepare(
+            &config_dir(),
+            &cli_paths,
+            edit_from_cli,
+            settings.open_mode == OpenMode::NewTab,
+        ) {
+            single_instance::Startup::Primary(server) => Some(server),
+            single_instance::Startup::Forwarded => return,
+        }
     };
     register_as_default(lang);
     register_finder_extension();
     bench_log("after_register");
-    let mut session = if settings.keeps_session() {
+    let mut session = if !ephemeral && settings.keeps_session() {
         DocumentSession::load(&session_path())
     } else {
         DocumentSession::default()
     };
     session.single_tab = settings.tab_mode == TabMode::Single;
+    let mut wait_tab_ids = std::collections::HashSet::new();
     for path in cli_paths {
-        session.open(path, edit_from_cli);
+        let tab_id = session.open(path, edit_from_cli);
+        if cli.wait {
+            wait_tab_ids.insert(tab_id);
+        }
     }
     let event_loop: EventLoop<UserEvent> = EventLoopBuilder::with_user_event().build();
     let proxy = event_loop.create_proxy();
-    instance.start(proxy.clone());
+    if let Some(server) = instance {
+        server.start(proxy.clone());
+    }
     install_macos_menu(proxy.clone(), settings.theme);
     let geom = load_window_geom()
         .filter(|g| geom_visible(g, &event_loop))
@@ -160,10 +242,16 @@ fn main() {
     let mut desktop = desktop::Desktop::new(proxy);
     let app = match desktop.create_window(&event_loop, settings, session, &geom) {
         Ok(mut app) => {
+            app.ephemeral_mode = ephemeral;
+            app.wait_tabs = wait_tab_ids;
+            app.temp_files = temp_files;
             app.bench_started = bench.then_some(t0);
             app
         }
         Err(error) => {
+            for path in temp_files {
+                let _ = std::fs::remove_file(path);
+            }
             show_warning_dialog(strings.webview_failed, &error);
             return;
         }
