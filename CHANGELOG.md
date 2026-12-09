@@ -2,6 +2,16 @@
 
 This file tracks MD Previewer releases. The upstream MD Preview history remains available at <https://github.com/vorojar/md-preview/releases>.
 
+## 1.8.1
+
+- **YAML Frontmatter 属性卡片（桌面端 + 移动端）**：正文顶部 Frontmatter 自动折叠为标签/布尔/块级属性卡片，不可解析时安全回退至折叠源码块。
+- **JSON 折叠树与 CSV/TSV 表格预览**：`.json` 与 `.csv`/`.tsv` 默认以预览模式打开，支持「树/表格 ↔ 源码」一键切换（JSON 支持全部展开/折叠、前两层默认展开与行列语法错误提示；CSV/TSV 走 RFC 4180 解析、短行补齐与粘性表头，超出体积/行数阈值自动回退纯文本）。
+- **阅读色板（默认 / 暖纸 Sepia / 墨灰 Slate）**：基于 CSS 语义变量重构浅/深色样式并在设置面板新增三段色板切换，配色偏好跨启动持久化。
+- **`Ctrl+K` 快速打开面板**：按「已打开标签 > 当前目录两层 > 最近打开」去重聚合文件候选，支持前缀/子串/序列模糊筛选、`↑`/`↓`/`Enter`/`Esc` 键盘导航及独立的快捷键开关。
+- **CLI 管道与临时会话**：新增 `md-previewer -`（从 stdin 读取内容生成临时预览文档，上限 `16 MiB`，不进打开历史且退出清理）与 `--wait`（启动隔离窗口、不覆盖现有 `session.json`，待传入标签全部关闭后自动退出）。
+- **代码架构模块化整理**：拆分 `src/structured.rs`、`src/app/*` 与 `frontend/js/*` 8 个独立前端模块，并校验后端配置清单一致性。
+- **验证**：`./scripts/verify.sh` 全量通过（141 项 Rust 单测 + ESLint + 21 项 Playwright 桌面与移动端验证 + Android Debug 构建）。
+
 ## 1.8.0
 
 - **Rider 风格页签栏升级**：
