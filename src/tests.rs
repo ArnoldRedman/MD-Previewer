@@ -1780,7 +1780,8 @@ pub(crate) fn page_config_covers_every_frontend_key() {
 
 #[test]
 pub(crate) fn frontend_js_manifest_matches_desktop_page_script() {
-    let desktop_page = include_str!("../scripts/desktop-page.mjs");
+    // Windows CI 检出（autocrlf=true）下脚本是 CRLF，先归一化再比对多行清单
+    let desktop_page = include_str!("../scripts/desktop-page.mjs").replace("\r\n", "\n");
     let expected = crate::assets::FRONTEND_JS_FILES
         .iter()
         .map(|name| format!("'{name}'"))
