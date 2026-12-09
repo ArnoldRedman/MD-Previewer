@@ -232,7 +232,7 @@ fn main() {
     }
     let event_loop: EventLoop<UserEvent> = EventLoopBuilder::with_user_event().build();
     let proxy = event_loop.create_proxy();
-    if let Some(server) = instance {
+    if let Some(server) = instance.as_ref() {
         server.start(proxy.clone());
     }
     install_macos_menu(proxy.clone(), settings.theme);
@@ -259,6 +259,8 @@ fn main() {
     bench_log("webview_built");
     let mut workspace = workspace::Workspace::new(desktop, app);
     event_loop.run(move |event, target, control_flow| {
+        // 锁句柄由 instance 持有，移入事件循环闭包确保主实例退出前不提前释放 instance.lock
+        let _ = &instance;
         workspace.handle(event, target, control_flow);
     });
 }
