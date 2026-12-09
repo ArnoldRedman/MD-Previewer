@@ -135,7 +135,8 @@ window.__mdp = window.__mdp || {};
     updateProgressMeta: document.getElementById('update-progress-meta'),
     btnDoUpdate: document.getElementById('btn-do-update'),
     btnViewRelease: document.getElementById('btn-view-release'),
-    btnDismissUpdate: document.getElementById('btn-dismiss-update')
+    btnDismissUpdate: document.getElementById('btn-dismiss-update'),
+    shortcutHint: document.getElementById('shortcut-hint')
   };
   M.dom = dom;
 
@@ -161,6 +162,7 @@ window.__mdp = window.__mdp || {};
     rememberPosition: false,
     disableAllShortcuts: false,
     disabledShortcuts: [],
+    customShortcuts: {},
     updateMirror: false,
     updateDownloading: false,
     sidebarData: { root: '', rootName: '', canGoUp: false, folder: [], recent: [] },
@@ -544,7 +546,11 @@ window.__mdp = window.__mdp || {};
     var closed = false;
     if (dom.encodingPopover && dom.encodingPopover.style.display !== 'none') { dom.encodingPopover.style.display = 'none'; closed = true; }
     if (dom.zoomControl && dom.zoomControl.classList.contains('open')) { dom.zoomControl.classList.remove('open'); closed = true; }
-    if (dom.settingsControl && dom.settingsControl.classList.contains('open')) { dom.settingsControl.classList.remove('open'); closed = true; }
+    if (dom.settingsControl && dom.settingsControl.classList.contains('open')) {
+      dom.settingsControl.classList.remove('open');
+      if (M.cancelShortcutRecording) M.cancelShortcutRecording();
+      closed = true;
+    }
     if (dom.tabContextMenu && dom.tabContextMenu.style.display !== 'none' && M.hideTabContextMenu) { M.hideTabContextMenu(); closed = true; }
     if (dom.recentContextMenu && dom.recentContextMenu.style.display !== 'none' && M.hideRecentContextMenu) { M.hideRecentContextMenu(); closed = true; }
     if (dom.folderContextMenu && dom.folderContextMenu.style.display !== 'none' && M.hideFolderContextMenu) { M.hideFolderContextMenu(); closed = true; }
@@ -559,7 +565,10 @@ window.__mdp = window.__mdp || {};
   // 点击浮层自身以外的地方就关掉它；各按钮不再 stopPropagation，右键菜单等才会在点击工具栏时一并收起
   function closeOverlaysOutside(target) {
     if (dom.zoomControl && !dom.zoomControl.contains(target)) dom.zoomControl.classList.remove('open');
-    if (dom.settingsControl && !dom.settingsControl.contains(target)) dom.settingsControl.classList.remove('open');
+    if (dom.settingsControl && !dom.settingsControl.contains(target)) {
+      dom.settingsControl.classList.remove('open');
+      if (M.cancelShortcutRecording) M.cancelShortcutRecording();
+    }
     if (dom.encodingPopover && !dom.encodingPopover.contains(target) && (!dom.btnEncoding || !dom.btnEncoding.contains(target))) {
       dom.encodingPopover.style.display = 'none';
     }

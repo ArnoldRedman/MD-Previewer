@@ -1,9 +1,169 @@
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::fs;
 use std::io;
 use std::path::Path;
 
 use crate::window::{clamp_sidebar_width, SIDEBAR_WIDTH};
+
+/// 可自定义的快捷键默认绑定（顺序与设置面板一致；`switch-tab` 与 `escape` 保持固定）
+pub const DEFAULT_SHORTCUTS: &[(&str, &str)] = &[
+    ("quick-open", "Ctrl+T"),
+    ("close-tab", "Ctrl+W"),
+    ("reopen-tab", "Ctrl+Shift+T"),
+    ("new-file", "Ctrl+N"),
+    ("open-file", "Ctrl+O"),
+    ("save", "Ctrl+S"),
+    ("save-as", "Ctrl+Shift+S"),
+    ("toggle-edit", "Ctrl+E"),
+    ("split-view", r"Ctrl+\"),
+    ("toggle-sidebar", "Ctrl+B"),
+    ("find", "Ctrl+F"),
+    ("refresh", "Ctrl+R"),
+    ("zoom-in", "Ctrl+="),
+    ("zoom-out", "Ctrl+-"),
+    ("zoom-reset", "Ctrl+0"),
+    ("print", "Ctrl+P"),
+];
+
+pub fn default_shortcut(id: &str) -> Option<&'static str> {
+    DEFAULT_SHORTCUTS
+        .iter()
+        .find(|(key, _)| *key == id)
+        .map(|(_, combo)| *combo)
+}
+
+/// 规范化快捷键组合字符串（格式 `[Ctrl+][Alt+][Shift+]<Key>`），非法或系统保留键返回 None
+pub fn normalize_shortcut_combo(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+
+    let shift_tokens: Vec<String> = trimmed
+        .split('+')
+        .map(|s| s.trim().to_ascii_lowercase())
+        .collect();
+    if shift_tokens.len() == 2 && shift_tokens[0] == "shift" && shift_tokens[1] == "shift" {
+        return Some("Shift+Shift".to_string());
+    }
+
+    let (mods_part, key_part) = if let Some(prefix) = trimmed.strip_suffix("++") {
+        (Some(prefix), "+")
+    } else if trimmed == "+" {
+        (None, "+")
+    } else if let Some((left, right)) = trimmed.rsplit_once('+') {
+        (Some(left), right.trim())
+    } else {
+        (None, trimmed)
+    };
+
+    let mut has_ctrl = false;
+    let mut has_alt = false;
+    let mut has_shift = false;
+    if let Some(mods) = mods_part {
+        for seg in mods.split('+') {
+            match seg.trim().to_ascii_lowercase().as_str() {
+                "ctrl" | "control" | "cmd" | "meta" => {
+                    if has_ctrl {
+                        return None;
+                    }
+                    has_ctrl = true;
+                }
+                "alt" | "option" => {
+                    if has_alt {
+                        return None;
+                    }
+                    has_alt = true;
+                }
+                "shift" => {
+                    if has_shift {
+                        return None;
+                    }
+                    has_shift = true;
+                }
+                _ => return None,
+            }
+        }
+    }
+
+    let key = normalize_shortcut_key(key_part)?;
+    if key == "Escape" {
+        return None;
+    }
+
+    let is_function_key =
+        key.starts_with('F') && key.len() >= 2 && key[1..].chars().all(|c| c.is_ascii_digit());
+    if !is_function_key && !has_ctrl && !has_alt {
+        return None;
+    }
+
+    let mut out = String::new();
+    if has_ctrl {
+        out.push_str("Ctrl+");
+    }
+    if has_alt {
+        out.push_str("Alt+");
+    }
+    if has_shift {
+        out.push_str("Shift+");
+    }
+    out.push_str(&key);
+
+    if matches!(
+        out.as_str(),
+        "Escape" | "Ctrl+Tab" | "Ctrl+Shift+Tab" | "F2"
+    ) {
+        return None;
+    }
+    Some(out)
+}
+
+fn normalize_shortcut_key(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.len() == 1 {
+        let ch = trimmed.chars().next()?;
+        if ch.is_ascii_alphabetic() {
+            return Some(ch.to_ascii_uppercase().to_string());
+        }
+        if ch.is_ascii_digit() {
+            return Some(ch.to_string());
+        }
+        return match ch {
+            '+' | '=' => Some("=".to_string()),
+            '-' | '\\' | '/' | '[' | ']' | ';' | '\'' | ',' | '.' | '`' => Some(ch.to_string()),
+            _ => None,
+        };
+    }
+
+    let lower = trimmed.to_ascii_lowercase();
+    if let Some(rest) = lower.strip_prefix('f') {
+        if let Ok(num) = rest.parse::<u8>() {
+            if (1..=12).contains(&num) {
+                return Some(format!("F{num}"));
+            }
+        }
+        return None;
+    }
+
+    match lower.as_str() {
+        "space" | "spacebar" => Some("Space".to_string()),
+        "tab" => Some("Tab".to_string()),
+        "enter" | "return" => Some("Enter".to_string()),
+        "backspace" => Some("Backspace".to_string()),
+        "delete" | "del" => Some("Delete".to_string()),
+        "home" => Some("Home".to_string()),
+        "end" => Some("End".to_string()),
+        "pageup" => Some("PageUp".to_string()),
+        "pagedown" => Some("PageDown".to_string()),
+        "arrowup" | "up" => Some("ArrowUp".to_string()),
+        "arrowdown" | "down" => Some("ArrowDown".to_string()),
+        "arrowleft" | "left" => Some("ArrowLeft".to_string()),
+        "arrowright" | "right" => Some("ArrowRight".to_string()),
+        "esc" | "escape" => Some("Escape".to_string()),
+        _ => None,
+    }
+}
 
 /// 从资源管理器点开一个 Markdown 文件时的窗口行为
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
@@ -118,6 +278,9 @@ pub struct Settings {
     /// 单独禁用的快捷键 ID 列表
     #[serde(default)]
     pub disabled_shortcuts: Vec<String>,
+    /// 自定义快捷键映射（id -> 规范化组合键，与默认值一致的不落盘）
+    #[serde(default)]
+    pub custom_shortcuts: BTreeMap<String, String>,
 }
 
 impl Default for Settings {
@@ -134,6 +297,7 @@ impl Default for Settings {
             update_mirror: true,
             disable_all_shortcuts: false,
             disabled_shortcuts: Vec::new(),
+            custom_shortcuts: BTreeMap::new(),
         }
     }
 }
@@ -148,7 +312,67 @@ impl Settings {
         // settings.json 是外部输入，可以被手工改坏：宽度越界会让开合侧栏时
         // 按这个宽度加减窗口，把窗口拉到屏幕外。读取时就夹回可用区间
         settings.sidebar_width = clamp_sidebar_width(settings.sidebar_width);
+        settings.sanitize_custom_shortcuts();
         settings
+    }
+
+    pub fn effective_shortcut(&self, id: &str) -> Option<&str> {
+        let default = default_shortcut(id)?;
+        Some(
+            self.custom_shortcuts
+                .get(id)
+                .map(String::as_str)
+                .unwrap_or(default),
+        )
+    }
+
+    /// 清洗外部手改或旧版本残留的自定义快捷键，保证加载后所有生效键位合法且互不冲突
+    fn sanitize_custom_shortcuts(&mut self) {
+        let mut raw = std::mem::take(&mut self.custom_shortcuts);
+        raw.retain(|id, combo| {
+            let Some(def) = default_shortcut(id) else {
+                return false;
+            };
+            let Some(norm) = normalize_shortcut_combo(combo) else {
+                return false;
+            };
+            if norm == def {
+                return false;
+            }
+            *combo = norm;
+            true
+        });
+
+        loop {
+            let mut seen = BTreeMap::<String, &str>::new();
+            let mut drop_id: Option<String> = None;
+
+            // 未覆盖的默认键位优先占位，避免手改配置抢占默认命令，同时保留合法互换
+            for (id, def) in DEFAULT_SHORTCUTS {
+                if raw.contains_key(*id) {
+                    continue;
+                }
+                seen.insert((*def).to_string(), id);
+            }
+
+            for (id, _) in DEFAULT_SHORTCUTS {
+                let Some(combo) = raw.get(*id) else {
+                    continue;
+                };
+                if seen.contains_key(combo) {
+                    drop_id = Some((*id).to_string());
+                    break;
+                }
+                seen.insert(combo.clone(), id);
+            }
+
+            let Some(id) = drop_id else {
+                break;
+            };
+            raw.remove(&id);
+        }
+
+        self.custom_shortcuts = raw;
     }
 
     pub fn save(&self, path: &Path) -> io::Result<()> {
@@ -309,12 +533,42 @@ impl Settings {
                 self.disabled_shortcuts.retain(|s| s != shortcut_id);
                 self.disabled_shortcuts.len() != original_len
             }
+            ("bind-shortcut", payload) => {
+                let Some((id, raw_combo)) = payload.split_once(':') else {
+                    return false;
+                };
+                let Some(default_combo) = default_shortcut(id) else {
+                    return false;
+                };
+                let Some(combo) = normalize_shortcut_combo(raw_combo) else {
+                    return false;
+                };
+                let conflict = DEFAULT_SHORTCUTS.iter().any(|(other_id, _)| {
+                    *other_id != id && self.effective_shortcut(other_id) == Some(combo.as_str())
+                });
+                if conflict {
+                    return false;
+                }
+                if combo == default_combo {
+                    return self.custom_shortcuts.remove(id).is_some();
+                }
+                if self.custom_shortcuts.get(id).map(String::as_str) == Some(combo.as_str()) {
+                    return false;
+                }
+                self.custom_shortcuts.insert(id.to_string(), combo);
+                true
+            }
+            ("unbind-shortcut", shortcut_id) => self.custom_shortcuts.remove(shortcut_id).is_some(),
             ("reset-shortcuts", _) => {
-                if !self.disable_all_shortcuts && self.disabled_shortcuts.is_empty() {
+                if !self.disable_all_shortcuts
+                    && self.disabled_shortcuts.is_empty()
+                    && self.custom_shortcuts.is_empty()
+                {
                     return false;
                 }
                 self.disable_all_shortcuts = false;
                 self.disabled_shortcuts.clear();
+                self.custom_shortcuts.clear();
                 true
             }
             _ => false,
@@ -347,6 +601,8 @@ mod tests {
         assert!(settings.update_mirror);
         assert!(!settings.disable_all_shortcuts);
         assert!(settings.disabled_shortcuts.is_empty());
+        assert!(settings.custom_shortcuts.is_empty());
+        assert_eq!(settings.effective_shortcut("quick-open"), Some("Ctrl+T"));
         assert_eq!(settings.sidebar_width, SIDEBAR_WIDTH as u32);
     }
 
@@ -463,7 +719,113 @@ mod tests {
         assert!(settings.apply("reset-shortcuts", ""));
         assert!(settings.disabled_shortcuts.is_empty());
         assert!(!settings.disable_all_shortcuts);
+        assert!(settings.custom_shortcuts.is_empty());
         assert!(!settings.apply("reset-shortcuts", ""));
+
+        // 自定义快捷键：绑定、冲突校验、重复无变化、解绑与全量重置
+        assert!(settings.apply("bind-shortcut", "quick-open:cmd+k"));
+        assert_eq!(settings.effective_shortcut("quick-open"), Some("Ctrl+K"));
+        assert!(!settings.apply("bind-shortcut", "quick-open:Ctrl+K"));
+        assert!(!settings.apply("bind-shortcut", "quick-open:Ctrl+F"));
+        assert!(settings.apply("bind-shortcut", "find:Ctrl+J"));
+        assert!(settings.apply("bind-shortcut", "quick-open:Ctrl+F"));
+        assert!(settings.apply("bind-shortcut", "quick-open:Ctrl+T"));
+        assert!(!settings.custom_shortcuts.contains_key("quick-open"));
+        assert!(settings.apply("bind-shortcut", "quick-open:F3"));
+        assert_eq!(settings.effective_shortcut("quick-open"), Some("F3"));
+        assert!(settings.apply("unbind-shortcut", "quick-open"));
+        assert!(!settings.apply("unbind-shortcut", "quick-open"));
+        assert_eq!(settings.effective_shortcut("quick-open"), Some("Ctrl+T"));
+        assert!(settings.apply("bind-shortcut", "quick-open:shift+shift"));
+        assert_eq!(
+            settings.effective_shortcut("quick-open"),
+            Some("Shift+Shift")
+        );
+        assert!(!settings.apply("bind-shortcut", "find:Shift+Shift"));
+        assert!(settings.apply("reset-shortcuts", ""));
+        assert!(settings.custom_shortcuts.is_empty());
+    }
+
+    #[test]
+    fn shortcut_normalization_and_sanitization_work() {
+        assert_eq!(
+            normalize_shortcut_combo("ctrl+shift+k").as_deref(),
+            Some("Ctrl+Shift+K")
+        );
+        assert_eq!(
+            normalize_shortcut_combo("Cmd + =").as_deref(),
+            Some("Ctrl+=")
+        );
+        assert_eq!(
+            normalize_shortcut_combo("Ctrl++").as_deref(),
+            Some("Ctrl+=")
+        );
+        assert_eq!(
+            normalize_shortcut_combo(r"meta+\").as_deref(),
+            Some(r"Ctrl+\")
+        );
+        assert_eq!(normalize_shortcut_combo("f3").as_deref(), Some("F3"));
+        assert_eq!(
+            normalize_shortcut_combo("Alt+ArrowUp").as_deref(),
+            Some("Alt+ArrowUp")
+        );
+        assert_eq!(
+            normalize_shortcut_combo("shift + shift").as_deref(),
+            Some("Shift+Shift")
+        );
+
+        assert_eq!(normalize_shortcut_combo("k"), None);
+        assert_eq!(normalize_shortcut_combo("Shift"), None);
+        assert_eq!(normalize_shortcut_combo("Ctrl+Shift+Shift"), None);
+        assert_eq!(normalize_shortcut_combo("Alt+Shift+Shift"), None);
+        assert_eq!(normalize_shortcut_combo("Shift+A"), None);
+        assert_eq!(normalize_shortcut_combo("Escape"), None);
+        assert_eq!(normalize_shortcut_combo("Ctrl+Escape"), None);
+        assert_eq!(normalize_shortcut_combo("Ctrl+Tab"), None);
+        assert_eq!(normalize_shortcut_combo("Ctrl+Shift+Tab"), None);
+        assert_eq!(normalize_shortcut_combo("F2"), None);
+        assert_eq!(normalize_shortcut_combo("Ctrl+Ctrl+K"), None);
+
+        let dir = std::env::temp_dir().join(format!(
+            "md-previewer-shortcuts-sanitize-{}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("settings.json");
+        fs::write(
+            &path,
+            r#"{"customShortcuts":{"quick-open":"ctrl+f","toggle-edit":"Ctrl+T","unknown":"Ctrl+K","close-tab":"Escape","refresh":"Ctrl+R","new-file":"ctrl+k"}}"#,
+        )
+        .unwrap();
+        let loaded = Settings::load(&path);
+        // quick-open 与 find 默认 Ctrl+F 冲突会被剔除；随后 toggle-edit=Ctrl+T 与退回默认的 quick-open=Ctrl+T 冲突也会被清理
+        assert_eq!(loaded.effective_shortcut("quick-open"), Some("Ctrl+T"));
+        assert_eq!(loaded.effective_shortcut("toggle-edit"), Some("Ctrl+E"));
+        assert_eq!(loaded.effective_shortcut("new-file"), Some("Ctrl+K"));
+        assert!(!loaded.custom_shortcuts.contains_key("unknown"));
+        assert!(!loaded.custom_shortcuts.contains_key("close-tab"));
+        assert!(!loaded.custom_shortcuts.contains_key("refresh"));
+
+        // 合法互换（quick-open 与 toggle-edit 对调）应完整保留
+        fs::write(
+            &path,
+            r#"{"customShortcuts":{"quick-open":"Ctrl+E","toggle-edit":"Ctrl+T"}}"#,
+        )
+        .unwrap();
+        let swapped = Settings::load(&path);
+        assert_eq!(swapped.effective_shortcut("quick-open"), Some("Ctrl+E"));
+        assert_eq!(swapped.effective_shortcut("toggle-edit"), Some("Ctrl+T"));
+
+        // Shift+Shift 应能正常持久化并在重启读取后保留
+        let mut double_shift = Settings::default();
+        assert!(double_shift.apply("bind-shortcut", "quick-open:Shift+Shift"));
+        double_shift.save(&path).unwrap();
+        let reloaded = Settings::load(&path);
+        assert_eq!(
+            reloaded.effective_shortcut("quick-open"),
+            Some("Shift+Shift")
+        );
+        let _ = fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -513,6 +875,7 @@ mod tests {
             update_mirror: true,
             disable_all_shortcuts: true,
             disabled_shortcuts: vec!["close-tab".to_string(), "toggle-edit".to_string()],
+            custom_shortcuts: BTreeMap::from([("quick-open".to_string(), "Ctrl+K".to_string())]),
         };
 
         saved.save(&path).unwrap();
@@ -527,6 +890,7 @@ mod tests {
         assert!(raw.contains("\"disableAllShortcuts\": true"), "{raw}");
         assert!(raw.contains("\"sidebarWidth\": 340"), "{raw}");
         assert!(raw.contains("\"disabledShortcuts\": ["), "{raw}");
+        assert!(raw.contains("\"customShortcuts\": {"), "{raw}");
         assert_eq!(Settings::load(&path), saved);
 
         fs::write(&path, "{ not json").unwrap();

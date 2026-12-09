@@ -1,7 +1,7 @@
 // 验证桌面端三项新功能：
 // 1) CSV/TSV 表格预览与 Table/Raw 切换、窄屏容器内横向滚动不撑破页面；
 // 2) 阅读色板（default / sepia / slate）设置联动、背景色生效与非法值回退；
-// 3) Ctrl+K 快速打开面板（IPC 拉取、实时过滤与排序、键盘上下选择、Enter 打开/切标签、Esc 关闭、禁用快捷键生效）。
+// 3) Ctrl+T 快速打开面板（IPC 拉取、实时过滤与排序、键盘上下选择、Enter 打开/切标签、Esc 关闭、禁用快捷键生效）。
 import { createRequire } from 'node:module';
 
 import { configJson, desktopCss, desktopScript, pageHtml } from './desktop-page.mjs';
@@ -129,7 +129,7 @@ try {
     await page.close();
   }
 
-  // 4. Ctrl+K 快速打开面板（打开、列表推入、过滤排序、键盘选择、Enter/Esc、禁用快捷键）
+  // 4. Ctrl+T 快速打开面板（打开、列表推入、过滤排序、键盘选择、Enter/Esc、禁用快捷键）
   {
     const page = await browser.newPage({ viewport: { width: 1100, height: 760 } });
     const errors = [];
@@ -148,12 +148,16 @@ try {
     ];
 
     await page.keyboard.press('Control+k');
+    const legacyIgnored = await page.evaluate(() => getComputedStyle(document.getElementById('quick-open')).display === 'none');
+    check('默认 Ctrl+T 下按旧键 Ctrl+K 不再弹出快速打开', legacyIgnored);
+
+    await page.keyboard.press('Control+t');
     const opened = await page.evaluate(() => ({
       display: getComputedStyle(document.getElementById('quick-open')).display,
       focused: document.activeElement?.id,
       requestedList: window.__messages.includes('quick-open-list'),
     }));
-    check('Ctrl+K 打开快速打开浮层并请求文件列表', opened.display === 'flex' && opened.focused === 'quick-open-input' && opened.requestedList, JSON.stringify(opened));
+    check('Ctrl+T 打开快速打开浮层并请求文件列表', opened.display === 'flex' && opened.focused === 'quick-open-input' && opened.requestedList, JSON.stringify(opened));
 
     await page.evaluate((items) => window.__setQuickOpen(items), sampleItems);
     const rendered = await page.evaluate(() => ({
@@ -174,8 +178,8 @@ try {
     }));
     check('快速打开对未打开文件按 Enter 发送 open-doc 并关闭浮层', openedDoc.closed && openedDoc.posted, JSON.stringify(openedDoc));
 
-    // Ctrl+K 打开后不筛选，直接 Enter 激活已打开标签
-    await page.keyboard.press('Control+k');
+    // Ctrl+T 打开后不筛选，直接 Enter 激活已打开标签
+    await page.keyboard.press('Control+t');
     await page.evaluate((items) => window.__setQuickOpen(items), sampleItems);
     await page.keyboard.press('ArrowDown');
     const activeAfterArrow = await page.evaluate(() => document.querySelector('#quick-open-list .quick-open-item.active .quick-open-name')?.textContent);
@@ -190,7 +194,7 @@ try {
     check('快速打开对已打开标签按 Enter 发送 tab-action:activate 并关闭', activatedTab.closed && activatedTab.posted, JSON.stringify(activatedTab));
 
     // Esc 关闭 & 空过滤提示
-    await page.keyboard.press('Control+k');
+    await page.keyboard.press('Control+t');
     await page.evaluate((items) => window.__setQuickOpen(items), sampleItems);
     await page.fill('#quick-open-input', 'zzz-no-match');
     const emptyText = await page.evaluate(() => document.querySelector('#quick-open-list .quick-open-empty')?.textContent);
@@ -201,9 +205,9 @@ try {
 
     // 禁用 quick-open 快捷键后不再触发
     await page.evaluate(() => window.__setSettings({ disabledShortcuts: ['quick-open'] }));
-    await page.keyboard.press('Control+k');
+    await page.keyboard.press('Control+t');
     const blocked = await page.evaluate(() => getComputedStyle(document.getElementById('quick-open')).display === 'none');
-    check('禁用 quick-open 快捷键后 Ctrl+K 不再生效', blocked);
+    check('禁用 quick-open 快捷键后 Ctrl+T 不再生效', blocked);
     check('快速打开交互过程无 JS 报错', errors.length === 0, errors.join('; '));
     await page.close();
   }

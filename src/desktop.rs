@@ -118,7 +118,10 @@ impl Desktop {
         #[cfg(target_os = "windows")]
         let builder = {
             use wry::WebViewBuilderExtWindows;
-            builder.with_theme(theme.wry_theme())
+            builder
+                .with_theme(theme.wry_theme())
+                // 关闭 WebView2 内置浏览器快捷键，防止 Ctrl+T/F3 等键位被浏览器截获而不进页面 keydown
+                .with_browser_accelerator_keys(false)
         };
         #[cfg(target_os = "linux")]
         let webview = {

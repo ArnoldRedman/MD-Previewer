@@ -42,6 +42,12 @@ if (!appSource.includes("window.__setTabs = function")) {
 if (!appSource.includes('data-shortcut-toggle="toggle-sidebar"')) {
   throw new Error('Expected data-shortcut-toggle="toggle-sidebar" in page template');
 }
+if (!appSource.includes('data-shortcut-bind="quick-open"')) {
+  throw new Error('Expected data-shortcut-bind="quick-open" in page template');
+}
+if (!appSource.includes('id="btn-reset-shortcuts"')) {
+  throw new Error('Expected btn-reset-shortcuts in page template');
+}
 if (!appSource.includes("isShortcutEnabled('toggle-sidebar')")) {
   throw new Error("Expected isShortcutEnabled('toggle-sidebar') in page.js keydown handler");
 }
@@ -75,6 +81,11 @@ let html = pageHtml
   .replace('{{needs_mermaid}}', 'false')
   .replace('{{preview_enhance_js}}', '')
   .replace('{{js}}', desktopScript)
+  .replace(/\{\{shortcut_quick_open\}\}/g, 'Quick Open')
+  .replace(/\{\{shortcut_find\}\}/g, 'Find in Page')
+  .replace(/\{\{shortcut_bind_hint\}\}/g, 'Click a key badge to rebind (supports Shift+Shift), Esc to cancel')
+  .replace(/\{\{btn_reset_shortcuts\}\}/g, 'Reset Shortcuts')
+  .replace(/\{\{shortcut_reset_one\}\}/g, 'Reset to default')
   .replace(/\{\{[a-zA-Z0-9_]+\}\}/g, 'label');
 
 // Inject mock IPC before page.js runs
@@ -349,6 +360,214 @@ const errorLogged = await page.evaluate(() => {
 });
 if (!errorLogged) {
   throw new Error('Expected uncaught error to be forwarded to IPC via log-error');
+}
+
+// Step G: Custom Shortcut Recording, Conflict Guard, Single/All Reset & Viewport Check
+console.log('Testing Step G: Custom shortcut recording & conflict validation...');
+await page.click('.settings-tab-btn[data-settings-tab="shortcuts"]', { force: true });
+
+const initialQuickOpen = await page.evaluate(() => {
+  const btn = document.querySelector('[data-shortcut-bind="quick-open"]');
+  const resetBtn = document.querySelector('[data-shortcut-reset="quick-open"]');
+  return {
+    text: btn?.textContent,
+    custom: btn?.classList.contains('is-custom'),
+    resetHidden: resetBtn?.hidden,
+  };
+});
+if (initialQuickOpen.text !== 'Ctrl+T' || initialQuickOpen.custom || !initialQuickOpen.resetHidden) {
+  throw new Error(`Expected quick-open default Ctrl+T with hidden reset, got ${JSON.stringify(initialQuickOpen)}`);
+}
+
+// Start recording then cancel with Esc (must keep settings popover open)
+await page.click('[data-shortcut-bind="quick-open"]', { force: true });
+const recordingState = await page.evaluate(() => ({
+  text: document.querySelector('[data-shortcut-bind="quick-open"]')?.textContent,
+  recording: document.querySelector('[data-shortcut-bind="quick-open"]')?.classList.contains('recording'),
+}));
+if (!recordingState.recording || recordingState.text !== 'Press keys…') {
+  throw new Error(`Expected recording state on quick-open badge, got ${JSON.stringify(recordingState)}`);
+}
+await page.keyboard.press('Escape');
+const afterEscCancel = await page.evaluate(() => ({
+  popoverOpen: document.getElementById('settings-control').classList.contains('open'),
+  recording: document.querySelector('[data-shortcut-bind="quick-open"]')?.classList.contains('recording'),
+  text: document.querySelector('[data-shortcut-bind="quick-open"]')?.textContent,
+}));
+if (!afterEscCancel.popoverOpen || afterEscCancel.recording || afterEscCancel.text !== 'Ctrl+T') {
+  throw new Error(`Escape during recording should cancel recording without closing popover: ${JSON.stringify(afterEscCancel)}`);
+}
+
+// Conflict validation & bare-key validation, then valid rebind to Ctrl+K
+await page.evaluate(() => { window.__messages = []; });
+await page.click('[data-shortcut-bind="quick-open"]', { force: true });
+await page.keyboard.press('Control+f');
+const afterConflict = await page.evaluate(() => ({
+  recording: document.querySelector('[data-shortcut-bind="quick-open"]')?.classList.contains('recording'),
+  hintError: document.getElementById('shortcut-hint')?.classList.contains('error'),
+  hintText: document.getElementById('shortcut-hint')?.textContent,
+  bindSent: window.__messages.some((m) => m.startsWith('set-setting:bind-shortcut=')),
+}));
+if (!afterConflict.recording || !afterConflict.hintError || !afterConflict.hintText.includes('Find in Page') || afterConflict.bindSent) {
+  throw new Error(`Conflict key should fail loudly without posting bind-shortcut: ${JSON.stringify(afterConflict)}`);
+}
+
+await page.keyboard.press('a');
+const afterBareKey = await page.evaluate(() => ({
+  recording: document.querySelector('[data-shortcut-bind="quick-open"]')?.classList.contains('recording'),
+  hintError: document.getElementById('shortcut-hint')?.classList.contains('error'),
+  hintText: document.getElementById('shortcut-hint')?.textContent,
+  bindSent: window.__messages.some((m) => m.startsWith('set-setting:bind-shortcut=')),
+}));
+if (!afterBareKey.recording || !afterBareKey.hintError || afterBareKey.hintText !== 'Use Ctrl/Alt, F1–F12, or double-tap Shift' || afterBareKey.bindSent) {
+  throw new Error(`Bare key without Ctrl/Alt should be rejected: ${JSON.stringify(afterBareKey)}`);
+}
+
+await page.keyboard.press('Control+k');
+const afterValidBind = await page.evaluate(() => ({
+  recording: document.querySelector('[data-shortcut-bind="quick-open"]')?.classList.contains('recording'),
+  messages: window.__messages.slice(),
+}));
+if (afterValidBind.recording || !afterValidBind.messages.includes('set-setting:bind-shortcut=quick-open:Ctrl+K')) {
+  throw new Error(`Valid rebind should stop recording and post bind-shortcut: ${JSON.stringify(afterValidBind)}`);
+}
+
+// Apply custom binding from Rust side and verify layout overflow in desktop & narrow mobile viewports
+await page.evaluate(() => {
+  window.__messages = [];
+  window.__setSettings({
+    disableAllShortcuts: false,
+    disabledShortcuts: [],
+    customShortcuts: { 'quick-open': 'Ctrl+K' },
+  });
+});
+
+for (const vp of [{ width: 1000, height: 750 }, { width: 390, height: 844 }]) {
+  await page.setViewportSize(vp);
+  const layoutCheck = await page.evaluate(() => {
+    const pop = document.querySelector('#settings-control .settings-popover');
+    const row = document.querySelector('[data-shortcut-bind="quick-open"]')?.closest('.shortcut-row');
+    const bindBtn = document.querySelector('[data-shortcut-bind="quick-open"]');
+    const resetBtn = document.querySelector('[data-shortcut-reset="quick-open"]');
+    return {
+      text: bindBtn?.textContent,
+      isCustom: bindBtn?.classList.contains('is-custom'),
+      resetVisible: resetBtn ? !resetBtn.hidden : false,
+      popOverflow: pop.scrollWidth > pop.clientWidth + 1,
+      rowOverflow: row.scrollWidth > row.clientWidth + 1,
+      popW: `${pop.scrollWidth}/${pop.clientWidth}`,
+      rowW: `${row.scrollWidth}/${row.clientWidth}`,
+    };
+  });
+  if (
+    layoutCheck.text !== 'Ctrl+K' ||
+    !layoutCheck.isCustom ||
+    !layoutCheck.resetVisible ||
+    layoutCheck.popOverflow ||
+    layoutCheck.rowOverflow
+  ) {
+    throw new Error(`Shortcut custom state or overflow check failed at ${vp.width}x${vp.height}: ${JSON.stringify(layoutCheck)}`);
+  }
+}
+
+await page.setViewportSize({ width: 1000, height: 750 });
+// Close settings popover and test runtime custom Ctrl+K vs unbound Ctrl+T
+await page.keyboard.press('Escape');
+await page.keyboard.press('Control+t');
+const oldKeyBlocked = await page.evaluate(() => getComputedStyle(document.getElementById('quick-open')).display === 'none');
+if (!oldKeyBlocked) {
+  throw new Error('Old Ctrl+T must not open Quick Open once rebound to Ctrl+K');
+}
+await page.keyboard.press('Control+k');
+const newKeyOpens = await page.evaluate(() => getComputedStyle(document.getElementById('quick-open')).display === 'flex');
+if (!newKeyOpens) {
+  throw new Error('Custom Ctrl+K should open Quick Open');
+}
+await page.keyboard.press('Control+k');
+const newKeyCloses = await page.evaluate(() => getComputedStyle(document.getElementById('quick-open')).display === 'none');
+if (!newKeyCloses) {
+  throw new Error('Custom Ctrl+K should toggle Quick Open closed');
+}
+
+// Test double-tap Shift recording, conflict rejection, uppercase typing guard, and toggle behavior
+await page.click('#btn-settings', { force: true });
+await page.click('.settings-tab-btn[data-settings-tab="shortcuts"]', { force: true });
+await page.evaluate(() => { window.__messages = []; });
+await page.click('[data-shortcut-bind="quick-open"]', { force: true });
+await page.keyboard.press('Shift');
+await page.keyboard.press('Shift');
+const afterDoubleShiftBind = await page.evaluate(() => ({
+  recording: document.querySelector('[data-shortcut-bind="quick-open"]')?.classList.contains('recording'),
+  messages: window.__messages.slice(),
+}));
+if (afterDoubleShiftBind.recording || !afterDoubleShiftBind.messages.includes('set-setting:bind-shortcut=quick-open:Shift+Shift')) {
+  throw new Error(`Double-tap Shift should bind quick-open to Shift+Shift: ${JSON.stringify(afterDoubleShiftBind)}`);
+}
+
+await page.evaluate(() => {
+  window.__messages = [];
+  window.__setSettings({
+    disableAllShortcuts: false,
+    disabledShortcuts: [],
+    customShortcuts: { 'quick-open': 'Shift+Shift' },
+  });
+});
+const doubleShiftBadge = await page.evaluate(() => ({
+  text: document.querySelector('[data-shortcut-bind="quick-open"]')?.textContent,
+  isCustom: document.querySelector('[data-shortcut-bind="quick-open"]')?.classList.contains('is-custom'),
+}));
+if (doubleShiftBadge.text !== 'Shift+Shift' || !doubleShiftBadge.isCustom) {
+  throw new Error(`Expected quick-open badge to show Shift+Shift: ${JSON.stringify(doubleShiftBadge)}`);
+}
+
+await page.click('[data-shortcut-bind="find"]', { force: true });
+await page.keyboard.press('Shift');
+await page.keyboard.press('Shift');
+const afterDoubleShiftConflict = await page.evaluate(() => ({
+  recording: document.querySelector('[data-shortcut-bind="find"]')?.classList.contains('recording'),
+  hintError: document.getElementById('shortcut-hint')?.classList.contains('error'),
+  hintText: document.getElementById('shortcut-hint')?.textContent,
+  bindSent: window.__messages.some((m) => m.startsWith('set-setting:bind-shortcut=')),
+}));
+if (!afterDoubleShiftConflict.recording || !afterDoubleShiftConflict.hintError || !afterDoubleShiftConflict.hintText.includes('Quick Open') || afterDoubleShiftConflict.bindSent) {
+  throw new Error(`Duplicate Shift+Shift should be rejected with conflict hint: ${JSON.stringify(afterDoubleShiftConflict)}`);
+}
+await page.keyboard.press('Escape');
+await page.keyboard.press('Escape');
+
+// Typing uppercase letters with Shift must NEVER trigger double-Shift Quick Open
+for (let i = 0; i < 2; i += 1) {
+  await page.keyboard.down('Shift');
+  await page.keyboard.press('A');
+  await page.keyboard.up('Shift');
+}
+const shiftUpperIgnored = await page.evaluate(() => getComputedStyle(document.getElementById('quick-open')).display === 'none');
+if (!shiftUpperIgnored) {
+  throw new Error('Typing uppercase Shift+A twice must not trigger Shift+Shift Quick Open');
+}
+
+// Double-tap bare Shift opens Quick Open and double-tap again closes it
+await page.keyboard.press('Shift');
+await page.keyboard.press('Shift');
+const doubleShiftOpens = await page.evaluate(() => getComputedStyle(document.getElementById('quick-open')).display === 'flex');
+if (!doubleShiftOpens) {
+  throw new Error('Double-tap Shift should open Quick Open when bound to Shift+Shift');
+}
+await page.keyboard.press('Shift');
+await page.keyboard.press('Shift');
+const doubleShiftCloses = await page.evaluate(() => getComputedStyle(document.getElementById('quick-open')).display === 'none');
+if (!doubleShiftCloses) {
+  throw new Error('Double-tap Shift again should close Quick Open');
+}
+
+// Test single-row reset and Reset All Shortcuts button
+await page.click('#btn-settings', { force: true });
+await page.click('.settings-tab-btn[data-settings-tab="shortcuts"]', { force: true });
+await page.click('[data-shortcut-reset="quick-open"]', { force: true });
+await page.click('#btn-reset-shortcuts', { force: true });
+const resetMsgs = await page.evaluate(() => window.__messages.slice());
+if (!resetMsgs.includes('set-setting:unbind-shortcut=quick-open') || !resetMsgs.includes('set-setting:reset-shortcuts=1')) {
+  throw new Error(`Expected unbind-shortcut and reset-shortcuts IPC messages: ${JSON.stringify(resetMsgs)}`);
 }
 
 await browser.close();

@@ -4,16 +4,259 @@
   var state = M.state;
   var hit = M.hit;
 
+  var DEFAULT_SHORTCUTS = (CFG.defaultShortcuts && typeof CFG.defaultShortcuts === 'object')
+    ? CFG.defaultShortcuts
+    : {};
+  var L_SHORTCUT_HINT = CFG.shortcutBindHintJs;
+  var L_SHORTCUT_RECORDING = CFG.shortcutRecordingJs;
+  var L_SHORTCUT_NEED_MOD = CFG.shortcutNeedModifierJs;
+  var L_SHORTCUT_RESERVED = CFG.shortcutReservedJs;
+  var L_SHORTCUT_CONFLICT = CFG.shortcutConflictJs;
+  var recordingShortcutId = null;
+  var DOUBLE_SHIFT_WINDOW_MS = 450;
+  var shiftTapActive = false;
+  var lastShiftTapAt = 0;
+  var activeSyntheticCombo = '';
+
+  function isShiftKeyEvent(e) {
+    return e.key === 'Shift' || e.code === 'ShiftLeft' || e.code === 'ShiftRight';
+  }
+
+  function resetShiftTap() {
+    shiftTapActive = false;
+    lastShiftTapAt = 0;
+  }
+
+  var CODE_TO_KEY = {
+    Equal: '=',
+    Minus: '-',
+    Backslash: '\\',
+    Slash: '/',
+    BracketLeft: '[',
+    BracketRight: ']',
+    Semicolon: ';',
+    Quote: "'",
+    Comma: ',',
+    Period: '.',
+    Backquote: '`',
+    NumpadAdd: '=',
+    NumpadSubtract: '-',
+    Space: 'Space',
+    Tab: 'Tab',
+    Enter: 'Enter',
+    NumpadEnter: 'Enter',
+    Backspace: 'Backspace',
+    Delete: 'Delete',
+    Home: 'Home',
+    End: 'End',
+    PageUp: 'PageUp',
+    PageDown: 'PageDown',
+    ArrowUp: 'ArrowUp',
+    ArrowDown: 'ArrowDown',
+    ArrowLeft: 'ArrowLeft',
+    ArrowRight: 'ArrowRight',
+    Escape: 'Escape'
+  };
+
+  var NAMED_KEY_ALIASES = {
+    ' ': 'Space',
+    spacebar: 'Space',
+    space: 'Space',
+    tab: 'Tab',
+    enter: 'Enter',
+    'return': 'Enter',
+    backspace: 'Backspace',
+    'delete': 'Delete',
+    del: 'Delete',
+    home: 'Home',
+    end: 'End',
+    pageup: 'PageUp',
+    pagedown: 'PageDown',
+    arrowup: 'ArrowUp',
+    up: 'ArrowUp',
+    arrowdown: 'ArrowDown',
+    down: 'ArrowDown',
+    arrowleft: 'ArrowLeft',
+    left: 'ArrowLeft',
+    arrowright: 'ArrowRight',
+    right: 'ArrowRight',
+    escape: 'Escape',
+    esc: 'Escape'
+  };
+
+  function eventToShortcutKey(e) {
+    var key = e.key || '';
+    if (
+      key === 'Control' || key === 'Shift' || key === 'Alt' || key === 'Meta' ||
+      key === 'OS' || key === 'CapsLock' || key === 'NumLock' || key === 'ScrollLock' ||
+      key === 'Dead' || key === 'Process' || key === 'Unidentified'
+    ) {
+      return null;
+    }
+    // 优先取物理 e.code，避免 Shift 改写字符后把 Ctrl+Shift+1 识别成 !
+    var code = e.code || '';
+    if (code) {
+      if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+      if (/^Digit[0-9]$/.test(code)) return code.slice(5);
+      if (/^F([1-9]|1[0-2])$/.test(code)) return code;
+      if (/^Numpad[0-9]$/.test(code)) return code.slice(6);
+      if (Object.prototype.hasOwnProperty.call(CODE_TO_KEY, code)) return CODE_TO_KEY[code];
+    }
+    if (!key) return null;
+    if (/^[a-zA-Z]$/.test(key)) return key.toUpperCase();
+    if (/^[0-9]$/.test(key)) return key;
+    if (key === '+' || key === '=') return '=';
+    if (key.length === 1 && '-\\/[];\',.`'.indexOf(key) >= 0) return key;
+    if (/^F([1-9]|1[0-2])$/i.test(key)) return 'F' + key.slice(1);
+    var lower = key.toLowerCase();
+    return Object.prototype.hasOwnProperty.call(NAMED_KEY_ALIASES, lower)
+      ? NAMED_KEY_ALIASES[lower]
+      : null;
+  }
+
+  function eventToShortcutCombo(e) {
+    var mainKey = eventToShortcutKey(e);
+    if (!mainKey) return null;
+    var parts = [];
+    if (e.ctrlKey || e.metaKey) parts.push('Ctrl');
+    if (e.altKey) parts.push('Alt');
+    if (e.shiftKey) parts.push('Shift');
+    parts.push(mainKey);
+    return {
+      combo: parts.join('+'),
+      mainKey: mainKey,
+      hasPrimaryMod: !!(e.ctrlKey || e.metaKey || e.altKey)
+    };
+  }
+
+  function validateCombo(parsed) {
+    if (!parsed) return { ok: false, reason: '' };
+    var combo = parsed.combo;
+    var isFn = /^F([1-9]|1[0-2])$/.test(parsed.mainKey);
+    if (
+      parsed.mainKey === 'Escape' ||
+      combo === 'Ctrl+Tab' ||
+      combo === 'Ctrl+Shift+Tab' ||
+      combo === 'F2'
+    ) {
+      return { ok: false, reason: L_SHORTCUT_RESERVED };
+    }
+    if (!isFn && !parsed.hasPrimaryMod) {
+      return { ok: false, reason: L_SHORTCUT_NEED_MOD };
+    }
+    return { ok: true, reason: '' };
+  }
+
+  function effectiveShortcut(id) {
+    if (state.customShortcuts && Object.prototype.hasOwnProperty.call(state.customShortcuts, id)) {
+      return state.customShortcuts[id];
+    }
+    return Object.prototype.hasOwnProperty.call(DEFAULT_SHORTCUTS, id) ? DEFAULT_SHORTCUTS[id] : '';
+  }
+
+  function isComboClaimedByOther(otherId, combo) {
+    var ids = Object.keys(DEFAULT_SHORTCUTS);
+    for (var i = 0; i < ids.length; i++) {
+      if (ids[i] !== otherId && effectiveShortcut(ids[i]) === combo) return true;
+    }
+    return false;
+  }
+
+  function shortcutDisplayName(id) {
+    if (!dom.settingsControl) return id;
+    var btn = dom.settingsControl.querySelector('[data-shortcut-bind="' + id + '"]');
+    var row = btn && btn.closest ? btn.closest('.shortcut-row') : null;
+    var nameEl = row ? row.querySelector('.shortcut-name') : null;
+    return (nameEl && nameEl.textContent) ? nameEl.textContent : id;
+  }
+
+  function findShortcutConflict(targetId, combo) {
+    var ids = Object.keys(DEFAULT_SHORTCUTS);
+    for (var i = 0; i < ids.length; i++) {
+      var id = ids[i];
+      if (id !== targetId && effectiveShortcut(id) === combo) {
+        return shortcutDisplayName(id);
+      }
+    }
+    return '';
+  }
+
+  function matchesShortcut(e, id) {
+    var target = effectiveShortcut(id);
+    if (!target) return false;
+    if (activeSyntheticCombo) return activeSyntheticCombo === target;
+    var parsed = eventToShortcutCombo(e);
+    if (!parsed) return false;
+    if (parsed.combo === target) return true;
+    // 主键盘按 Ctrl++ 实为 Ctrl+Shift+=；zoom-in 处于默认键位且未被其他命令占用时一并兼容
+    if (
+      id === 'zoom-in' &&
+      target === 'Ctrl+=' &&
+      parsed.combo === 'Ctrl+Shift+=' &&
+      !isComboClaimedByOther('zoom-in', 'Ctrl+Shift+=')
+    ) {
+      return true;
+    }
+    return false;
+  }
+
+  function setShortcutHint(msg, isError) {
+    if (!dom.shortcutHint) return;
+    dom.shortcutHint.textContent = msg || L_SHORTCUT_HINT;
+    dom.shortcutHint.classList.toggle('error', !!isError);
+  }
+
+  function syncShortcutBindingsUi() {
+    if (!dom.settingsControl) return;
+    var bindBtns = dom.settingsControl.querySelectorAll('[data-shortcut-bind]');
+    for (var i = 0; i < bindBtns.length; i++) {
+      var btn = bindBtns[i];
+      var id = btn.getAttribute('data-shortcut-bind');
+      var defCombo = DEFAULT_SHORTCUTS[id] || '';
+      var curCombo = effectiveShortcut(id);
+      var isCustom = !!curCombo && curCombo !== defCombo;
+      var isRecording = recordingShortcutId === id;
+      btn.textContent = isRecording ? L_SHORTCUT_RECORDING : curCombo;
+      btn.classList.toggle('recording', isRecording);
+      btn.classList.toggle('is-custom', !isRecording && isCustom);
+      var resetBtn = dom.settingsControl.querySelector('[data-shortcut-reset="' + id + '"]');
+      if (resetBtn) resetBtn.hidden = !isCustom;
+    }
+  }
+
+  function cancelShortcutRecording() {
+    resetShiftTap();
+    if (!recordingShortcutId) return;
+    recordingShortcutId = null;
+    setShortcutHint(L_SHORTCUT_HINT, false);
+    syncShortcutBindingsUi();
+  }
+  M.cancelShortcutRecording = cancelShortcutRecording;
+
+  function startShortcutRecording(id) {
+    resetShiftTap();
+    if (state.disableAllShortcuts) return;
+    recordingShortcutId = id;
+    setShortcutHint(L_SHORTCUT_HINT, false);
+    syncShortcutBindingsUi();
+  }
+
   if (dom.btnZoom) {
     dom.btnZoom.addEventListener('click', function() {
-      if (dom.settingsControl) dom.settingsControl.classList.remove('open');
+      if (dom.settingsControl) {
+        dom.settingsControl.classList.remove('open');
+        cancelShortcutRecording();
+      }
       if (dom.zoomControl) dom.zoomControl.classList.toggle('open');
     });
   }
   if (dom.btnSettings) {
     dom.btnSettings.addEventListener('click', function() {
       if (dom.zoomControl) dom.zoomControl.classList.remove('open');
-      if (dom.settingsControl) dom.settingsControl.classList.toggle('open');
+      if (dom.settingsControl) {
+        dom.settingsControl.classList.toggle('open');
+        if (!dom.settingsControl.classList.contains('open')) cancelShortcutRecording();
+      }
     });
   }
 
@@ -23,6 +266,7 @@
       var tabBtn = hit(e, '.settings-tab-btn');
       if (tabBtn) {
         e.preventDefault();
+        cancelShortcutRecording();
         var targetTab = tabBtn.getAttribute('data-settings-tab');
         var allTabBtns = dom.settingsControl.querySelectorAll('.settings-tab-btn');
         var allContents = dom.settingsControl.querySelectorAll('.settings-tab-content');
@@ -34,9 +278,28 @@
         }
         return;
       }
+      var bindBtn = hit(e, '[data-shortcut-bind]');
+      if (bindBtn) {
+        e.preventDefault();
+        var bindId = bindBtn.getAttribute('data-shortcut-bind');
+        if (recordingShortcutId === bindId) cancelShortcutRecording();
+        else startShortcutRecording(bindId);
+        return;
+      }
+      var resetOneBtn = hit(e, '[data-shortcut-reset]');
+      if (resetOneBtn) {
+        e.preventDefault();
+        cancelShortcutRecording();
+        var resetId = resetOneBtn.getAttribute('data-shortcut-reset');
+        if (window.ipc && resetId) {
+          window.ipc.postMessage('set-setting:unbind-shortcut=' + resetId);
+        }
+        return;
+      }
       var shortcutBtn = hit(e, '[data-shortcut-toggle]');
       if (shortcutBtn) {
         e.preventDefault();
+        cancelShortcutRecording();
         var scId = shortcutBtn.getAttribute('data-shortcut-toggle');
         var action = shortcutBtn.getAttribute('data-value');
         if (window.ipc) {
@@ -51,18 +314,21 @@
       var openLogBtn = hit(e, '#btn-open-log');
       if (openLogBtn) {
         e.preventDefault();
+        cancelShortcutRecording();
         if (window.ipc) window.ipc.postMessage('open-log');
         return;
       }
       var clearLogBtn = hit(e, '#btn-clear-log');
       if (clearLogBtn) {
         e.preventDefault();
+        cancelShortcutRecording();
         if (window.ipc) window.ipc.postMessage('clear-log');
         return;
       }
       var btn = hit(e, '[data-setting]');
       if (!btn) return;
       e.preventDefault();
+      cancelShortcutRecording();
       window.ipc.postMessage('set-setting:' + btn.getAttribute('data-setting') + '=' + btn.getAttribute('data-value'));
     });
   }
@@ -76,6 +342,10 @@
     document.body.classList.toggle('no-wrap', settings.wordWrap === false);
     state.disableAllShortcuts = !!settings.disableAllShortcuts;
     state.disabledShortcuts = Array.isArray(settings.disabledShortcuts) ? settings.disabledShortcuts : [];
+    state.customShortcuts = (settings.customShortcuts && typeof settings.customShortcuts === 'object')
+      ? settings.customShortcuts
+      : {};
+    if (state.disableAllShortcuts) cancelShortcutRecording();
     var palette = settings.palette === 'sepia' || settings.palette === 'slate' ? settings.palette : 'default';
     document.documentElement.setAttribute('data-palette', palette);
     var current = {
@@ -109,12 +379,213 @@
         var isSelected = (val === 'disable' && isDisabled) || (val === 'enable' && !isDisabled);
         scBtn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
       }
+      syncShortcutBindingsUi();
     }
   };
+
+  function dispatchCustomShortcuts(e) {
+    if (M.isQuickOpenVisible && M.isQuickOpenVisible()) {
+      if (matchesShortcut(e, 'quick-open')) {
+        if (!M.isShortcutEnabled('quick-open')) return;
+        e.preventDefault();
+        if (M.hideQuickOpen) M.hideQuickOpen();
+        return true;
+      }
+      return true;
+    }
+    if (matchesShortcut(e, 'quick-open')) {
+      if (!M.isShortcutEnabled('quick-open')) return;
+      e.preventDefault();
+      if (M.showQuickOpen) M.showQuickOpen();
+      return true;
+    }
+    if (matchesShortcut(e, 'reopen-tab')) {
+      if (!M.isShortcutEnabled('reopen-tab')) return;
+      e.preventDefault();
+      if (window.ipc) window.ipc.postMessage('reopen-tab');
+      return true;
+    }
+    if (matchesShortcut(e, 'close-tab')) {
+      if (!M.isShortcutEnabled('close-tab')) return;
+      if (state.activeTabId && M.requestTabAction) {
+        e.preventDefault();
+        M.requestTabAction('close', state.activeTabId);
+      }
+      return true;
+    }
+    if (matchesShortcut(e, 'new-file')) {
+      if (!M.isShortcutEnabled('new-file')) return;
+      e.preventDefault();
+      if (M.newFile) M.newFile();
+      return true;
+    }
+    if (matchesShortcut(e, 'zoom-in')) {
+      if (!M.isShortcutEnabled('zoom-in')) return;
+      e.preventDefault();
+      M.changeZoom(M.CONST.ZOOM_STEP);
+      return true;
+    }
+    if (matchesShortcut(e, 'zoom-out')) {
+      if (!M.isShortcutEnabled('zoom-out')) return;
+      e.preventDefault();
+      M.changeZoom(-M.CONST.ZOOM_STEP);
+      return true;
+    }
+    if (matchesShortcut(e, 'zoom-reset')) {
+      if (!M.isShortcutEnabled('zoom-reset')) return;
+      e.preventDefault();
+      M.applyZoom(100, true);
+      return true;
+    }
+    if (matchesShortcut(e, 'refresh')) {
+      if (!M.isShortcutEnabled('refresh')) return;
+      e.preventDefault();
+      if (!M.inEdit()) window.ipc.postMessage('refresh');
+      return true;
+    }
+    if (matchesShortcut(e, 'open-file')) {
+      if (!M.isShortcutEnabled('open-file')) return;
+      e.preventDefault();
+      if (M.openFile) M.openFile();
+      return true;
+    }
+    if (matchesShortcut(e, 'toggle-sidebar')) {
+      if (!M.isShortcutEnabled('toggle-sidebar')) return;
+      e.preventDefault();
+      var wasOpen = document.body.classList.contains('sidebar-open');
+      if (M.toggleSidebar) M.toggleSidebar();
+      // 刚展开时把焦点直接放到拖拽条上，正在输入框里打字时不动焦点
+      var active = document.activeElement;
+      var typing = active && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT');
+      if (!wasOpen && !typing && dom.sidebarResizer) dom.sidebarResizer.focus();
+      return true;
+    }
+    if (matchesShortcut(e, 'find')) {
+      if (!M.isShortcutEnabled('find')) return;
+      e.preventDefault();
+      if (M.showFind) M.showFind();
+      return true;
+    }
+    if (matchesShortcut(e, 'toggle-edit')) {
+      if (!M.isShortcutEnabled('toggle-edit')) return;
+      e.preventDefault();
+      window.__mdPreviewerToggleEdit();
+      return true;
+    }
+    if (matchesShortcut(e, 'save-as')) {
+      if (!M.isShortcutEnabled('save-as')) return;
+      e.preventDefault();
+      if (M.saveAs) M.saveAs();
+      return true;
+    }
+    if (matchesShortcut(e, 'save')) {
+      if (!M.isShortcutEnabled('save')) return;
+      if (M.inEdit() && M.save) { e.preventDefault(); M.save(); }
+      return true;
+    }
+    if (matchesShortcut(e, 'print')) {
+      if (!M.isShortcutEnabled('print')) return;
+      e.preventDefault();
+      if (M.inEdit() && M.leaveEdit) {
+        M.leaveEdit();
+        if (M.reportEditModeChange) M.reportEditModeChange(true);
+      }
+      setTimeout(function() { window.ipc.postMessage('print'); }, 0);
+      return true;
+    }
+    if (matchesShortcut(e, 'split-view')) {
+      if (!M.isShortcutEnabled('split-view')) return;
+      e.preventDefault();
+      if (!M.inEdit() && M.enterEdit) {
+        M.enterEdit();
+        if (M.reportEditModeChange) M.reportEditModeChange(false);
+      }
+      if (M.toggleSplitView) M.toggleSplitView();
+      return true;
+    }
+    return false;
+  }
+
+  function handleDoubleShift(e) {
+    if (recordingShortcutId) {
+      var conflictName = findShortcutConflict(recordingShortcutId, 'Shift+Shift');
+      if (conflictName) {
+        setShortcutHint(L_SHORTCUT_CONFLICT + conflictName, true);
+        return;
+      }
+      var targetId = recordingShortcutId;
+      cancelShortcutRecording();
+      if (window.ipc) {
+        window.ipc.postMessage('set-setting:bind-shortcut=' + targetId + ':Shift+Shift');
+      }
+      return;
+    }
+    if (M.isTabSwitcherOpen && M.isTabSwitcherOpen()) return;
+    activeSyntheticCombo = 'Shift+Shift';
+    try {
+      dispatchCustomShortcuts(e);
+    } finally {
+      activeSyntheticCombo = '';
+    }
+  }
+
+  document.addEventListener('mousedown', resetShiftTap);
+  window.addEventListener('blur', resetShiftTap);
+
+  document.addEventListener('keyup', function(e) {
+    if (e.isComposing || e.keyCode === 229 || !isShiftKeyEvent(e)) return;
+    if (!shiftTapActive) return;
+    shiftTapActive = false;
+    var now = Date.now();
+    if (lastShiftTapAt && (now - lastShiftTapAt) <= DOUBLE_SHIFT_WINDOW_MS) {
+      lastShiftTapAt = 0;
+      handleDoubleShift(e);
+    } else {
+      lastShiftTapAt = now;
+    }
+  });
 
   // 全局快捷键统一分发
   document.addEventListener('keydown', function(e) {
     if (e.isComposing || e.keyCode === 229) return;
+    // 只统计两次独立的纯 Shift 按下-松开，打大写字母、Ctrl+Shift+*、长按 repeat 全部立即重置
+    if (isShiftKeyEvent(e)) {
+      if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        shiftTapActive = true;
+      } else {
+        resetShiftTap();
+      }
+    } else {
+      resetShiftTap();
+    }
+    if (recordingShortcutId) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        cancelShortcutRecording();
+        return;
+      }
+      var recorded = eventToShortcutCombo(e);
+      if (!recorded) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var checked = validateCombo(recorded);
+      if (!checked.ok) {
+        setShortcutHint(checked.reason, true);
+        return;
+      }
+      var conflictName = findShortcutConflict(recordingShortcutId, recorded.combo);
+      if (conflictName) {
+        setShortcutHint(L_SHORTCUT_CONFLICT + conflictName, true);
+        return;
+      }
+      var targetId = recordingShortcutId;
+      cancelShortcutRecording();
+      if (window.ipc) {
+        window.ipc.postMessage('set-setting:bind-shortcut=' + targetId + ':' + recorded.combo);
+      }
+      return;
+    }
     // Ctrl+Tab 浮层是模态的：开着的时候只认 Tab / Shift+Tab / Esc，别的键不往下走
     if (M.isTabSwitcherOpen && M.isTabSwitcherOpen()) {
       if (e.key === 'Tab' || e.keyCode === 9) {
@@ -135,20 +606,10 @@
         if (M.hideQuickOpen) M.hideQuickOpen();
         return;
       }
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (e.key === 'k' || e.key === 'K')) {
-        if (!M.isShortcutEnabled('quick-open')) return;
-        e.preventDefault();
-        if (M.hideQuickOpen) M.hideQuickOpen();
-        return;
-      }
+      dispatchCustomShortcuts(e);
       return;
     }
-    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (e.key === 'k' || e.key === 'K')) {
-      if (!M.isShortcutEnabled('quick-open')) return;
-      e.preventDefault();
-      if (M.showQuickOpen) M.showQuickOpen();
-      return;
-    }
+    if (dispatchCustomShortcuts(e)) return;
     // 只认真正的 Ctrl：macOS 上 Cmd+Tab 是系统切应用，页面拿不到，VS Code 同样只给 Ctrl+Tab
     if (e.ctrlKey && !e.metaKey && (e.key === 'Tab' || e.keyCode === 9)) {
       if (!M.isShortcutEnabled('switch-tab')) return;
@@ -169,110 +630,6 @@
         M.showLightboxItem(lbState.index + 1);
         return;
       }
-    }
-    if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === 't' || e.key === 'T')) {
-      if (!M.isShortcutEnabled('reopen-tab')) return;
-      e.preventDefault();
-      if (window.ipc) window.ipc.postMessage('reopen-tab');
-      return;
-    }
-    if ((e.metaKey || e.ctrlKey) && (e.key === 'w' || e.key === 'W')) {
-      if (!M.isShortcutEnabled('close-tab')) return;
-      if (state.activeTabId && M.requestTabAction) {
-        e.preventDefault();
-        M.requestTabAction('close', state.activeTabId);
-      }
-      return;
-    }
-    if ((e.metaKey || e.ctrlKey) && (e.key === 'n' || e.key === 'N')) {
-      if (!M.isShortcutEnabled('new-file')) return;
-      e.preventDefault();
-      if (M.newFile) M.newFile();
-      return;
-    }
-    if ((e.metaKey || e.ctrlKey) && (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd')) {
-      if (!M.isShortcutEnabled('zoom-in')) return;
-      e.preventDefault();
-      M.changeZoom(M.CONST.ZOOM_STEP);
-      return;
-    }
-    if ((e.metaKey || e.ctrlKey) && (e.key === '-' || e.code === 'NumpadSubtract')) {
-      if (!M.isShortcutEnabled('zoom-out')) return;
-      e.preventDefault();
-      M.changeZoom(-M.CONST.ZOOM_STEP);
-      return;
-    }
-    if ((e.metaKey || e.ctrlKey) && (e.key === '0' || e.code === 'Numpad0')) {
-      if (!M.isShortcutEnabled('zoom-reset')) return;
-      e.preventDefault();
-      M.applyZoom(100, true);
-      return;
-    }
-    if ((e.metaKey || e.ctrlKey) && (e.key === 'r' || e.key === 'R')) {
-      if (!M.isShortcutEnabled('refresh')) return;
-      e.preventDefault();
-      if (!M.inEdit()) window.ipc.postMessage('refresh');
-      return;
-    }
-    if ((e.metaKey || e.ctrlKey) && (e.key === 'o' || e.key === 'O')) {
-      if (!M.isShortcutEnabled('open-file')) return;
-      e.preventDefault();
-      if (M.openFile) M.openFile();
-      return;
-    }
-    if ((e.metaKey || e.ctrlKey) && (e.key === 'b' || e.key === 'B')) {
-      if (!M.isShortcutEnabled('toggle-sidebar')) return;
-      e.preventDefault();
-      var wasOpen = document.body.classList.contains('sidebar-open');
-      if (M.toggleSidebar) M.toggleSidebar();
-      // 刚展开时把焦点直接放到拖拽条上，正在输入框里打字时不动焦点
-      var active = document.activeElement;
-      var typing = active && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT');
-      if (!wasOpen && !typing && dom.sidebarResizer) dom.sidebarResizer.focus();
-      return;
-    }
-    if ((e.metaKey || e.ctrlKey) && (e.key === 'f' || e.key === 'F')) {
-      if (!M.isShortcutEnabled('find')) return;
-      e.preventDefault();
-      if (M.showFind) M.showFind();
-      return;
-    }
-    if ((e.metaKey || e.ctrlKey) && (e.key === 'e' || e.key === 'E')) {
-      if (!M.isShortcutEnabled('toggle-edit')) return;
-      e.preventDefault();
-      window.__mdPreviewerToggleEdit();
-      return;
-    }
-    if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === 's' || e.key === 'S')) {
-      if (!M.isShortcutEnabled('save-as')) return;
-      e.preventDefault();
-      if (M.saveAs) M.saveAs();
-      return;
-    }
-    if ((e.metaKey || e.ctrlKey) && (e.key === 's' || e.key === 'S')) {
-      if (!M.isShortcutEnabled('save')) return;
-      if (M.inEdit() && M.save) { e.preventDefault(); M.save(); }
-      return;
-    }
-    if ((e.metaKey || e.ctrlKey) && (e.key === 'p' || e.key === 'P')) {
-      if (!M.isShortcutEnabled('print')) return;
-      e.preventDefault();
-      if (M.inEdit() && M.leaveEdit) {
-        M.leaveEdit();
-        if (M.reportEditModeChange) M.reportEditModeChange(true);
-      }
-      setTimeout(function() { window.ipc.postMessage('print'); }, 0);
-      return;
-    }
-    if ((e.metaKey || e.ctrlKey) && (e.key === '\\' || e.code === 'Backslash')) {
-      if (!M.isShortcutEnabled('split-view')) return;
-      e.preventDefault();
-      if (!M.inEdit() && M.enterEdit) {
-        M.enterEdit();
-        if (M.reportEditModeChange) M.reportEditModeChange(false);
-      }
-      if (M.toggleSplitView) M.toggleSplitView();
-      return;
     }
     if (e.key === 'F2' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
       if (dom.inputModal && dom.inputModal.style.display !== 'none') return;

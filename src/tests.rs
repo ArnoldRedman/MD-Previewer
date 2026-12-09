@@ -962,7 +962,8 @@ pub(crate) fn page_separates_new_file_from_open_and_debounces_autosave() {
     assert!(page.contains("window.__markSaved = function(savedRaw)"));
     assert!(page.contains("window.__mdPreviewerResolveExternalChange"));
     assert!(page.contains("'external-change:' + (state.dirty ? 'dirty' : 'clean')"));
-    assert!(page.contains("(e.key === 'n' || e.key === 'N')"));
+    assert!(page.contains("matchesShortcut(e, 'new-file')"));
+    assert!(page.contains(r#""new-file":"Ctrl+N""#));
     assert!(page.contains("id=\"doc-stats\""));
     assert!(page.contains("updateDocumentStats"));
     assert!(page.contains("restoreScrollProgress"));
@@ -1313,7 +1314,8 @@ pub(crate) fn build_page_includes_encoding_convert_and_save_as() {
     assert!(page.contains(">转换为<"));
     assert!(page.contains("'convert-encoding:' + enc + '\\n' + dom.ta.value"));
     assert!(page.contains("'save-as\\n' + dom.ta.value"));
-    assert!(page.contains("e.shiftKey && (e.key === 's' || e.key === 'S')"));
+    assert!(page.contains("matchesShortcut(e, 'save-as')"));
+    assert!(page.contains(r#""save-as":"Ctrl+Shift+S""#));
 }
 
 #[test]

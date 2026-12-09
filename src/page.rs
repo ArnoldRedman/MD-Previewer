@@ -156,12 +156,32 @@ pub(crate) fn build_page_with_encoding(
         ("updateFailedJs", s.update_failed),
         ("btnUpdateTextJs", s.btn_update_text),
         ("btnCheckUpdateJs", s.btn_check_update),
+        ("shortcutBindHintJs", s.shortcut_bind_hint),
+        ("shortcutRecordingJs", s.shortcut_recording),
+        ("shortcutNeedModifierJs", s.shortcut_need_modifier),
+        ("shortcutReservedJs", s.shortcut_reserved),
+        ("shortcutConflictJs", s.shortcut_conflict),
+        ("shortcutResetOneJs", s.shortcut_reset_one),
     ] {
         config_map.insert(
             key.to_string(),
             serde_json::Value::String(value.to_string()),
         );
     }
+    let default_shortcuts: serde_json::Map<String, serde_json::Value> =
+        crate::settings::DEFAULT_SHORTCUTS
+            .iter()
+            .map(|(id, combo)| {
+                (
+                    (*id).to_string(),
+                    serde_json::Value::String((*combo).to_string()),
+                )
+            })
+            .collect();
+    config_map.insert(
+        "defaultShortcuts".to_string(),
+        serde_json::Value::Object(default_shortcuts),
+    );
     // 本平台能自动安装的发布资产后缀，空表示只能去发布页
     config_map.insert(
         "updateAssetSuffixes".to_string(),
@@ -293,6 +313,9 @@ pub(crate) fn build_page_with_encoding(
         ("shortcut_print", s.shortcut_print.to_string()),
         ("shortcut_escape", s.shortcut_escape.to_string()),
         ("shortcut_quick_open", s.shortcut_quick_open.to_string()),
+        ("shortcut_bind_hint", s.shortcut_bind_hint.to_string()),
+        ("shortcut_reset_one", s.shortcut_reset_one.to_string()),
+        ("btn_reset_shortcuts", s.btn_reset_shortcuts.to_string()),
         (
             "quick_open_placeholder",
             s.quick_open_placeholder.to_string(),
