@@ -2,6 +2,17 @@
 
 This file tracks MD Previewer releases. The upstream MD Preview history remains available at <https://github.com/vorojar/md-preview/releases>.
 
+## 1.9.0
+
+- **四档阅读栏宽控制**：设置面板新增 `窄栏 680px / 标准 820px / 宽栏 1080px / 全宽` 切换并持久化保存；`.txt`、`.json`、`.csv`/`.tsv` 仍保持全宽铺满。
+- **分栏行锚点插值同步滚动**：Markdown 引擎为顶层块写入 `<!--mdp-line:N-->` 锚点（含 Frontmatter 行偏置），分栏模式通过镜像行测算与分段线性插值使左右始终严格对齐，大段 Mermaid/KaTeX/表格不再漂移。
+- **折叠侧栏左缘悬停偷看（Hover Peek）**：侧栏收起时鼠标贴靠窗口最左侧即可平滑呼出浮层目录（120ms 打开 / 220ms 延迟收起 / `Esc` 立即关闭），不推挤正文宽度且不遮挡顶栏开关与标签栏。
+- **中文拼音全拼 / 首字母模糊检索**：内嵌基于 `zh-CN` ICU 边界与常用多音字的轻量拼音引擎，支持在 `Ctrl+T` 快速打开和侧栏筛选框按全拼或首字母匹配中文文件名，同时保持英文精确命中优先排序。
+- **非侵入式段落页边书签（`Ctrl+D`）**：悬停预览段落左缘浮现单按钮切换书签，大纲顶部置顶书签列表，支持按 `block_index + excerpt` 跨改动容错重匹配与平滑闪烁跳转，数据存本地且绝不改写源 `.md` 文件。
+- **一站式导出工坊**：顶栏新增导出菜单，支持 **复制富文本**（保留内联排版与代码高亮配色、剔除界面按钮并解包搜索标记）、**导出零脚本离线 HTML**（按需打包 KaTeX 样式与 SVG）以及 **导出长图 PNG**（`480 / 820 / 1080px` × 自动/浅色/深色主题，自动规避外链 Canvas 污染）。
+- **文档与官网动效展示升级**：新增 `v1.8.0–v1.9.0` 共 6 组中英双语纯 CSS/SVG 交互动效图、补充 `samples/新功能体验演示.md`，并升级 README 与发布官网。
+- **验证**：`./scripts/verify.sh` 全量通过（146 项 Rust 单测 + ESLint + 24 项 Playwright 桌面与移动端验证 + Android Debug 构建），`target/release/md-previewer.exe` 体积控制在 `3.69 MiB`（+99.0 KiB）。
+
 ## 1.8.2
 
 - **`Ctrl+T` 默认快速打开**：将快速打开面板默认快捷键由 `Ctrl+K` 改为 `Ctrl+T`（保留 `Ctrl+Shift+T` 恢复已关标签）。
