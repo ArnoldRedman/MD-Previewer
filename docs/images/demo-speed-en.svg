@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 420" width="880" height="420" role="img" aria-label="MD Previewer 3.5 MB instant open, Rider multi-tab, JSON/CSV views and GBK encoding detection">
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    @keyframes cardSlideA {
+      0%, 42% { opacity: 1; transform: translateY(0); }
+      48%, 94% { opacity: 0; transform: translateY(8px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes cardSlideB {
+      0%, 42% { opacity: 0; transform: translateY(8px); }
+      48%, 94% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(8px); }
+    }
+    @keyframes badgeGlow {
+      0%, 100% { stroke-opacity: 0.9; }
+      50% { stroke-opacity: 0.35; }
+    }
+    .view-json { animation: cardSlideA 7s ease-in-out infinite; }
+    .view-csv  { animation: cardSlideB 7s ease-in-out infinite; }
+    .enc-pill  { animation: badgeGlow 3s ease-in-out infinite; }
+  </style>
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f6f8fa"/>
+      <stop offset="100%" stop-color="#eef3f8"/>
+    </linearGradient>
+    <filter id="winShadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+
+  <rect width="880" height="420" rx="14" fill="url(#bgGrad)"/>
+
+  <g filter="url(#winShadow)">
+    <rect x="28" y="24" width="824" height="372" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  </g>
+
+  <path d="M28 36 a12 12 0 0 1 12 -12 h800 a12 12 0 0 1 12 12 v28 H28 z" fill="#f6f8fa"/>
+  <line x1="28" y1="64" x2="852" y2="64" stroke="#d0d7de"/>
+
+  <rect x="38" y="31" width="118" height="28" rx="6" fill="#eaeef2"/>
+  <circle cx="52" cy="45" r="3.5" fill="#0d7377"/>
+  <text x="62" y="49" font-size="12" fill="#24292f">README.md</text>
+  <text x="140" y="49" font-size="11" fill="#57606a">📌</text>
+
+  <rect x="162" y="30" width="152" height="34" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+  <rect x="164" y="62" width="148" height="2.5" fill="#0969da"/>
+  <text x="176" y="50" font-size="12" font-weight="600" fill="#24292f">config.json / data.csv</text>
+
+  <rect class="enc-pill" x="616" y="34" width="90" height="22" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-width="1"/>
+  <text x="661" y="49" font-size="11" font-weight="600" fill="#0969da" text-anchor="middle">GBK / UTF-8</text>
+  <rect x="714" y="34" width="126" height="22" rx="6" fill="#dafbe1" stroke="#1a7f37" stroke-width="0.8"/>
+  <text x="777" y="49" font-size="11" font-weight="600" fill="#1a7f37" text-anchor="middle">3.5 MB · No Electron</text>
+
+  <rect x="28" y="64" width="196" height="332" fill="#f6f8fa"/>
+  <line x1="224" y1="64" x2="224" y2="396" stroke="#d0d7de"/>
+  <text x="44" y="88" font-size="11" font-weight="600" fill="#57606a">This folder</text>
+  <rect x="40" y="100" width="172" height="24" rx="5" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="50" y="116" font-size="11" fill="#6e7781">Filter files / Pinyin…</text>
+  <text x="48" y="144" font-size="12" fill="#24292f">📁 docs</text>
+  <rect x="40" y="154" width="172" height="26" rx="5" fill="#ddf4ff"/>
+  <text x="54" y="171" font-size="12" font-weight="600" fill="#0969da">📄 config.json</text>
+  <text x="54" y="198" font-size="12" fill="#24292f">📄 metrics.csv</text>
+  <text x="54" y="224" font-size="12" fill="#24292f">📄 ch02.md</text>
+  <text x="54" y="250" font-size="12" fill="#24292f">📄 ch10.md</text>
+  <text x="54" y="276" font-size="12" fill="#57606a">📄 app.log (GBK)</text>
+
+  <g class="view-json">
+    <rect x="248" y="82" width="580" height="34" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+    <rect x="254" y="87" width="64" height="24" rx="5" fill="#0969da"/>
+    <text x="286" y="103" font-size="11.5" font-weight="600" fill="#ffffff" text-anchor="middle">Tree</text>
+    <text x="342" y="103" font-size="11.5" fill="#57606a" text-anchor="middle">Raw</text>
+    <text x="404" y="103" font-size="11.5" fill="#57606a">Expand all · Collapse all</text>
+    <text x="814" y="103" font-size="11" fill="#6e7781" text-anchor="end">JSON · 4 keys</text>
+
+    <rect x="248" y="128" width="580" height="246" rx="8" fill="#ffffff" stroke="#e5e8ec"/>
+    <text x="266" y="154" class="mono" font-size="12.5" fill="#57606a">▾ { ... } 4 keys</text>
+    <text x="286" y="182" class="mono" font-size="12.5" fill="#0550ae">"app"</text><text x="328" y="182" class="mono" font-size="12.5" fill="#0a3069">: "MD Previewer",</text>
+    <text x="286" y="210" class="mono" font-size="12.5" fill="#0550ae">"binaryMB"</text><text x="366" y="210" class="mono" font-size="12.5" fill="#953800">: 3.6,</text>
+    <text x="286" y="238" class="mono" font-size="12.5" fill="#0550ae">"telemetry"</text><text x="374" y="238" class="mono" font-size="12.5" fill="#8250df">: false,</text>
+    <text x="286" y="266" class="mono" font-size="12.5" fill="#57606a">▾ </text><text x="302" y="266" class="mono" font-size="12.5" fill="#0550ae">"encodings"</text><text x="388" y="266" class="mono" font-size="12.5" fill="#57606a">: [ ... ] 4 items</text>
+    <text x="310" y="294" class="mono" font-size="12" fill="#0a3069">"UTF-8", "UTF-8 BOM", "GBK / ANSI", "UTF-16"</text>
+    <rect x="266" y="318" width="544" height="38" rx="6" fill="#f6f8fa"/>
+    <text x="280" y="341" font-size="12" fill="#57606a">✓ 8 KB binary sniff · Supports stdin pipe (`-`) &amp; `--wait` sessions</text>
+  </g>
+
+  <g class="view-csv">
+    <rect x="248" y="82" width="580" height="34" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+    <rect x="254" y="87" width="64" height="24" rx="5" fill="#0969da"/>
+    <text x="286" y="103" font-size="11.5" font-weight="600" fill="#ffffff" text-anchor="middle">Table</text>
+    <text x="342" y="103" font-size="11.5" fill="#57606a" text-anchor="middle">Raw</text>
+    <text x="814" y="103" font-size="11" fill="#6e7781" text-anchor="end">RFC 4180 CSV · Sticky header</text>
+
+    <rect x="248" y="128" width="580" height="246" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+    <rect x="248" y="128" width="580" height="34" rx="8" fill="#f6f8fa"/>
+    <line x1="248" y1="162" x2="828" y2="162" stroke="#d0d7de"/>
+    <text x="266" y="150" font-size="12" font-weight="700" fill="#24292f">Format</text>
+    <text x="410" y="150" font-size="12" font-weight="700" fill="#24292f">Default View</text>
+    <text x="610" y="150" font-size="12" font-weight="700" fill="#24292f">Large Docs</text>
+
+    <text x="266" y="192" font-size="12" fill="#24292f">.md / .markdown</text>
+    <text x="410" y="192" font-size="12" fill="#24292f">GFM + KaTeX + Mermaid</text>
+    <text x="610" y="192" font-size="12" fill="#1a7f37">256 KB lazy chunks</text>
+    <line x1="248" y1="208" x2="828" y2="208" stroke="#e5e8ec"/>
+
+    <text x="266" y="236" font-size="12" fill="#24292f">.json</text>
+    <text x="410" y="236" font-size="12" fill="#24292f">Collapsible Tree / Raw</text>
+    <text x="610" y="236" font-size="12" fill="#1a7f37">Line/col syntax hints</text>
+    <line x1="248" y1="252" x2="828" y2="252" stroke="#e5e8ec"/>
+
+    <text x="266" y="280" font-size="12" fill="#24292f">.csv / .tsv</text>
+    <text x="410" y="280" font-size="12" fill="#24292f">Sticky Table / Raw</text>
+    <text x="610" y="280" font-size="12" fill="#1a7f37">Local scroll wrap</text>
+    <line x1="248" y1="296" x2="828" y2="296" stroke="#e5e8ec"/>
+
+    <text x="266" y="324" font-size="12" fill="#24292f">.txt / .log / code</text>
+    <text x="410" y="324" font-size="12" fill="#24292f">Full-width mono + GBK</text>
+    <text x="610" y="324" font-size="12" fill="#1a7f37">200-line chunks</text>
+  </g>
+</svg>

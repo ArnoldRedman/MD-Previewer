@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 420" width="880" height="420" role="img" aria-label="MD Previewer 分屏锚点同步滚动、离线 KaTeX 与 Mermaid、阅读栏宽切换">
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    @keyframes scrollSyncL {
+      0%, 15%   { transform: translateY(0); }
+      45%, 65%  { transform: translateY(-44px); }
+      90%, 100% { transform: translateY(0); }
+    }
+    @keyframes scrollSyncR {
+      0%, 15%   { transform: translateY(0); }
+      45%, 65%  { transform: translateY(-76px); }
+      90%, 100% { transform: translateY(0); }
+    }
+    @keyframes widthPill {
+      0%, 45%  { transform: translateX(0); }
+      50%, 95% { transform: translateX(46px); }
+      100%     { transform: translateX(0); }
+    }
+    .pane-l { animation: scrollSyncL 6.5s ease-in-out infinite; }
+    .pane-r { animation: scrollSyncR 6.5s ease-in-out infinite; }
+    .w-knob { animation: widthPill 6.5s ease-in-out infinite; }
+  </style>
+  <defs>
+    <linearGradient id="bgS" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f6f8fa"/>
+      <stop offset="100%" stop-color="#eef4f9"/>
+    </linearGradient>
+    <clipPath id="clipL"><rect x="44" y="106" width="386" height="270"/></clipPath>
+    <clipPath id="clipR"><rect x="448" y="106" width="388" height="270"/></clipPath>
+    <filter id="shS" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+
+  <rect width="880" height="420" rx="14" fill="url(#bgS)"/>
+  <g filter="url(#shS)">
+    <rect x="28" y="24" width="824" height="372" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  </g>
+
+  <!-- 顶栏与阅读栏宽切换条 -->
+  <path d="M28 36 a12 12 0 0 1 12 -12 h800 a12 12 0 0 1 12 12 v60 H28 z" fill="#f6f8fa"/>
+  <line x1="28" y1="96" x2="852" y2="96" stroke="#d0d7de"/>
+  <text x="48" y="54" font-size="13" font-weight="700" fill="#24292f">分栏实时预览 · 行号锚点插值同步</text>
+  <text x="48" y="78" font-size="11.5" fill="#57606a">含高图表 / Mermaid 时左右依然逐段对齐 · 分隔条可拖并记比例</text>
+
+  <!-- 阅读栏宽四档演示 -->
+  <rect x="616" y="42" width="216" height="32" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+  <rect class="w-knob" x="668" y="46" width="46" height="24" rx="5" fill="#0969da"/>
+  <text x="644" y="62" font-size="11" fill="#57606a" text-anchor="middle">窄</text>
+  <text x="691" y="62" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">820</text>
+  <text x="742" y="62" font-size="11" fill="#0969da" text-anchor="middle">1080</text>
+  <text x="798" y="62" font-size="11" fill="#57606a" text-anchor="middle">全宽</text>
+
+  <!-- 中线分隔条 -->
+  <rect x="437" y="96" width="4" height="300" fill="#d0d7de"/>
+  <circle cx="439" cy="240" r="9" fill="#0969da"/>
+  <text x="439" y="244" font-size="10" fill="#ffffff" text-anchor="middle">⇄</text>
+
+  <!-- 左栏源码 -->
+  <g clip-path="url(#clipL)">
+    <g class="pane-l">
+      <text x="52" y="130" class="mono" font-size="12" fill="#0550ae"># 系统架构说明</text>
+      <text x="52" y="154" class="mono" font-size="12" fill="#57606a">```mermaid</text>
+      <text x="52" y="174" class="mono" font-size="12" fill="#24292f">graph LR</text>
+      <text x="52" y="194" class="mono" font-size="12" fill="#24292f">  A[MD 源码] --&gt; B[行号锚点]</text>
+      <text x="52" y="214" class="mono" font-size="12" fill="#24292f">  B --&gt; C[分段插值同步]</text>
+      <text x="52" y="234" class="mono" font-size="12" fill="#57606a">```</text>
+      <rect x="48" y="246" width="376" height="26" rx="4" fill="#ddf4ff"/>
+      <text x="52" y="263" class="mono" font-size="12" font-weight="600" fill="#0969da">## 核心公式与结论</text>
+      <text x="52" y="288" class="mono" font-size="12" fill="#24292f">$$E = mc^2 \quad (y = y_0 + t\Delta y)$$</text>
+      <text x="52" y="314" class="mono" font-size="12" fill="#24292f">&gt; [!TIP] 离线 KaTeX + Mermaid 同步重绘</text>
+    </g>
+  </g>
+
+  <!-- 右栏预览 -->
+  <g clip-path="url(#clipR)">
+    <g class="pane-r">
+      <text x="464" y="130" font-size="17" font-weight="700" fill="#24292f">系统架构说明</text>
+      <!-- Mermaid 示意图 -->
+      <rect x="464" y="144" width="352" height="72" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+      <rect x="478" y="164" width="84" height="32" rx="6" fill="#ddf4ff" stroke="#0969da"/>
+      <text x="520" y="184" font-size="11.5" fill="#0969da" text-anchor="middle">MD 源码</text>
+      <line x1="562" y1="180" x2="594" y2="180" stroke="#57606a" stroke-width="1.5"/>
+      <rect x="594" y="164" width="86" height="32" rx="6" fill="#ffffff" stroke="#0969da"/>
+      <text x="637" y="184" font-size="11.5" fill="#24292f" text-anchor="middle">行号锚点</text>
+      <line x1="680" y1="180" x2="710" y2="180" stroke="#57606a" stroke-width="1.5"/>
+      <rect x="710" y="164" width="94" height="32" rx="6" fill="#dafbe1" stroke="#1a7f37"/>
+      <text x="757" y="184" font-size="11.5" fill="#1a7f37" text-anchor="middle">插值同步</text>
+
+      <rect x="460" y="236" width="364" height="30" rx="5" fill="#ddf4ff"/>
+      <text x="468" y="256" font-size="15" font-weight="700" fill="#0969da">核心公式与结论</text>
+      <text x="640" y="294" font-size="15" font-style="italic" fill="#24292f" text-anchor="middle">E = mc²   (y = y₀ + t·Δy)</text>
+      <rect x="464" y="314" width="352" height="44" rx="6" fill="#dafbe1"/>
+      <rect x="464" y="314" width="4" height="44" rx="2" fill="#1a7f37"/>
+      <text x="480" y="334" font-size="11.5" font-weight="700" fill="#1a7f37">TIP</text>
+      <text x="480" y="350" font-size="11.5" fill="#24292f">离线 KaTeX + Mermaid 随浅/深色自动重绘</text>
+    </g>
+  </g>
+</svg>

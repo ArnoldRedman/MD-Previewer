@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 420" width="880" height="420" role="img" aria-label="MD Previewer Visual Shortcut Customization, Conflict Guard and Double-Tap Shift">
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    @keyframes recGlowEn {
+      0%, 100% { stroke: #0969da; fill: #ddf4ff; }
+      50%      { stroke: #0d7377; fill: #e6f6f4; }
+    }
+    @keyframes keyTapAEn {
+      0%, 18%, 32%, 100% { transform: translateY(0); fill: #ffffff; }
+      22%, 28%           { transform: translateY(3px); fill: #ddf4ff; }
+    }
+    @keyframes keyTapBEn {
+      0%, 34%, 48%, 100% { transform: translateY(0); fill: #ffffff; }
+      38%, 44%           { transform: translateY(3px); fill: #ddf4ff; }
+    }
+    @keyframes popupFadeEn {
+      0%, 40%   { opacity: 0; transform: translateY(8px); }
+      48%, 88%  { opacity: 1; transform: translateY(0); }
+      96%, 100% { opacity: 0; transform: translateY(8px); }
+    }
+    .rec-badge  { animation: recGlowEn 2s ease-in-out infinite; }
+    .shift-tap1 { animation: keyTapAEn 5.8s ease-in-out infinite; }
+    .shift-tap2 { animation: keyTapBEn 5.8s ease-in-out infinite; }
+    .qo-pop     { animation: popupFadeEn 5.8s ease-in-out infinite; }
+  </style>
+  <defs>
+    <linearGradient id="bgKeyEn" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f6f8fa"/>
+      <stop offset="100%" stop-color="#eef3f8"/>
+    </linearGradient>
+    <filter id="shKeyEn" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+
+  <rect width="880" height="420" rx="14" fill="url(#bgKeyEn)"/>
+  <g filter="url(#shKeyEn)">
+    <rect x="28" y="24" width="824" height="372" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  </g>
+
+  <path d="M28 36 a12 12 0 0 1 12 -12 h800 a12 12 0 0 1 12 12 v52 H28 z" fill="#f6f8fa"/>
+  <line x1="28" y1="88" x2="852" y2="88" stroke="#d0d7de"/>
+  <text x="48" y="53" font-size="13.5" font-weight="700" fill="#24292f">Visual Shortcut Rebinding · Conflict Checks · Double-Tap Shift</text>
+  <text x="48" y="74" font-size="11.5" fill="#57606a">Click any badge to record keys, reset per row, and bypass WebView2 accelerator hijacks</text>
+
+  <rect x="48" y="106" width="444" height="270" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+  <rect x="48" y="106" width="444" height="36" rx="10" fill="#f6f8fa"/>
+  <line x1="48" y1="142" x2="492" y2="142" stroke="#e5e8ec"/>
+  <text x="66" y="129" font-size="12" font-weight="700" fill="#24292f">Shortcut Preferences</text>
+  <text x="474" y="129" font-size="11" fill="#0969da" text-anchor="end">Reset All ↺</text>
+
+  <text x="66" y="172" font-size="12" font-weight="600" fill="#24292f">Quick Open file</text>
+  <rect class="rec-badge" x="266" y="155" width="114" height="24" rx="6" stroke-width="1.4"/>
+  <text x="323" y="171" class="mono" font-size="11" font-weight="700" fill="#0969da" text-anchor="middle">Shift+Shift</text>
+  <text x="394" y="171" font-size="12" fill="#57606a">↺</text>
+  <rect x="424" y="156" width="50" height="22" rx="6" fill="#0d7377"/><text x="449" y="171" font-size="10.5" fill="#fff" text-anchor="middle">On</text>
+
+  <line x1="66" y1="190" x2="474" y2="190" stroke="#f0f2f5"/>
+  <text x="66" y="216" font-size="12" fill="#24292f">Split view (source + preview)</text>
+  <rect x="304" y="199" width="76" height="24" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="342" y="215" class="mono" font-size="11" fill="#24292f" text-anchor="middle">Ctrl+\</text>
+  <rect x="424" y="200" width="50" height="22" rx="6" fill="#0d7377"/><text x="449" y="215" font-size="10.5" fill="#fff" text-anchor="middle">On</text>
+
+  <line x1="66" y1="234" x2="474" y2="234" stroke="#f0f2f5"/>
+  <text x="66" y="260" font-size="12" fill="#24292f">Paragraph margin bookmark</text>
+  <rect x="304" y="243" width="76" height="24" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="342" y="259" class="mono" font-size="11" fill="#24292f" text-anchor="middle">Ctrl+D</text>
+  <rect x="424" y="244" width="50" height="22" rx="6" fill="#0d7377"/><text x="449" y="259" font-size="10.5" fill="#fff" text-anchor="middle">On</text>
+
+  <rect x="66" y="286" width="408" height="32" rx="7" fill="#fff8c5" stroke="#d4a72c"/>
+  <text x="80" y="306" font-size="11" font-weight="600" fill="#7d4e00">🛡 Conflict Guard: blocks duplicate bindings &amp; typing false triggers</text>
+
+  <text x="66" y="346" font-size="11" fill="#57606a">Windows WebView2 disarms Ctrl+T / F3 / F5 browser steals</text>
+  <text x="66" y="364" font-size="11" fill="#57606a">Custom keymaps persist cleanly across launches in settings.json</text>
+
+  <rect x="514" y="106" width="318" height="270" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="673" y="132" font-size="12" font-weight="700" fill="#24292f" text-anchor="middle">Double-Tap Shift Palette</text>
+
+  <g class="shift-tap1">
+    <rect x="556" y="148" width="96" height="34" rx="7" stroke="#c8cfd8" stroke-width="1.5"/>
+    <text x="604" y="169" class="mono" font-size="12" font-weight="700" fill="#24292f" text-anchor="middle">⇧ Shift</text>
+  </g>
+  <text x="673" y="169" font-size="14" font-weight="700" fill="#6e7781" text-anchor="middle">+</text>
+  <g class="shift-tap2">
+    <rect x="694" y="148" width="96" height="34" rx="7" stroke="#c8cfd8" stroke-width="1.5"/>
+    <text x="742" y="169" class="mono" font-size="12" font-weight="700" fill="#24292f" text-anchor="middle">⇧ Shift</text>
+  </g>
+
+  <g class="qo-pop">
+    <rect x="534" y="204" width="278" height="154" rx="10" fill="#ffffff" stroke="#c8cfd8"/>
+    <rect x="534" y="204" width="278" height="34" rx="10" fill="#f6f8fa"/>
+    <line x1="534" y1="238" x2="812" y2="238" stroke="#e5e8ec"/>
+    <text x="548" y="226" class="mono" font-size="11.5" font-weight="600" fill="#0969da">Quick Open · Anywhere</text>
+    <rect x="544" y="246" width="258" height="30" rx="6" fill="#ddf4ff"/>
+    <text x="556" y="265" font-size="11.5" font-weight="600" fill="#24292f">README.md</text>
+    <text x="792" y="265" font-size="10" fill="#0969da" text-anchor="end">Open</text>
+    <text x="556" y="297" font-size="11.5" fill="#24292f">ARCHITECTURE.md</text>
+    <text x="792" y="297" font-size="10" fill="#57606a" text-anchor="end">Folder</text>
+    <text x="556" y="325" font-size="11.5" fill="#57606a">CHANGELOG.md</text>
+    <text x="792" y="325" font-size="10" fill="#57606a" text-anchor="end">Recent</text>
+  </g>
+</svg>

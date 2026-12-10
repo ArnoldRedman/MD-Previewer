@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 420" width="880" height="420" role="img" aria-label="MD Previewer 一键复制富文本、导出零脚本离线 HTML 与导出长图 PNG">
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    @keyframes pngWidthSlide {
+      0%, 40%  { transform: translateX(0); }
+      50%, 90% { transform: translateX(52px); }
+      100%     { transform: translateX(0); }
+    }
+    @keyframes pngThemeFlip {
+      0%, 44%  { opacity: 1; }
+      50%, 94% { opacity: 0; }
+      100%     { opacity: 1; }
+    }
+    @keyframes copyBadge {
+      0%, 100% { transform: scale(1); }
+      50%      { transform: scale(1.04); }
+    }
+    .png-knob  { animation: pngWidthSlide 6.4s ease-in-out infinite; }
+    .png-light { animation: pngThemeFlip 6.4s ease-in-out infinite; }
+    .rich-ok   { animation: copyBadge 2.6s ease-in-out infinite; transform-origin: 170px 338px; }
+  </style>
+  <defs>
+    <linearGradient id="bgExpZh" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f6f8fa"/>
+      <stop offset="100%" stop-color="#edf2f7"/>
+    </linearGradient>
+    <filter id="shExpZh" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+
+  <rect width="880" height="420" rx="14" fill="url(#bgExpZh)"/>
+  <g filter="url(#shExpZh)">
+    <rect x="28" y="24" width="824" height="372" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  </g>
+
+  <path d="M28 36 a12 12 0 0 1 12 -12 h800 a12 12 0 0 1 12 12 v52 H28 z" fill="#f6f8fa"/>
+  <line x1="28" y1="88" x2="852" y2="88" stroke="#d0d7de"/>
+  <text x="48" y="53" font-size="13.5" font-weight="700" fill="#24292f">一站式导出工坊 · 富文本 / 离线 HTML / 长图 PNG</text>
+  <text x="48" y="74" font-size="11.5" fill="#57606a">零新增依赖与二进制膨胀 · 内置 KaTeX/SVG 保留与安全防污染光栅化</text>
+
+  <!-- 卡片 1：复制富文本 -->
+  <rect x="46" y="106" width="248" height="270" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="64" y="132" font-size="13" font-weight="700" fill="#24292f">1. 复制富文本</text>
+  <text x="64" y="150" font-size="11" fill="#57606a">直贴公众号 / 飞书 / Word</text>
+  <rect x="62" y="164" width="216" height="140" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="74" y="186" font-size="11.5" font-weight="700" fill="#24292f">计算配色内联写入</text>
+  <rect x="74" y="198" width="192" height="58" rx="6" fill="#f6f8fa" stroke="#e5e8ec"/>
+  <text x="84" y="218" class="mono" font-size="10.5" fill="#cf222e">pub fn</text>
+  <text x="128" y="218" class="mono" font-size="10.5" fill="#8250df"> export</text>
+  <text x="172" y="218" class="mono" font-size="10.5" fill="#24292f">() {</text>
+  <text x="94" y="236" class="mono" font-size="10.5" fill="#0550ae">color</text>
+  <text x="130" y="236" class="mono" font-size="10.5" fill="#24292f">: rgb(207,34,46)</text>
+  <text x="74" y="276" font-size="10.5" fill="#57606a">自动剥离复制/书签按钮</text>
+  <text x="74" y="292" font-size="10.5" fill="#57606a">解包 search/word 高亮 mark</text>
+  <g class="rich-ok">
+    <rect x="92" y="322" width="156" height="32" rx="16" fill="#1a7f37"/>
+    <text x="170" y="343" font-size="11.5" font-weight="600" fill="#ffffff" text-anchor="middle">✓ 富文本已复制</text>
+  </g>
+
+  <!-- 卡片 2：导出离线 HTML -->
+  <rect x="316" y="106" width="248" height="270" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="334" y="132" font-size="13" font-weight="700" fill="#24292f">2. 导出离线 HTML</text>
+  <text x="334" y="150" font-size="11" fill="#57606a">零脚本单文件 · 永久可读</text>
+  <rect x="332" y="164" width="216" height="140" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="346" y="188" class="mono" font-size="11" font-weight="700" fill="#0969da">&lt;!DOCTYPE html&gt;</text>
+  <rect x="346" y="200" width="94" height="22" rx="6" fill="#dafbe1"/><text x="393" y="215" font-size="10.5" font-weight="600" fill="#1a7f37" text-anchor="middle">0 &lt;script&gt;</text>
+  <rect x="446" y="200" width="88" height="22" rx="6" fill="#ddf4ff"/><text x="490" y="215" font-size="10.5" font-weight="600" fill="#0969da" text-anchor="middle">浅/深自适应</text>
+  <rect x="346" y="232" width="188" height="58" rx="6" fill="#f6f8fa" stroke="#e5e8ec"/>
+  <text x="358" y="252" font-size="10.5" fill="#24292f">• 按需打包 KaTeX 样式表</text>
+  <text x="358" y="272" font-size="10.5" fill="#24292f">• 内嵌矢量 Mermaid &amp; 调色板</text>
+  <rect x="362" y="322" width="156" height="32" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="440" y="343" class="mono" font-size="11" font-weight="600" fill="#24292f" text-anchor="middle">report.html</text>
+
+  <!-- 卡片 3：导出长图 PNG -->
+  <rect x="586" y="106" width="248" height="270" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="604" y="132" font-size="13" font-weight="700" fill="#24292f">3. 导出长图 PNG</text>
+  <text x="604" y="150" font-size="11" fill="#57606a">三档宽幅 × 自动/浅/深主题</text>
+
+  <rect x="602" y="164" width="216" height="30" rx="7" fill="#ffffff" stroke="#d0d7de"/>
+  <rect class="png-knob" x="606" y="168" width="52" height="22" rx="5" fill="#0d7377"/>
+  <text x="632" y="183" font-size="10.5" font-weight="600" fill="#24292f" text-anchor="middle">480</text>
+  <text x="684" y="183" font-size="10.5" font-weight="600" fill="#0d7377" text-anchor="middle">820</text>
+  <text x="738" y="183" font-size="10.5" font-weight="600" fill="#57606a" text-anchor="middle">1080</text>
+  <text x="790" y="183" font-size="10" fill="#6e7781" text-anchor="middle">px</text>
+
+  <!-- 深浅预览底层与浅色顶层淡入淡出 -->
+  <rect x="602" y="204" width="216" height="100" rx="8" fill="#0d1117" stroke="#30363d"/>
+  <text x="616" y="226" font-size="11.5" font-weight="700" fill="#f0f6fc">长图输出 (Dark)</text>
+  <rect x="616" y="238" width="166" height="8" rx="4" fill="#30363d"/>
+  <rect x="616" y="254" width="184" height="34" rx="5" fill="#161b22" stroke="#30363d"/>
+  <text x="626" y="275" class="mono" font-size="10" fill="#58a6ff">Canvas 防污染安全光栅化</text>
+
+  <g class="png-light">
+    <rect x="602" y="204" width="216" height="100" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="616" y="226" font-size="11.5" font-weight="700" fill="#24292f">长图输出 (Light)</text>
+    <rect x="616" y="238" width="166" height="8" rx="4" fill="#d0d7de"/>
+    <rect x="616" y="254" width="184" height="34" rx="5" fill="#f6f8fa" stroke="#d0d7de"/>
+    <text x="626" y="275" class="mono" font-size="10" fill="#0969da">2× 高清长图 PNG 导出</text>
+  </g>
+
+  <rect x="632" y="322" width="156" height="32" rx="8" fill="#0969da"/>
+  <text x="710" y="343" class="mono" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">share-long.png</text>
+</svg>

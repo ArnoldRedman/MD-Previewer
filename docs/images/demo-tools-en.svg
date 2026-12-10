@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 420" width="880" height="420" role="img" aria-label="MD Previewer Quick Open with Pinyin, hover-peek sidebar, margin bookmarks, and HTML/PNG/Rich Text export">
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    @keyframes peekSlide {
+      0%, 15%   { transform: translateX(-180px); opacity: 0; }
+      25%, 70%  { transform: translateX(0); opacity: 1; }
+      82%, 100% { transform: translateX(-180px); opacity: 0; }
+    }
+    @keyframes bmPulse {
+      0%, 100% { fill-opacity: 1; }
+      50%      { fill-opacity: 0.45; }
+    }
+    .peek-panel { animation: peekSlide 6s ease-in-out infinite; }
+    .bm-bar     { animation: bmPulse 2.4s ease-in-out infinite; }
+  </style>
+  <defs>
+    <linearGradient id="bgT" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f6f8fa"/>
+      <stop offset="100%" stop-color="#edf2f7"/>
+    </linearGradient>
+    <clipPath id="winClip"><rect x="28" y="24" width="824" height="372" rx="12"/></clipPath>
+    <filter id="shT" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#0f172a" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+
+  <rect width="880" height="420" rx="14" fill="url(#bgT)"/>
+  <g filter="url(#shT)">
+    <rect x="28" y="24" width="824" height="372" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  </g>
+
+  <g clip-path="url(#winClip)">
+    <rect x="28" y="24" width="824" height="44" fill="#f6f8fa"/>
+    <line x1="28" y1="68" x2="852" y2="68" stroke="#d0d7de"/>
+    <text x="52" y="51" font-size="13" font-weight="700" fill="#24292f">Workflow Boosters: Edge Peek · Pinyin Quick Open · Bookmarks · Export</text>
+
+    <rect x="642" y="32" width="194" height="106" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="656" y="56" font-size="12" font-weight="600" fill="#0969da">⬇ Export / Copy Rich Text</text>
+    <line x1="642" y1="66" x2="836" y2="66" stroke="#e5e8ec"/>
+    <text x="656" y="86" font-size="11.5" fill="#24292f">Copy Rich Text (Feishu / Word)</text>
+    <text x="656" y="106" font-size="11.5" fill="#24292f">Export Standalone HTML</text>
+    <text x="656" y="126" font-size="11.5" fill="#24292f">Export Long Image (PNG)</text>
+
+    <rect class="bm-bar" x="234" y="104" width="3.5" height="34" rx="2" fill="#0969da"/>
+    <text x="248" y="118" font-size="14" font-weight="700" fill="#24292f">2. Architecture &amp; Key Tradeoffs</text>
+    <text x="248" y="138" font-size="12" fill="#57606a">Press Ctrl+D or click the margin bookmark — .md files stay untouched.</text>
+
+    <g filter="url(#shT)">
+      <rect x="248" y="164" width="460" height="206" rx="10" fill="#ffffff" stroke="#c8cfd8"/>
+    </g>
+    <rect x="248" y="164" width="460" height="40" rx="10" fill="#f6f8fa"/>
+    <line x1="248" y1="204" x2="708" y2="204" stroke="#d0d7de"/>
+    <text x="266" y="189" class="mono" font-size="13.5" font-weight="600" fill="#0969da">Ctrl+T: jgsj</text>
+    <text x="692" y="189" font-size="11" fill="#6e7781" text-anchor="end">Fuzzy + Pinyin initials</text>
+
+    <rect x="256" y="214" width="444" height="36" rx="6" fill="#ddf4ff"/>
+    <text x="270" y="237" font-size="13" font-weight="600" fill="#0969da">架构设计.md</text>
+    <text x="606" y="237" font-size="11" fill="#0969da" text-anchor="end">docs/design</text>
+    <rect x="618" y="222" width="68" height="20" rx="10" fill="#ffffff"/>
+    <text x="652" y="236" font-size="10.5" font-weight="600" fill="#0969da" text-anchor="middle">Open</text>
+
+    <text x="270" y="276" font-size="12.5" fill="#24292f">architecture.md</text>
+    <text x="606" y="276" font-size="11" fill="#6e7781" text-anchor="end">docs/</text>
+    <rect x="618" y="261" width="68" height="20" rx="10" fill="#f6f8fa"/>
+    <text x="652" y="275" font-size="10.5" fill="#57606a" text-anchor="middle">Folder</text>
+
+    <text x="270" y="314" font-size="12.5" fill="#24292f">changelog-notes.md</text>
+    <text x="606" y="314" font-size="11" fill="#6e7781" text-anchor="end">recent</text>
+    <rect x="618" y="299" width="68" height="20" rx="10" fill="#f6f8fa"/>
+    <text x="652" y="313" font-size="10.5" fill="#57606a" text-anchor="middle">Recent</text>
+
+    <rect x="248" y="342" width="460" height="28" rx="0" fill="#f6f8fa"/>
+    <text x="266" y="360" font-size="11" fill="#6e7781">↑↓ Select · Enter Open · Esc Close · Custom keybindings + Shift×2</text>
+
+    <g class="peek-panel" filter="url(#shT)">
+      <rect x="28" y="68" width="184" height="328" fill="#f6f8fa" stroke="#d0d7de"/>
+      <text x="42" y="92" font-size="11.5" font-weight="700" fill="#24292f">Peek Outline &amp; Marks</text>
+      <text x="42" y="114" font-size="10.5" font-weight="600" fill="#6e7781">Bookmarks (2)</text>
+      <rect x="36" y="122" width="168" height="24" rx="5" fill="#ddf4ff"/>
+      <text x="46" y="138" font-size="11" fill="#0969da">🔖 2. Architecture</text>
+      <text x="46" y="162" font-size="11" fill="#24292f">🔖 4. Benchmarks</text>
+      <line x1="36" y1="176" x2="204" y2="176" stroke="#d0d7de"/>
+      <text x="42" y="196" font-size="10.5" font-weight="600" fill="#6e7781">Outline</text>
+      <text x="42" y="220" font-size="11.5" fill="#24292f">1. Background</text>
+      <text x="42" y="244" font-size="11.5" font-weight="600" fill="#0969da">2. Architecture</text>
+      <text x="42" y="268" font-size="11.5" fill="#24292f">3. Security</text>
+      <text x="42" y="376" font-size="10" fill="#6e7781">Auto-hides on mouse leave</text>
+    </g>
+  </g>
+</svg>

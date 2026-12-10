@@ -5,11 +5,19 @@
 [![CI](https://github.com/ArnoldRedman/md-preview/actions/workflows/ci.yml/badge.svg)](https://github.com/ArnoldRedman/md-preview/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A small, local-first Markdown reader and quick editor built with Rust and the system WebView. It does not bundle Chromium or Electron: the portable build is about 3.5 MB and the installer about 4.3 MB.
+A small, local-first Markdown reader and quick editor built with Rust and the system WebView. It does not bundle Chromium or Electron: the portable build is about 3.7 MB and the installer about 4.5 MB.
 
 ![MD Previewer icon](docs/icon.png)
 
 ## Screenshots
+
+### Interactive Feature Demos (Pure SVG / CSS)
+
+| Anchor Split Sync & Widths (`v1.9.0`) | Pinyin Search, Edge Peek & Bookmarks (`v1.9.0`) | Export Studio: Rich / HTML / PNG (`v1.9.0`) |
+| :---: | :---: | :---: |
+| <img src="docs/images/demo-split-en.svg" alt="Anchor-synced split scroll and reading width demo" width="290" /> | <img src="docs/images/demo-tools-en.svg" alt="Pinyin search, left-edge peek and margin bookmarks demo" width="290" /> | <img src="docs/images/demo-export-en.svg" alt="Rich text copy, offline HTML and long PNG export demo" width="290" /> |
+| **Instant Launch & Structured Views (`v1.8.0–v1.8.1`)** | **Reading Palettes, YAML Cards & CLI (`v1.8.1`)** | **Shortcut Rebinding & Double-Tap Shift (`v1.8.2`)** |
+| <img src="docs/images/demo-speed-en.svg" alt="Lightweight native architecture and JSON/CSV views demo" width="290" /> | <img src="docs/images/demo-palettes-en.svg" alt="Reading palettes, YAML frontmatter card and CLI piping demo" width="290" /> | <img src="docs/images/demo-shortcuts-en.svg" alt="Visual shortcut customization and double-tap Shift demo" width="290" /> |
 
 ### Preview Mode
 ![MD Previewer Preview](docs/preview.png)
@@ -25,14 +33,16 @@ A small, local-first Markdown reader and quick editor built with Rust and the sy
 - Opens Markdown and text files (`.txt`, `.json`, `.csv`, `.tsv`, `.toml`, `.yaml`, `.log`, source code, files without an extension) from the command line, file picker, drag and drop, OS file associations, or stdin piping (`md-previewer -` creates a temporary preview cleaned up on exit; `--wait` launches an isolated window that exits once passed tabs close); binary files are refused.
 - Structured & plain-text rendering: YAML Frontmatter renders as collapsible property cards (both desktop and mobile); `.json` opens as a collapsible tree and `.csv`/`.tsv` parse per RFC 4180 with sticky headers, each with one-click Tree/Table ↔ Source toggling; other non-Markdown text uses clean monospace layout, configurable in settings.
 - Document encoding detection, conversion, and Save As: displays the active encoding in the top-right, reopens the file as UTF-8, UTF-8 BOM, GBK / ANSI, UTF-16 LE, or UTF-16 BE to fix mojibake, converts the file to any of them in place (with a confirmation when characters would be lost), and saves a copy elsewhere with Ctrl/Cmd+Shift+S.
-- Side-by-side split view: source editor on the left, live preview on the right, with a clean Rider-style divider line and centered split button.
-- Rider-style tabs & Quick Open: supports pinned tabs across restarts, batch closing (left/right/all), `Ctrl/Cmd+Shift+T` tab reopen, and a `Ctrl/Cmd+T` Quick Open palette (aggregating open tabs, workspace files, and recent history); opening another file from Windows Explorer reuses the running window.
+- Side-by-side split view: source editor on the left, live preview on the right, with a clean Rider-style divider line, centered split button, and bidirectional source-line anchor scroll sync across diagrams, tables, and math blocks.
+- Rider-style tabs & Quick Open: supports pinned tabs across restarts, batch closing (left/right/all), `Ctrl/Cmd+Shift+T` tab reopen, and a `Ctrl/Cmd+T` Quick Open palette (aggregating open tabs, workspace files, and recent history with Chinese Pinyin / initials fuzzy matching); opening another file from Windows Explorer reuses the running window.
 - Windows tab tear-off: a floating tab preview follows the pointer, including outside the application. Drop outside the source tab bar (including in the document area) to open it separately, or onto another window's highlighted tab bar to merge it. Unsaved text, editing mode, selection, reading position, and zoom travel with the tab; Escape cancels. Dragging the only tab into empty space moves its window. Session restore combines remaining windows' files into one window.
 - Tab context menu: pin tabs, batch close, copy path, and reveal the file in Explorer or Finder.
-- Rider-style collapsible left sidebar: lazy-loaded directory tree (natural sorting, live filter, locate active file, new file/folder, `F2` rename, trash delete), recent files, and a Table of Contents (TOC Outline) for quick anchor navigation; drag its right edge to resize (180–560px, `Ctrl/Cmd+B` toggles it), and the width is remembered across launches.
+- Rider-style collapsible left sidebar: lazy-loaded directory tree (natural sorting, live filename & Pinyin/initials filter, locate active file, new file/folder, `F2` rename, trash delete), recent files, and a Table of Contents (TOC Outline) for quick anchor navigation; drag its right edge to resize (180–560px, `Ctrl/Cmd+B` toggles it), and the width is remembered across launches, and hover the left window edge while collapsed to peek without shifting layout.
+- Non-invasive paragraph margin bookmarks: hover any preview block to toggle a margin bookmark button (or press `Ctrl/Cmd+D` for the viewport top block); bookmarks appear at the top of the Outline panel and persist locally by block index + excerpt without modifying `.md` files.
+- One-click export & share: Copy Rich Text (inline typography + syntax highlight colors ready for Word/Feishu/WeChat), Export zero-script standalone offline HTML, and Export Long PNG (`480 / 820 / 1080px` width × Auto/Light/Dark theme).
 - One-click copy buttons on code blocks across desktop and mobile previews.
 - Image lightbox viewer with click-to-zoom, mouse drag panning, and zoom controls.
-- Settings panel for appearance (System / Light / Dark), reading palettes (Default / Sepia / Slate), window reuse, tab accumulation mode, word wrap toggle, visual shortcut customization (click any key badge to rebind, supports Rider-style double-tap `Shift`, conflict validation, per-shortcut disable toggles, and one-click reset), run log viewing and clearing, and manual check for updates.
+- Settings panel for appearance (System / Light / Dark), reading palettes (Default / Sepia / Slate), reading column width (Narrow 680px / Standard 820px / Wide 1080px / Full), window reuse, tab accumulation mode, word wrap toggle, visual shortcut customization (click any key badge to rebind, supports Rider-style double-tap `Shift`, conflict validation, per-shortcut disable toggles, and one-click reset), run log viewing and clearing, and manual check for updates.
 - Automatic update checks: silent check after startup and periodic 4-hour background polling via GitHub Releases, with an update badge, release notes dialog, in-app background download with real-time progress, and seamless one-click in-place update restart without console windows. The downloaded asset matches the platform and install form: the portable exe or Setup installer on Windows, `tar.gz` or `.deb` on Linux. Update checks and downloads go through the gh-proxy.com mirror by default, since direct GitHub access is unreliable in mainland China; the settings panel can turn the mirror off.
 - Includes an author mode that adds copy buttons for the chapter heading line, the title without its chapter number, and the whole body.
 - Reloads previews when another editor changes the file.

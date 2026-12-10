@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 420" width="880" height="420" role="img" aria-label="MD Previewer Export Studio: Rich Text Copy, Zero-Script Offline HTML, and Long PNG">
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    @keyframes pngWidthSlideEn {
+      0%, 40%  { transform: translateX(0); }
+      50%, 90% { transform: translateX(52px); }
+      100%     { transform: translateX(0); }
+    }
+    @keyframes pngThemeFlipEn {
+      0%, 44%  { opacity: 1; }
+      50%, 94% { opacity: 0; }
+      100%     { opacity: 1; }
+    }
+    @keyframes copyBadgeEn {
+      0%, 100% { transform: scale(1); }
+      50%      { transform: scale(1.04); }
+    }
+    .png-knob  { animation: pngWidthSlideEn 6.4s ease-in-out infinite; }
+    .png-light { animation: pngThemeFlipEn 6.4s ease-in-out infinite; }
+    .rich-ok   { animation: copyBadgeEn 2.6s ease-in-out infinite; transform-origin: 170px 338px; }
+  </style>
+  <defs>
+    <linearGradient id="bgExpEn" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f6f8fa"/>
+      <stop offset="100%" stop-color="#edf2f7"/>
+    </linearGradient>
+    <filter id="shExpEn" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+
+  <rect width="880" height="420" rx="14" fill="url(#bgExpEn)"/>
+  <g filter="url(#shExpEn)">
+    <rect x="28" y="24" width="824" height="372" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  </g>
+
+  <path d="M28 36 a12 12 0 0 1 12 -12 h800 a12 12 0 0 1 12 12 v52 H28 z" fill="#f6f8fa"/>
+  <line x1="28" y1="88" x2="852" y2="88" stroke="#d0d7de"/>
+  <text x="48" y="53" font-size="13.5" font-weight="700" fill="#24292f">Export Studio · Rich Text / Offline HTML / Long PNG</text>
+  <text x="48" y="74" font-size="11.5" fill="#57606a">Zero extra crates or runtime bloat · conditional KaTeX &amp; taint-safe rasterization</text>
+
+  <rect x="46" y="106" width="248" height="270" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="64" y="132" font-size="13" font-weight="700" fill="#24292f">1. Copy Rich Text</text>
+  <text x="64" y="150" font-size="11" fill="#57606a">Paste directly into Word / Feishu</text>
+  <rect x="62" y="164" width="216" height="140" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="74" y="186" font-size="11.5" font-weight="700" fill="#24292f">Inline Computed Styles</text>
+  <rect x="74" y="198" width="192" height="58" rx="6" fill="#f6f8fa" stroke="#e5e8ec"/>
+  <text x="84" y="218" class="mono" font-size="10.5" fill="#cf222e">pub fn</text>
+  <text x="128" y="218" class="mono" font-size="10.5" fill="#8250df"> export</text>
+  <text x="172" y="218" class="mono" font-size="10.5" fill="#24292f">() {</text>
+  <text x="94" y="236" class="mono" font-size="10.5" fill="#0550ae">color</text>
+  <text x="130" y="236" class="mono" font-size="10.5" fill="#24292f">: rgb(207,34,46)</text>
+  <text x="74" y="276" font-size="10.5" fill="#57606a">Strips copy &amp; gutter UI controls</text>
+  <text x="74" y="292" font-size="10.5" fill="#57606a">Unwraps search/word marks cleanly</text>
+  <g class="rich-ok">
+    <rect x="92" y="322" width="156" height="32" rx="16" fill="#1a7f37"/>
+    <text x="170" y="343" font-size="11.5" font-weight="600" fill="#ffffff" text-anchor="middle">✓ Rich text copied</text>
+  </g>
+
+  <rect x="316" y="106" width="248" height="270" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="334" y="132" font-size="13" font-weight="700" fill="#24292f">2. Standalone HTML</text>
+  <text x="334" y="150" font-size="11" fill="#57606a">Zero-script single-file archive</text>
+  <rect x="332" y="164" width="216" height="140" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="346" y="188" class="mono" font-size="11" font-weight="700" fill="#0969da">&lt;!DOCTYPE html&gt;</text>
+  <rect x="346" y="200" width="94" height="22" rx="6" fill="#dafbe1"/><text x="393" y="215" font-size="10.5" font-weight="600" fill="#1a7f37" text-anchor="middle">0 &lt;script&gt;</text>
+  <rect x="446" y="200" width="88" height="22" rx="6" fill="#ddf4ff"/><text x="490" y="215" font-size="10.5" font-weight="600" fill="#0969da" text-anchor="middle">Auto Dark</text>
+  <rect x="346" y="232" width="188" height="58" rx="6" fill="#f6f8fa" stroke="#e5e8ec"/>
+  <text x="358" y="252" font-size="10.5" fill="#24292f">• Conditional KaTeX CSS bundling</text>
+  <text x="358" y="272" font-size="10.5" fill="#24292f">• Inline SVG diagrams &amp; palette</text>
+  <rect x="362" y="322" width="156" height="32" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="440" y="343" class="mono" font-size="11" font-weight="600" fill="#24292f" text-anchor="middle">report.html</text>
+
+  <rect x="586" y="106" width="248" height="270" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="604" y="132" font-size="13" font-weight="700" fill="#24292f">3. Long PNG Image</text>
+  <text x="604" y="150" font-size="11" fill="#57606a">3 widths × Auto / Light / Dark</text>
+
+  <rect x="602" y="164" width="216" height="30" rx="7" fill="#ffffff" stroke="#d0d7de"/>
+  <rect class="png-knob" x="606" y="168" width="52" height="22" rx="5" fill="#0d7377"/>
+  <text x="632" y="183" font-size="10.5" font-weight="600" fill="#24292f" text-anchor="middle">480</text>
+  <text x="684" y="183" font-size="10.5" font-weight="600" fill="#0d7377" text-anchor="middle">820</text>
+  <text x="738" y="183" font-size="10.5" font-weight="600" fill="#57606a" text-anchor="middle">1080</text>
+  <text x="790" y="183" font-size="10" fill="#6e7781" text-anchor="middle">px</text>
+
+  <rect x="602" y="204" width="216" height="100" rx="8" fill="#0d1117" stroke="#30363d"/>
+  <text x="616" y="226" font-size="11.5" font-weight="700" fill="#f0f6fc">Long PNG (Dark Theme)</text>
+  <rect x="616" y="238" width="166" height="8" rx="4" fill="#30363d"/>
+  <rect x="616" y="254" width="184" height="34" rx="5" fill="#161b22" stroke="#30363d"/>
+  <text x="626" y="275" class="mono" font-size="10" fill="#58a6ff">Taint-safe Canvas rasterization</text>
+
+  <g class="png-light">
+    <rect x="602" y="204" width="216" height="100" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+    <text x="616" y="226" font-size="11.5" font-weight="700" fill="#24292f">Long PNG (Light Theme)</text>
+    <rect x="616" y="238" width="166" height="8" rx="4" fill="#d0d7de"/>
+    <rect x="616" y="254" width="184" height="34" rx="5" fill="#f6f8fa" stroke="#d0d7de"/>
+    <text x="626" y="275" class="mono" font-size="10" fill="#0969da">Crisp 2× HiDPI PNG export</text>
+  </g>
+
+  <rect x="632" y="322" width="156" height="32" rx="8" fill="#0969da"/>
+  <text x="710" y="343" class="mono" font-size="11" font-weight="600" fill="#ffffff" text-anchor="middle">share-long.png</text>
+</svg>
