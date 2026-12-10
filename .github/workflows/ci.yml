@@ -83,9 +83,10 @@ jobs:
   build-linux:
     # 同一个 Linux 打包脚本按宿主架构产出 x64 / arm64 资产
     strategy:
+      fail-fast: false
       matrix:
         include:
-          - runner: ubuntu-latest
+          - runner: ubuntu-24.04
             arch: x64
           - runner: ubuntu-24.04-arm
             arch: arm64
