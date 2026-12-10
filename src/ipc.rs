@@ -58,6 +58,8 @@ pub(crate) enum IpcMessage {
     },
     SaveAs(String),
     Save(String),
+    ExportHtml(String),
+    ExportImage(String),
     /// 关窗前请求页面保存，页面发现没有脏内容时回这条，事件循环据此继续退出
     SaveSkipped,
     DirtyChanged(bool),
@@ -82,6 +84,13 @@ pub(crate) enum IpcMessage {
         /// 旧消息格式没有这一段，缺省表示这次不记缩放
         zoom: Option<f64>,
     },
+    /// 切换当前文档的段落书签
+    ToggleBookmark {
+        block_index: usize,
+        excerpt: String,
+    },
+    /// 从大纲移除指定 ID 的段落书签
+    RemoveBookmark(String),
     ExternalChangeResolved {
         dirty: bool,
     },
@@ -164,6 +173,12 @@ pub(crate) fn parse_ipc_message(body: &str) -> Option<IpcMessage> {
     if let Some(content) = body.strip_prefix("save-as\n") {
         return Some(IpcMessage::SaveAs(content.to_string()));
     }
+    if let Some(html) = body.strip_prefix("export-html\n") {
+        return Some(IpcMessage::ExportHtml(html.to_string()));
+    }
+    if let Some(png_b64) = body.strip_prefix("export-image\n") {
+        return Some(IpcMessage::ExportImage(png_b64.to_string()));
+    }
     let (prefix, rest) = body.split_once(':')?;
     let message = match prefix {
         "log-error" => IpcMessage::LogError(rest.to_string()),
@@ -233,6 +248,14 @@ pub(crate) fn parse_ipc_message(body: &str) -> Option<IpcMessage> {
                 zoom: fields.next().and_then(|zoom| zoom.parse().ok()),
             }
         }
+        "toggle-bookmark" => {
+            let (idx_raw, excerpt) = rest.split_once('\n')?;
+            IpcMessage::ToggleBookmark {
+                block_index: idx_raw.parse().ok()?,
+                excerpt: excerpt.to_string(),
+            }
+        }
+        "remove-bookmark" => IpcMessage::RemoveBookmark(rest.to_string()),
         // 标签 id 和缩放一起报来：缩放要记在真正被调过缩放的那个文档上
         "reading-zoom" => {
             let (tab_id, zoom) = rest.split_once(':')?;

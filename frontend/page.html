@@ -45,6 +45,7 @@
 	    <div class="sidebar-footer" id="sidebar-footer" style="display:none;"><button type="button" class="sidebar-clear" id="sidebar-clear-recent">{{recent_clear_all}}</button></div>
 	  </div>
 	</aside>
+	<div id="sidebar-peek-edge" class="sidebar-peek-edge" aria-hidden="true"></div>
 	<div id="topbar">
 	<div class="toolbar sidebar-toggle">
 	  <button id="btn-sidebar" title="{{btn_sidebar}}" aria-label="{{btn_sidebar}}"></button>
@@ -56,6 +57,14 @@
 	  <button id="btn-toggle" title="{{btn_edit}}" aria-label="{{btn_edit}}"></button>
 	  <button id="btn-split" title="{{btn_split}}" aria-label="{{btn_split}}"></button>
 	  <button id="btn-print" title="{{btn_print}}" aria-label="{{btn_print}}"></button>
+	  <div class="export-control" id="export-control">
+	    <button id="btn-export" type="button" title="{{btn_export}}" aria-label="{{btn_export}}"></button>
+	    <div class="export-popover" id="export-popover" role="menu">
+	      <button type="button" class="export-option" id="btn-copy-rich">{{btn_copy_rich}}</button>
+	      <button type="button" class="export-option" id="btn-export-html">{{btn_export_html}}</button>
+	      <button type="button" class="export-option" id="btn-export-image">{{btn_export_image}}</button>
+	    </div>
+	  </div>
 	  <div class="zoom-control" id="zoom-control">
 	    <button id="btn-zoom" title="{{btn_zoom}}" aria-label="{{btn_zoom}}"></button>
 	    <div class="zoom-popover">
@@ -119,6 +128,15 @@
 	              <button type="button" data-setting="palette" data-value="default" aria-pressed="true">{{set_palette_default}}</button>
 	              <button type="button" data-setting="palette" data-value="sepia" aria-pressed="false">{{set_palette_sepia}}</button>
 	              <button type="button" data-setting="palette" data-value="slate" aria-pressed="false">{{set_palette_slate}}</button>
+	            </div>
+	          </div>
+	          <div class="settings-row">
+	            <span class="settings-label">{{set_reading_width}}</span>
+	            <div class="settings-seg">
+	              <button type="button" data-setting="reading-width" data-value="narrow" aria-pressed="false">{{set_width_narrow}}</button>
+	              <button type="button" data-setting="reading-width" data-value="standard" aria-pressed="true">{{set_width_standard}}</button>
+	              <button type="button" data-setting="reading-width" data-value="wide" aria-pressed="false">{{set_width_wide}}</button>
+	              <button type="button" data-setting="reading-width" data-value="full" aria-pressed="false">{{set_width_full}}</button>
 	            </div>
 	          </div>
 	          <div class="settings-row">
@@ -277,6 +295,13 @@
 	              </div>
 	            </div>
 	            <div class="shortcut-row">
+	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_toggle_bookmark}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="toggle-bookmark">Ctrl+D</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="toggle-bookmark" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
+	              <div class="settings-seg">
+	                <button type="button" data-shortcut-toggle="toggle-bookmark" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                <button type="button" data-shortcut-toggle="toggle-bookmark" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	              </div>
+	            </div>
+	            <div class="shortcut-row">
 	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_escape}}</span><kbd class="shortcut-key">Esc</kbd></div>
 	              <div class="settings-seg">
 	                <button type="button" data-shortcut-toggle="escape" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
@@ -354,6 +379,34 @@
 	  <button type="button" class="context-menu-item" data-recent-action="remove">{{recent_menu_remove}}</button>
 	</div>
 	<div id="sidebar-tooltip" class="sidebar-tooltip" style="display:none;" role="tooltip"></div>
+	<button type="button" id="bm-gutter-btn" class="bm-gutter-btn" style="display:none;" aria-pressed="false"></button>
+	<div id="export-image-modal" class="input-modal export-image-modal" style="display:none;" role="dialog" aria-modal="true" aria-label="{{export_image_title}}">
+	  <div class="input-modal-backdrop" id="export-image-backdrop"></div>
+	  <div class="input-modal-dialog export-image-dialog">
+	    <div class="input-modal-title">{{export_image_title}}</div>
+	    <div class="settings-row">
+	      <span class="settings-label">{{export_image_width}}</span>
+	      <div class="settings-seg export-seg">
+	        <button type="button" data-export-width="480" aria-pressed="false">{{export_width_compact}}</button>
+	        <button type="button" data-export-width="820" aria-pressed="true">{{export_width_standard}}</button>
+	        <button type="button" data-export-width="1080" aria-pressed="false">{{export_width_wide}}</button>
+	      </div>
+	    </div>
+	    <div class="settings-row">
+	      <span class="settings-label">{{export_image_theme}}</span>
+	      <div class="settings-seg export-seg">
+	        <button type="button" data-export-theme="auto" aria-pressed="true">{{export_theme_auto}}</button>
+	        <button type="button" data-export-theme="light" aria-pressed="false">{{export_theme_light}}</button>
+	        <button type="button" data-export-theme="dark" aria-pressed="false">{{export_theme_dark}}</button>
+	      </div>
+	    </div>
+	    <div class="input-modal-actions">
+	      <button type="button" class="update-btn-secondary" id="export-image-cancel">{{modal_cancel}}</button>
+	      <button type="button" class="update-btn-primary" id="export-image-confirm">{{export_image_confirm}}</button>
+	    </div>
+	  </div>
+	</div>
+	<div id="mdp-toast" class="mdp-toast" role="status" aria-live="polite" style="display:none;"></div>
 	<div id="lightbox" class="lightbox" style="display:none;" role="dialog" aria-modal="true">
 	  <div class="lightbox-backdrop"></div>
 	  <div class="lightbox-toolbar">

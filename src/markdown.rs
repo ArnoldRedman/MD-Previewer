@@ -28,16 +28,41 @@ pub(crate) fn md_to_html_with_base(md: &str, base_dir: Option<&Path>) -> String 
     let (front_matter, markdown) = split_yaml_front_matter(md)
         .map(|(metadata, body)| (Some(metadata), body))
         .unwrap_or((None, md));
+    let front_matter_line_offset = md[..md.len() - markdown.len()]
+        .bytes()
+        .filter(|&b| b == b'\n')
+        .count();
+    let newline_offsets: Vec<usize> = markdown
+        .bytes()
+        .enumerate()
+        .filter_map(|(idx, byte)| (byte == b'\n').then_some(idx))
+        .collect();
     let opts = Options::ENABLE_TABLES
         | Options::ENABLE_STRIKETHROUGH
         | Options::ENABLE_TASKLISTS
         | Options::ENABLE_HEADING_ATTRIBUTES
         | Options::ENABLE_MATH
         | Options::ENABLE_GFM;
-    let parser = Parser::new_ext(markdown, opts);
-    // 过滤必须在 add_mark_highlights 之前，它自己注入的 <mark> 不能被当成用户 HTML 处理
+    let mut raw_events = Vec::new();
+    let mut top_block_lines = Vec::new();
+    let mut depth = 0usize;
+    for (event, range) in Parser::new_ext(markdown, opts).into_offset_iter() {
+        if depth == 0 && matches!(event, MdEvent::Start(_)) {
+            let line =
+                front_matter_line_offset + newline_offsets.partition_point(|&nl| nl < range.start);
+            top_block_lines.push(line);
+        }
+        match event {
+            MdEvent::Start(_) => depth += 1,
+            MdEvent::End(_) => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        raw_events.push(event);
+    }
+    // 过滤必须在 add_mark_highlights 之前，它自己注入的 <mark> 不能被当成用户 HTML 处理；
+    // 源码行号注释则在过滤之后按顶层块插入，避免被 HTML 消毒器当成用户注释剥掉
     let events = embed_local_images(
-        add_mark_highlights(add_heading_ids(sanitize_raw_html(parser.collect()))),
+        add_mark_highlights(add_heading_ids(sanitize_raw_html(raw_events))),
         base_dir,
     );
     let mut html_out = String::new();
@@ -45,11 +70,36 @@ pub(crate) fn md_to_html_with_base(md: &str, base_dir: Option<&Path>) -> String 
         render_yaml_front_matter(metadata, &mut html_out);
     }
     if markdown.len() >= LAZY_CHUNK_MIN_BYTES {
-        push_chunked_html(&mut html_out, events);
+        push_chunked_html(&mut html_out, events, &top_block_lines);
     } else {
-        html::push_html(&mut html_out, events.into_iter());
+        push_html_with_lines(&mut html_out, events, &top_block_lines);
     }
     html_out
+}
+
+/// 在每个顶层块前注入只读注释标记，供分屏预览做行号锚点插值同步
+fn push_html_with_lines<'a>(out: &mut String, events: Vec<MdEvent<'a>>, top_block_lines: &[usize]) {
+    let mut marked = Vec::with_capacity(events.len() + top_block_lines.len());
+    let mut block_idx = 0usize;
+    let mut depth = 0usize;
+    for event in events {
+        let top_level_start = depth == 0 && matches!(event, MdEvent::Start(_));
+        if top_level_start {
+            if let Some(&line) = top_block_lines.get(block_idx) {
+                marked.push(MdEvent::Html(CowStr::from(format!(
+                    "<!--mdp-line:{line}-->\n"
+                ))));
+            }
+            block_idx += 1;
+        }
+        match event {
+            MdEvent::Start(_) => depth += 1,
+            MdEvent::End(_) => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        marked.push(event);
+    }
+    html::push_html(out, marked.into_iter());
 }
 
 /// 超过这个体积的 Markdown 才会把顶层块分组：分组只为大文件的懒布局服务，
@@ -63,7 +113,7 @@ const LAZY_BLOCKS_PER_CHUNK: usize = 100;
 /// 把顶层块按组包进 `<div class="mdp-md-chunk">`，页面用 content-visibility
 /// 跳过屏外组的布局（几十万个节点一次性重排是秒级开销）。
 /// 只在事件层分组、直接写进 HTML：在页面里搬节点实测 2.4 万个节点要 16 秒
-fn push_chunked_html<'a>(out: &mut String, events: Vec<MdEvent<'a>>) {
+fn push_chunked_html<'a>(out: &mut String, events: Vec<MdEvent<'a>>, top_block_lines: &[usize]) {
     let mut group: Vec<MdEvent<'a>> = Vec::new();
     let mut blocks = 0usize;
     let mut depth = 0usize;
@@ -73,13 +123,18 @@ fn push_chunked_html<'a>(out: &mut String, events: Vec<MdEvent<'a>>) {
         if top_level_start && blocks > 0 && blocks % LAZY_BLOCKS_PER_CHUNK == 0 {
             flush_chunk(out, &mut group);
         }
+        if top_level_start {
+            if let Some(&line) = top_block_lines.get(blocks) {
+                group.push(MdEvent::Html(CowStr::from(format!(
+                    "<!--mdp-line:{line}-->\n"
+                ))));
+            }
+            blocks += 1;
+        }
         match event {
             MdEvent::Start(_) => depth += 1,
             MdEvent::End(_) => depth = depth.saturating_sub(1),
             _ => {}
-        }
-        if top_level_start {
-            blocks += 1;
         }
         group.push(event);
     }
@@ -259,6 +314,51 @@ fn base64_encode(bytes: &[u8]) -> String {
     }
 
     out
+}
+
+pub(crate) fn base64_decode(input: &str) -> Option<Vec<u8>> {
+    fn val(byte: u8) -> Option<u8> {
+        match byte {
+            b'A'..=b'Z' => Some(byte - b'A'),
+            b'a'..=b'z' => Some(byte - b'a' + 26),
+            b'0'..=b'9' => Some(byte - b'0' + 52),
+            b'+' => Some(62),
+            b'/' => Some(63),
+            _ => None,
+        }
+    }
+
+    let bytes: Vec<u8> = input.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
+    if bytes.is_empty() || bytes.len() % 4 != 0 {
+        return None;
+    }
+    let mut out = Vec::with_capacity((bytes.len() / 4) * 3);
+    for (idx, chunk) in bytes.chunks_exact(4).enumerate() {
+        let is_last = idx + 1 == bytes.len() / 4;
+        let a = val(chunk[0])?;
+        let b = val(chunk[1])?;
+        if chunk[2] == b'=' {
+            if !is_last || chunk[3] != b'=' {
+                return None;
+            }
+            out.push((a << 2) | (b >> 4));
+            break;
+        }
+        let c = val(chunk[2])?;
+        if chunk[3] == b'=' {
+            if !is_last {
+                return None;
+            }
+            out.push((a << 2) | (b >> 4));
+            out.push((b << 4) | (c >> 2));
+            break;
+        }
+        let d = val(chunk[3])?;
+        out.push((a << 2) | (b >> 4));
+        out.push((b << 4) | (c >> 2));
+        out.push((c << 6) | d);
+    }
+    Some(out)
 }
 
 /// 用户 Markdown 里的原始 HTML 会直接进页面，而页面握着 window.ipc，

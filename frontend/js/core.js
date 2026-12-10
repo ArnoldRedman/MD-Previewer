@@ -22,6 +22,7 @@ window.__mdp = window.__mdp || {};
     // 记住阅读位置：书签描边是没记住，记住后由 CSS 变实心
     remember: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10a1 1 0 0 1 1 1v17l-6-4-6 4V4a1 1 0 0 1 1-1z"/></svg>',
     print: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>',
+    exportDoc: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
     zoom: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/><path d="M11 8v6"/></svg>',
     sidebar: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>',
     settings: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
@@ -56,6 +57,17 @@ window.__mdp = window.__mdp || {};
     btnToggle: document.getElementById('btn-toggle'),
     btnSplit: document.getElementById('btn-split'),
     btnPrint: document.getElementById('btn-print'),
+    exportControl: document.getElementById('export-control'),
+    btnExport: document.getElementById('btn-export'),
+    exportPopover: document.getElementById('export-popover'),
+    btnCopyRich: document.getElementById('btn-copy-rich'),
+    btnExportHtml: document.getElementById('btn-export-html'),
+    btnExportImage: document.getElementById('btn-export-image'),
+    exportImageModal: document.getElementById('export-image-modal'),
+    exportImageBackdrop: document.getElementById('export-image-backdrop'),
+    exportImageCancel: document.getElementById('export-image-cancel'),
+    exportImageConfirm: document.getElementById('export-image-confirm'),
+    toastEl: document.getElementById('mdp-toast'),
     btnZoom: document.getElementById('btn-zoom'),
     btnZoomOut: document.getElementById('btn-zoom-out'),
     btnZoomReset: document.getElementById('btn-zoom-reset'),
@@ -65,6 +77,7 @@ window.__mdp = window.__mdp || {};
     settingsControl: document.getElementById('settings-control'),
     btnSidebar: document.getElementById('btn-sidebar'),
     sidebarEl: document.getElementById('sidebar'),
+    sidebarPeekEdge: document.getElementById('sidebar-peek-edge'),
     sidebarTitleEl: document.getElementById('sidebar-title'),
     sidebarActionsEl: document.getElementById('sidebar-actions'),
     sidebarRootBar: document.getElementById('sidebar-root-bar'),
@@ -80,6 +93,7 @@ window.__mdp = window.__mdp || {};
     sidebarFooter: document.getElementById('sidebar-footer'),
     sidebarClearRecent: document.getElementById('sidebar-clear-recent'),
     sidebarTooltip: document.getElementById('sidebar-tooltip'),
+    bmGutterBtn: document.getElementById('bm-gutter-btn'),
     sidebarResizer: document.getElementById('sidebar-resizer'),
     recentContextMenu: document.getElementById('recent-context-menu'),
     folderContextMenu: document.getElementById('folder-context-menu'),
@@ -247,6 +261,7 @@ window.__mdp = window.__mdp || {};
   if (dom.btnToggle) dom.btnToggle.innerHTML = icons.edit;
   if (dom.btnSplit) dom.btnSplit.innerHTML = icons.split;
   if (dom.btnPrint) dom.btnPrint.innerHTML = icons.print;
+  if (dom.btnExport) dom.btnExport.innerHTML = icons.exportDoc;
   if (dom.btnZoom) dom.btnZoom.innerHTML = icons.zoom;
   if (dom.btnSettings) dom.btnSettings.innerHTML = icons.settings;
   if (dom.btnSidebar) dom.btnSidebar.innerHTML = icons.sidebar;
@@ -383,6 +398,7 @@ window.__mdp = window.__mdp || {};
       }
     }
     if (M.inEdit() && M.autoResize) M.autoResize();
+    if (M.invalidateSplitAnchors) M.invalidateSplitAnchors();
   }
   M.applyZoom = applyZoom;
 
@@ -546,6 +562,8 @@ window.__mdp = window.__mdp || {};
     var closed = false;
     if (dom.encodingPopover && dom.encodingPopover.style.display !== 'none') { dom.encodingPopover.style.display = 'none'; closed = true; }
     if (dom.zoomControl && dom.zoomControl.classList.contains('open')) { dom.zoomControl.classList.remove('open'); closed = true; }
+    if (dom.exportControl && dom.exportControl.classList.contains('open')) { dom.exportControl.classList.remove('open'); closed = true; }
+    if (dom.exportImageModal && dom.exportImageModal.style.display !== 'none') { dom.exportImageModal.style.display = 'none'; closed = true; }
     if (dom.settingsControl && dom.settingsControl.classList.contains('open')) {
       dom.settingsControl.classList.remove('open');
       if (M.cancelShortcutRecording) M.cancelShortcutRecording();
@@ -558,6 +576,7 @@ window.__mdp = window.__mdp || {};
     if (dom.lightbox && dom.lightbox.style.display !== 'none' && M.closeLightbox) { M.closeLightbox(); closed = true; }
     if (dom.updateModal && dom.updateModal.style.display !== 'none' && M.hideUpdateModal) { M.hideUpdateModal(); closed = true; }
     if (M.isQuickOpenVisible && M.isQuickOpenVisible() && M.hideQuickOpen) { M.hideQuickOpen(); closed = true; }
+    if (document.body.classList.contains('sidebar-peeking') && M.closeSidebarPeek) { M.closeSidebarPeek(true); closed = true; }
     return closed;
   }
   M.closeAllOverlays = closeAllOverlays;
@@ -565,6 +584,7 @@ window.__mdp = window.__mdp || {};
   // 点击浮层自身以外的地方就关掉它；各按钮不再 stopPropagation，右键菜单等才会在点击工具栏时一并收起
   function closeOverlaysOutside(target) {
     if (dom.zoomControl && !dom.zoomControl.contains(target)) dom.zoomControl.classList.remove('open');
+    if (dom.exportControl && !dom.exportControl.contains(target)) dom.exportControl.classList.remove('open');
     if (dom.settingsControl && !dom.settingsControl.contains(target)) {
       dom.settingsControl.classList.remove('open');
       if (M.cancelShortcutRecording) M.cancelShortcutRecording();
@@ -584,6 +604,8 @@ window.__mdp = window.__mdp || {};
     if (M.clearWordHits) M.clearWordHits();
     closeAllOverlays();
     if (M.hideSidebarTooltip) M.hideSidebarTooltip();
+    if (M.closeSidebarPeek) M.closeSidebarPeek(true);
+    if (M.hideBookmarkGutter) M.hideBookmarkGutter();
     if (M.cancelLiveRender) M.cancelLiveRender();
   }
   M.resetTransientUi = resetTransientUi;
@@ -607,9 +629,11 @@ window.__mdp = window.__mdp || {};
       M.updateFindState();
     }
     if (window.__applyAuthorMode) window.__applyAuthorMode();
+    if (M.applyDocumentBookmarks) M.applyDocumentBookmarks();
     if (M.setupStructuredPreview) M.setupStructuredPreview();
     if (M.setupCodeBlockCopyButtons) M.setupCodeBlockCopyButtons();
     calibrateMarkdownChunks();
+    if (M.invalidateSplitAnchors) M.invalidateSplitAnchors();
     if (state.sidebarSection === 'outline' && M.renderSidebar) M.renderSidebar();
     (window.requestIdleCallback || function(fn) { return setTimeout(fn, 0); })(function() {
       if (typeof hljs !== 'undefined') hljs.highlightAll();
@@ -669,6 +693,7 @@ window.__mdp = window.__mdp || {};
     }
     resetTransientUi();
     showExternalConflictNotice(false);
+    state.docBookmarks = [];
     if (M.cancelPendingAutosave) M.cancelPendingAutosave();
     state.autosavePaused = false;
     window.__setBaseHref('');

@@ -24,6 +24,7 @@ pub const DEFAULT_SHORTCUTS: &[(&str, &str)] = &[
     ("zoom-out", "Ctrl+-"),
     ("zoom-reset", "Ctrl+0"),
     ("print", "Ctrl+P"),
+    ("toggle-bookmark", "Ctrl+D"),
 ];
 
 pub fn default_shortcut(id: &str) -> Option<&'static str> {
@@ -247,6 +248,39 @@ impl PaletteChoice {
     }
 }
 
+/// 正文阅读栏宽：支持窄栏、标准 820px、较宽 1080px 与全宽，满足宽表和长代码行浏览
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ReadingWidth {
+    Narrow,
+    #[default]
+    Standard,
+    Wide,
+    Full,
+}
+
+impl ReadingWidth {
+    #[allow(dead_code)]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ReadingWidth::Narrow => "narrow",
+            ReadingWidth::Standard => "standard",
+            ReadingWidth::Wide => "wide",
+            ReadingWidth::Full => "full",
+        }
+    }
+
+    /// 未知取值退回默认标准栏宽
+    pub fn from_str(value: &str) -> Self {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "narrow" => ReadingWidth::Narrow,
+            "wide" => ReadingWidth::Wide,
+            "full" => ReadingWidth::Full,
+            _ => ReadingWidth::Standard,
+        }
+    }
+}
+
 fn default_true() -> bool {
     true
 }
@@ -271,6 +305,8 @@ pub struct Settings {
     pub theme: ThemeChoice,
     /// 阅读色板：默认 / 暖纸 / 墨灰
     pub palette: PaletteChoice,
+    /// 阅读栏宽：窄 / 标准 / 较宽 / 全宽
+    pub reading_width: ReadingWidth,
     /// 更新包和更新检查默认走 gh-proxy 镜像：国内直连 GitHub 经常超时，关掉才走直连
     pub update_mirror: bool,
     /// 是否禁用所有快捷键
@@ -294,6 +330,7 @@ impl Default for Settings {
             word_wrap: true,
             theme: ThemeChoice::System,
             palette: PaletteChoice::Default,
+            reading_width: ReadingWidth::default(),
             update_mirror: true,
             disable_all_shortcuts: false,
             disabled_shortcuts: Vec::new(),
@@ -491,6 +528,14 @@ impl Settings {
                 self.palette = choice;
                 true
             }
+            ("reading-width", "narrow" | "standard" | "wide" | "full") => {
+                let choice = ReadingWidth::from_str(value);
+                if self.reading_width == choice {
+                    return false;
+                }
+                self.reading_width = choice;
+                true
+            }
             ("update-mirror", "on" | "1" | "true") => {
                 if self.update_mirror {
                     return false;
@@ -598,6 +643,7 @@ mod tests {
         assert_eq!(settings.word_wrap, true);
         assert_eq!(settings.theme, ThemeChoice::System);
         assert_eq!(settings.palette, PaletteChoice::Default);
+        assert_eq!(settings.reading_width, ReadingWidth::Standard);
         assert!(settings.update_mirror);
         assert!(!settings.disable_all_shortcuts);
         assert!(settings.disabled_shortcuts.is_empty());
@@ -625,6 +671,16 @@ mod tests {
             PaletteChoice::Default
         );
         assert_eq!(PaletteChoice::Sepia.as_str(), "sepia");
+    }
+
+    #[test]
+    fn reading_width_parses_panel_values() {
+        assert_eq!(ReadingWidth::from_str("narrow"), ReadingWidth::Narrow);
+        assert_eq!(ReadingWidth::from_str("standard"), ReadingWidth::Standard);
+        assert_eq!(ReadingWidth::from_str(" Wide\n"), ReadingWidth::Wide);
+        assert_eq!(ReadingWidth::from_str("full"), ReadingWidth::Full);
+        assert_eq!(ReadingWidth::from_str("unknown"), ReadingWidth::Standard);
+        assert_eq!(ReadingWidth::Wide.as_str(), "wide");
     }
 
     #[test]
@@ -690,6 +746,16 @@ mod tests {
         assert_eq!(settings.palette, PaletteChoice::Slate);
         assert!(settings.apply("palette", "default"));
         assert_eq!(settings.palette, PaletteChoice::Default);
+        assert!(settings.apply("reading-width", "wide"));
+        assert_eq!(settings.reading_width, ReadingWidth::Wide);
+        assert!(!settings.apply("reading-width", "wide"));
+        assert!(!settings.apply("reading-width", "giant"));
+        assert!(settings.apply("reading-width", "full"));
+        assert_eq!(settings.reading_width, ReadingWidth::Full);
+        assert!(settings.apply("reading-width", "narrow"));
+        assert_eq!(settings.reading_width, ReadingWidth::Narrow);
+        assert!(settings.apply("reading-width", "standard"));
+        assert_eq!(settings.reading_width, ReadingWidth::Standard);
         assert!(settings.update_mirror);
         assert!(settings.apply("update-mirror", "off"));
         assert!(!settings.update_mirror);
@@ -872,6 +938,7 @@ mod tests {
             word_wrap: false,
             theme: ThemeChoice::Dark,
             palette: PaletteChoice::Sepia,
+            reading_width: ReadingWidth::Wide,
             update_mirror: true,
             disable_all_shortcuts: true,
             disabled_shortcuts: vec!["close-tab".to_string(), "toggle-edit".to_string()],
@@ -886,6 +953,7 @@ mod tests {
         assert!(raw.contains("\"wordWrap\": false"), "{raw}");
         assert!(raw.contains("\"theme\": \"dark\""), "{raw}");
         assert!(raw.contains("\"palette\": \"sepia\""), "{raw}");
+        assert!(raw.contains("\"readingWidth\": \"wide\""), "{raw}");
         assert!(raw.contains("\"updateMirror\": true"), "{raw}");
         assert!(raw.contains("\"disableAllShortcuts\": true"), "{raw}");
         assert!(raw.contains("\"sidebarWidth\": 340"), "{raw}");
@@ -919,6 +987,7 @@ mod tests {
         assert!(loaded.word_wrap);
         assert_eq!(loaded.theme, ThemeChoice::System);
         assert_eq!(loaded.palette, PaletteChoice::Default);
+        assert_eq!(loaded.reading_width, ReadingWidth::Standard);
         assert!(!loaded.disable_all_shortcuts);
         assert!(loaded.disabled_shortcuts.is_empty());
         // 旧配置文件里没有 sidebarWidth，按默认宽度补上

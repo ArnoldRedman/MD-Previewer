@@ -243,6 +243,7 @@
 
   if (dom.btnZoom) {
     dom.btnZoom.addEventListener('click', function() {
+      if (dom.exportControl) dom.exportControl.classList.remove('open');
       if (dom.settingsControl) {
         dom.settingsControl.classList.remove('open');
         cancelShortcutRecording();
@@ -252,6 +253,7 @@
   }
   if (dom.btnSettings) {
     dom.btnSettings.addEventListener('click', function() {
+      if (dom.exportControl) dom.exportControl.classList.remove('open');
       if (dom.zoomControl) dom.zoomControl.classList.remove('open');
       if (dom.settingsControl) {
         dom.settingsControl.classList.toggle('open');
@@ -338,6 +340,7 @@
     state.authorMode = !!settings.authorMode;
     if (M.applyAuthorMode) M.applyAuthorMode();
     document.body.classList.toggle('sidebar-open', !!settings.sidebarOpen);
+    if (settings.sidebarOpen && M.closeSidebarPeek) M.closeSidebarPeek(true);
     if (M.applySidebarWidth) M.applySidebarWidth(settings.sidebarWidth);
     document.body.classList.toggle('no-wrap', settings.wordWrap === false);
     state.disableAllShortcuts = !!settings.disableAllShortcuts;
@@ -348,6 +351,11 @@
     if (state.disableAllShortcuts) cancelShortcutRecording();
     var palette = settings.palette === 'sepia' || settings.palette === 'slate' ? settings.palette : 'default';
     document.documentElement.setAttribute('data-palette', palette);
+    var readingWidth = settings.readingWidth === 'narrow' || settings.readingWidth === 'wide' || settings.readingWidth === 'full'
+      ? settings.readingWidth
+      : 'standard';
+    document.documentElement.setAttribute('data-reading-width', readingWidth);
+    if (M.invalidateSplitAnchors) M.invalidateSplitAnchors();
     var current = {
       'open-mode': settings.openMode,
       'tab-mode': settings.tabMode,
@@ -355,6 +363,7 @@
       'author-mode': settings.authorMode ? 'on' : 'off',
       'theme': settings.theme,
       'palette': palette,
+      'reading-width': readingWidth,
       'update-mirror': settings.updateMirror ? 'on' : 'off',
       'disable-all-shortcuts': settings.disableAllShortcuts ? 'on' : 'off'
     };
@@ -491,6 +500,13 @@
         if (M.reportEditModeChange) M.reportEditModeChange(true);
       }
       setTimeout(function() { window.ipc.postMessage('print'); }, 0);
+      return true;
+    }
+    if (matchesShortcut(e, 'toggle-bookmark')) {
+      if (!M.isShortcutEnabled('toggle-bookmark')) return;
+      if (M.inEdit() && !document.body.classList.contains('split-view')) return false;
+      e.preventDefault();
+      if (M.toggleViewportBookmark) M.toggleViewportBookmark();
       return true;
     }
     if (matchesShortcut(e, 'split-view')) {

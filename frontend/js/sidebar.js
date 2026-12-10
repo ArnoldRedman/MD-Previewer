@@ -15,6 +15,8 @@
 
   var outlineScrollRaf = 0;
   var sidebarTooltipTimer = 0;
+  var peekOpenTimer = 0;
+  var peekCloseTimer = 0;
   var recentContextPath = '';
   var folderContextTarget = null;
   var inputModalSubmitHandler = null;
@@ -59,8 +61,52 @@
       var preview = dom.previewEl;
       state.outlineHeadings = preview ? Array.prototype.slice.call(preview.querySelectorAll('h1, h2, h3, h4, h5, h6')) : [];
       state.lastOutlineActiveId = '';
+      var docBookmarks = Array.isArray(state.docBookmarks) ? state.docBookmarks : [];
+      if (docBookmarks.length) {
+        var bmSec = document.createElement('div');
+        bmSec.className = 'outline-bookmarks';
+        var bmHead = document.createElement('div');
+        bmHead.className = 'outline-bm-header';
+        var bmTitle = document.createElement('span');
+        bmTitle.textContent = CFG.sidebarBookmarksJs;
+        var bmCount = document.createElement('span');
+        bmCount.className = 'outline-bm-count';
+        bmCount.textContent = String(docBookmarks.length);
+        bmHead.appendChild(bmTitle);
+        bmHead.appendChild(bmCount);
+        bmSec.appendChild(bmHead);
+        for (var b = 0; b < docBookmarks.length; b++) {
+          var bm = docBookmarks[b];
+          var row = document.createElement('div');
+          row.className = 'outline-bm-row';
+          var jumpBtn = document.createElement('button');
+          jumpBtn.type = 'button';
+          jumpBtn.className = 'outline-bm-jump';
+          jumpBtn.setAttribute('data-bookmark-jump', bm.id);
+          jumpBtn.title = bm.excerpt || '';
+          var iconSpan = document.createElement('span');
+          iconSpan.className = 'outline-bm-icon';
+          iconSpan.innerHTML = icons.remember.replace('width="18" height="18"', 'width="13" height="13"');
+          var textSpan = document.createElement('span');
+          textSpan.className = 'outline-bm-text';
+          textSpan.textContent = bm.excerpt || '';
+          jumpBtn.appendChild(iconSpan);
+          jumpBtn.appendChild(textSpan);
+          var rmBtn = document.createElement('button');
+          rmBtn.type = 'button';
+          rmBtn.className = 'outline-bm-remove';
+          rmBtn.setAttribute('data-bookmark-remove', bm.id);
+          rmBtn.title = CFG.bookmarkRemoveJs;
+          rmBtn.setAttribute('aria-label', CFG.bookmarkRemoveJs);
+          rmBtn.textContent = '×';
+          row.appendChild(jumpBtn);
+          row.appendChild(rmBtn);
+          bmSec.appendChild(row);
+        }
+        dom.sidebarList.appendChild(bmSec);
+      }
       if (!state.outlineHeadings.length) {
-        dom.sidebarList.appendChild(emptyNote(SIDEBAR_OUTLINE_EMPTY));
+        if (!docBookmarks.length) dom.sidebarList.appendChild(emptyNote(SIDEBAR_OUTLINE_EMPTY));
         return;
       }
       for (var i = 0; i < state.outlineHeadings.length; i++) {
@@ -90,8 +136,11 @@
     var filter = state.sidebarFilterQuery.trim().toLowerCase();
     if (filter) {
       items = items.filter(function(item) {
-        var hay = ((item.name || '') + ' ' + (item.dir || '')).toLowerCase();
-        return hay.indexOf(filter) >= 0;
+        var nameText = item.name || '';
+        var dirText = item.dir || '';
+        var hay = (nameText + ' ' + dirText).toLowerCase();
+        if (hay.indexOf(filter) >= 0) return true;
+        return !!(M.matchesPinyinFilter && M.matchesPinyinFilter(nameText + ' ' + dirText, filter));
       });
     }
     if (!items.length) {
@@ -259,8 +308,82 @@
   if (dom.btnSidebarCollapse) dom.btnSidebarCollapse.addEventListener('click', function() { window.ipc.postMessage('sidebar-collapse-all'); });
   if (dom.btnSidebarRefresh) dom.btnSidebarRefresh.addEventListener('click', function() { window.ipc.postMessage('sidebar-refresh'); });
 
+  function canPeekSidebar() {
+    if (!dom.sidebarEl) return false;
+    if (document.body.classList.contains('sidebar-open') || document.body.classList.contains('empty')) return false;
+    if (document.body.classList.contains('sidebar-resizing') || document.body.classList.contains('tab-dragging')) return false;
+    if (M.isQuickOpenVisible && M.isQuickOpenVisible()) return false;
+    if (dom.inputModal && dom.inputModal.style.display !== 'none') return false;
+    if (dom.lightbox && dom.lightbox.style.display !== 'none') return false;
+    if (dom.updateModal && dom.updateModal.style.display !== 'none') return false;
+    return true;
+  }
+
+  function clearPeekTimers() {
+    if (peekOpenTimer) { clearTimeout(peekOpenTimer); peekOpenTimer = 0; }
+    if (peekCloseTimer) { clearTimeout(peekCloseTimer); peekCloseTimer = 0; }
+  }
+
+  function openSidebarPeek() {
+    if (!canPeekSidebar()) return;
+    if (peekCloseTimer) { clearTimeout(peekCloseTimer); peekCloseTimer = 0; }
+    if (document.body.classList.contains('sidebar-peeking') || peekOpenTimer) return;
+    peekOpenTimer = setTimeout(function() {
+      peekOpenTimer = 0;
+      if (canPeekSidebar()) document.body.classList.add('sidebar-peeking');
+    }, 120);
+  }
+
+  function isPeekBusy() {
+    if (dom.sidebarFilterInput && document.activeElement === dom.sidebarFilterInput) return true;
+    if (dom.folderContextMenu && dom.folderContextMenu.style.display !== 'none') return true;
+    if (dom.recentContextMenu && dom.recentContextMenu.style.display !== 'none') return true;
+    return false;
+  }
+
+  function closeSidebarPeek(immediate) {
+    if (peekOpenTimer) { clearTimeout(peekOpenTimer); peekOpenTimer = 0; }
+    if (immediate) {
+      if (peekCloseTimer) { clearTimeout(peekCloseTimer); peekCloseTimer = 0; }
+      document.body.classList.remove('sidebar-peeking');
+      return;
+    }
+    if (!document.body.classList.contains('sidebar-peeking') || peekCloseTimer) return;
+    peekCloseTimer = setTimeout(function() {
+      peekCloseTimer = 0;
+      if (!isPeekBusy()) document.body.classList.remove('sidebar-peeking');
+    }, 220);
+  }
+  M.closeSidebarPeek = closeSidebarPeek;
+
+  if (dom.sidebarPeekEdge) {
+    dom.sidebarPeekEdge.addEventListener('mouseenter', openSidebarPeek);
+    dom.sidebarPeekEdge.addEventListener('mouseleave', function(e) {
+      if (dom.sidebarEl && e.relatedTarget && dom.sidebarEl.contains(e.relatedTarget)) return;
+      closeSidebarPeek(false);
+    });
+  }
+  if (dom.sidebarEl) {
+    dom.sidebarEl.addEventListener('mouseenter', function() {
+      if (peekCloseTimer) { clearTimeout(peekCloseTimer); peekCloseTimer = 0; }
+    });
+    dom.sidebarEl.addEventListener('mouseleave', function(e) {
+      if (!document.body.classList.contains('sidebar-peeking')) return;
+      if (dom.sidebarPeekEdge && e.relatedTarget === dom.sidebarPeekEdge) return;
+      if (e.relatedTarget && dom.sidebarEl.contains(e.relatedTarget)) return;
+      closeSidebarPeek(false);
+    });
+  }
+  if (dom.sidebarFilterInput) {
+    dom.sidebarFilterInput.addEventListener('blur', function() {
+      if (document.body.classList.contains('sidebar-peeking')) closeSidebarPeek(false);
+    });
+  }
+
   function toggleSidebar() {
     var open = !document.body.classList.contains('sidebar-open');
+    clearPeekTimers();
+    if (open) document.body.classList.remove('sidebar-peeking');
     document.body.classList.toggle('sidebar-open', open);
     window.ipc.postMessage('set-setting:sidebar=' + (open ? '1' : '0'));
   }
@@ -274,6 +397,18 @@
       if (section) {
         state.sidebarSection = section.getAttribute('data-sidebar-section');
         renderSidebar();
+        return;
+      }
+      var bmJump = hit(e, '[data-bookmark-jump]');
+      if (bmJump) {
+        if (M.jumpToBookmark) M.jumpToBookmark(bmJump.getAttribute('data-bookmark-jump'));
+        return;
+      }
+      var bmRemove = hit(e, '[data-bookmark-remove]');
+      if (bmRemove) {
+        e.stopPropagation();
+        var bmId = bmRemove.getAttribute('data-bookmark-remove');
+        if (bmId && window.ipc) window.ipc.postMessage('remove-bookmark:' + bmId);
         return;
       }
       var outlineItem = hit(e, '[data-outline-id]');

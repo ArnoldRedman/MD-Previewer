@@ -26,12 +26,14 @@ pub(crate) const KATEX_CSS: &str = include_str!("../assets/katex/katex.inline.cs
 #[cfg_attr(not(test), allow(dead_code))]
 pub(crate) const FRONTEND_JS_FILES: &[&str] = &[
     "core.js",
+    "pinyin.js",
     "tabs.js",
     "quick-open.js",
     "sidebar.js",
     "editor.js",
     "find.js",
     "widgets.js",
+    "export.js",
     "settings-update.js",
 ];
 
@@ -39,6 +41,8 @@ pub(crate) const PAGE_TEMPLATE: &str = include_str!("../frontend/page.html");
 pub(crate) const PAGE_CSS: &str = include_str!("../frontend/page.css");
 pub(crate) const PAGE_JS: &str = concat!(
     include_str!("../frontend/js/core.js"),
+    "\n",
+    include_str!("../frontend/js/pinyin.js"),
     "\n",
     include_str!("../frontend/js/tabs.js"),
     "\n",
@@ -51,6 +55,8 @@ pub(crate) const PAGE_JS: &str = concat!(
     include_str!("../frontend/js/find.js"),
     "\n",
     include_str!("../frontend/js/widgets.js"),
+    "\n",
+    include_str!("../frontend/js/export.js"),
     "\n",
     include_str!("../frontend/js/settings-update.js"),
 );

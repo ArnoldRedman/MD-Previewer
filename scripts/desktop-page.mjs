@@ -10,12 +10,14 @@ export const root = fileURLToPath(new URL('..', import.meta.url));
 const FRONTEND = 'frontend';
 export const FRONTEND_JS_FILES = [
   'core.js',
+  'pinyin.js',
   'tabs.js',
   'quick-open.js',
   'sidebar.js',
   'editor.js',
   'find.js',
   'widgets.js',
+  'export.js',
   'settings-update.js',
 ];
 
@@ -101,6 +103,15 @@ const DEFAULT_CONFIG = {
   shortcutReservedJs: 'This key combination is reserved',
   shortcutConflictJs: 'Already used by: ',
   shortcutResetOneJs: 'Reset to default',
+  bookmarkAddJs: 'Bookmark paragraph (Ctrl+D)',
+  bookmarkRemoveJs: 'Remove paragraph bookmark',
+  sidebarBookmarksJs: 'Bookmarks',
+  copyRichDoneJs: 'Rich text copied',
+  copyRichFailedJs: 'Could not copy rich text',
+  exportHtmlDoneJs: 'Exported standalone HTML',
+  exportImageDoneJs: 'Exported long PNG image',
+  exportImageFailedJs: 'Could not generate image',
+  exportImageRenderingJs: 'Rendering…',
   defaultShortcuts: {
     'quick-open': 'Ctrl+T',
     'close-tab': 'Ctrl+W',
@@ -118,6 +129,7 @@ const DEFAULT_CONFIG = {
     'zoom-out': 'Ctrl+-',
     'zoom-reset': 'Ctrl+0',
     print: 'Ctrl+P',
+    'toggle-bookmark': 'Ctrl+D',
   },
   // 默认按 Windows 发布资产，验证脚本按需覆盖成 Linux / 空列表
   updateAssetSuffixes: ['-windows-x64.exe', '-Setup.exe'],

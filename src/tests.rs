@@ -2414,3 +2414,114 @@ pub(crate) fn quick_open_prioritizes_tabs_workspace_and_recent_with_dedupe() {
         .unwrap();
     assert_eq!(outside_item["kind"], "recent");
 }
+
+#[test]
+pub(crate) fn doc_bookmarks_survive_roundtrip_prune_and_cleanup() {
+    let dir = temp_test_dir("doc-bookmarks");
+    let store_path = dir.join("reading-positions.json");
+    let doc = dir.join("notes.md");
+    let deleted = dir.join("deleted.md");
+    fs::write(&doc, "# Intro\n\nFirst paragraph.\n").unwrap();
+    fs::write(&deleted, "# Gone\n").unwrap();
+
+    // 不依赖 positions，单独存书签也能正常落盘与清理
+    let mut positions = ReadingPositions::load(&store_path);
+    assert!(positions.toggle_bookmark(&doc, 2, "First   paragraph.\n"));
+    assert!(positions.toggle_bookmark(&deleted, 0, "Gone"));
+    assert_eq!(positions.bookmarks(&doc).len(), 1);
+    assert_eq!(positions.bookmarks(&doc)[0].excerpt, "First paragraph.");
+    positions.save(&store_path);
+    assert!(store_path.exists());
+
+    fs::remove_file(&deleted).unwrap();
+    let mut reloaded = ReadingPositions::load(&store_path);
+    assert_eq!(reloaded.bookmarks(&doc).len(), 1);
+    assert!(
+        reloaded.bookmarks(&deleted).is_empty(),
+        "已删除文件的书签应被清理"
+    );
+
+    // 同一位置或同摘录再次 toggle 应移除
+    assert!(!reloaded.toggle_bookmark(&doc, 2, "First paragraph."));
+    assert!(reloaded.bookmarks(&doc).is_empty());
+    reloaded.save(&store_path);
+    assert!(!store_path.exists(), "书签与阅读位置皆空时配置文件应删除");
+
+    // 旧格式无 bookmarks 字段照常加载
+    fs::write(
+        &store_path,
+        format!(r#"{{"version":1,"positions":{{{:?}:0.5}}}}"#, doc),
+    )
+    .unwrap();
+    let compat = ReadingPositions::load(&store_path);
+    assert_eq!(compat.get(&doc), Some(0.5));
+    assert!(compat.bookmarks(&doc).is_empty());
+
+    assert_eq!(
+        parse_ipc_message("toggle-bookmark:4\nParagraph excerpt"),
+        Some(IpcMessage::ToggleBookmark {
+            block_index: 4,
+            excerpt: "Paragraph excerpt".to_string(),
+        })
+    );
+    assert_eq!(
+        parse_ipc_message("remove-bookmark:bm-4-0"),
+        Some(IpcMessage::RemoveBookmark("bm-4-0".to_string()))
+    );
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+pub(crate) fn base64_decode_and_export_ipc_messages_work() {
+    use crate::markdown::base64_decode;
+
+    assert_eq!(base64_decode("YWJj"), Some(b"abc".to_vec()));
+    assert_eq!(
+        base64_decode("iVBORw0KGgo=\n"),
+        Some(vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a])
+    );
+    assert_eq!(base64_decode("not-valid!"), None);
+    assert_eq!(base64_decode("A==A"), None);
+
+    assert_eq!(
+        parse_ipc_message("export-html\n<!DOCTYPE html><html>:test</html>"),
+        Some(IpcMessage::ExportHtml(
+            "<!DOCTYPE html><html>:test</html>".to_string()
+        ))
+    );
+    assert_eq!(
+        parse_ipc_message("export-image\niVBORw0KGgo="),
+        Some(IpcMessage::ExportImage("iVBORw0KGgo=".to_string()))
+    );
+}
+
+#[test]
+pub(crate) fn markdown_top_blocks_carry_source_line_markers_with_frontmatter_offset() {
+    let md = "---\ntitle: demo\n---\n# Heading\n\nParagraph text\n\n<!-- hidden -->\n\n| A | B |\n|---|---|\n| 1 | 2 |\n";
+    let html = md_to_html(md);
+
+    assert!(
+        html.contains("<!--mdp-line:3-->\n<h1 id=\"heading\">Heading</h1>"),
+        "{html}"
+    );
+    assert!(
+        html.contains("<!--mdp-line:5-->\n<p>Paragraph text</p>"),
+        "{html}"
+    );
+    assert!(html.contains("<!--mdp-line:9-->\n<table>"), "{html}");
+    assert!(!html.contains("hidden"), "用户 HTML 注释应继续被消毒剥离");
+
+    // 超过分组阈值的大文档，分组容器内也应保留对应源码行号标记
+    let block = "## 章节\n\n正文段落用于填充长度。\n\n";
+    let repeat = (256 * 1024 / block.len()) + 2;
+    let large = block.repeat(repeat);
+    let large_html = md_to_html(&large);
+    assert!(
+        large_html.contains("<!--mdp-line:0-->\n<h2"),
+        "首块应带行号标记"
+    );
+    assert!(
+        large_html.contains("<!--mdp-line:4-->\n<h2"),
+        "后续块应递增行号"
+    );
+}

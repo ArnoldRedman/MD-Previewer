@@ -7,6 +7,7 @@ use crate::document::{
 };
 use crate::escape::escape_js;
 use crate::finder::normalize_new_markdown_path;
+use crate::markdown::base64_decode;
 use crate::paths::{MARKDOWN_EXTENSIONS, TEXT_EXTENSIONS};
 use crate::sidebar::missing_preview_html;
 use crate::window::show_warning_dialog;
@@ -26,6 +27,7 @@ impl App {
             self.refresh_tabs();
             self.refresh_sidebar();
             self.refresh_remember_position();
+            self.refresh_doc_bookmarks();
             return;
         };
 
@@ -111,6 +113,7 @@ impl App {
         self.refresh_tabs();
         self.refresh_sidebar();
         self.refresh_remember_position();
+        self.refresh_doc_bookmarks();
     }
 
     /// 提示条上的"仍按 Markdown 渲染"：这个标签之后都按 Markdown 渲染（可能较慢）
@@ -468,6 +471,129 @@ impl App {
             .is_some_and(|tab| self.reading.borrow().remember(&tab.path));
         self.eval(&format!(
             "if(window.__setRememberPosition)window.__setRememberPosition({remembered});"
+        ));
+    }
+
+    pub(super) fn toggle_doc_bookmark(&mut self, block_index: usize, excerpt: &str) {
+        let Some(path) = self.session.active().map(|tab| tab.path.clone()) else {
+            return;
+        };
+        self.reading
+            .borrow_mut()
+            .toggle_bookmark(&path, block_index, excerpt);
+        self.save_reading();
+        self.refresh_doc_bookmarks();
+    }
+
+    pub(super) fn remove_doc_bookmark(&mut self, id: &str) {
+        let Some(path) = self.session.active().map(|tab| tab.path.clone()) else {
+            return;
+        };
+        if self.reading.borrow_mut().remove_bookmark(&path, id) {
+            self.save_reading();
+            self.refresh_doc_bookmarks();
+        }
+    }
+
+    pub(super) fn refresh_doc_bookmarks(&self) {
+        let json = match self.session.active() {
+            Some(tab) => serde_json::to_string(self.reading.borrow().bookmarks(&tab.path))
+                .unwrap_or_else(|_| "[]".to_string()),
+            None => "[]".to_string(),
+        };
+        self.eval(&format!(
+            "if(window.__setBookmarks)window.__setBookmarks({json});"
+        ));
+    }
+
+    pub(crate) fn export_html(&self, html: &str) {
+        let mut dialog = rfd::FileDialog::new()
+            .set_title(self.strings.export_html_dialog_title)
+            .add_filter("HTML", &["html", "htm"]);
+        let active_path = self.session.active().map(|tab| tab.path.clone());
+        if let Some(dir) = active_path
+            .as_deref()
+            .and_then(Path::parent)
+            .filter(|dir| !dir.as_os_str().is_empty())
+        {
+            dialog = dialog.set_directory(dir);
+        }
+        let stem = active_path
+            .as_deref()
+            .and_then(Path::file_stem)
+            .and_then(|s| s.to_str())
+            .filter(|s| !s.is_empty())
+            .unwrap_or("document");
+        dialog = dialog.set_file_name(format!("{stem}.html"));
+        let Some(mut target) = dialog.save_file() else {
+            return;
+        };
+        if target.extension().is_none() {
+            target.set_extension("html");
+        }
+        if let Err(error) = fs::write(&target, html.as_bytes()) {
+            show_warning_dialog(
+                self.strings.export_failed_title,
+                &format!("{}: {error}", target.display()),
+            );
+            return;
+        }
+        self.eval(&format!(
+            "if(window.__showToast)window.__showToast('{}');",
+            escape_js(self.strings.export_html_done)
+        ));
+    }
+
+    pub(crate) fn export_image(&self, base64_png: &str) {
+        let Some(bytes) = base64_decode(base64_png) else {
+            show_warning_dialog(
+                self.strings.export_failed_title,
+                self.strings.export_image_failed,
+            );
+            return;
+        };
+        const PNG_MAGIC: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
+        if !bytes.starts_with(PNG_MAGIC) {
+            show_warning_dialog(
+                self.strings.export_failed_title,
+                self.strings.export_image_failed,
+            );
+            return;
+        }
+        let mut dialog = rfd::FileDialog::new()
+            .set_title(self.strings.export_image_dialog_title)
+            .add_filter("PNG Image", &["png"]);
+        let active_path = self.session.active().map(|tab| tab.path.clone());
+        if let Some(dir) = active_path
+            .as_deref()
+            .and_then(Path::parent)
+            .filter(|dir| !dir.as_os_str().is_empty())
+        {
+            dialog = dialog.set_directory(dir);
+        }
+        let stem = active_path
+            .as_deref()
+            .and_then(Path::file_stem)
+            .and_then(|s| s.to_str())
+            .filter(|s| !s.is_empty())
+            .unwrap_or("document");
+        dialog = dialog.set_file_name(format!("{stem}.png"));
+        let Some(mut target) = dialog.save_file() else {
+            return;
+        };
+        if target.extension().is_none() {
+            target.set_extension("png");
+        }
+        if let Err(error) = fs::write(&target, &bytes) {
+            show_warning_dialog(
+                self.strings.export_failed_title,
+                &format!("{}: {error}", target.display()),
+            );
+            return;
+        }
+        self.eval(&format!(
+            "if(window.__showToast)window.__showToast('{}');",
+            escape_js(self.strings.export_image_done)
         ));
     }
 }

@@ -102,6 +102,8 @@ impl App {
                 self.convert_encoding(encoding, &content)
             }
             IpcMessage::SaveAs(content) => self.save_as(&content),
+            IpcMessage::ExportHtml(html) => self.export_html(&html),
+            IpcMessage::ExportImage(png_b64) => self.export_image(&png_b64),
             IpcMessage::Save(content) => {
                 if self.save_active_content(&content) && self.pending_window_close {
                     self.exit(control_flow);
@@ -136,6 +138,11 @@ impl App {
                 progress,
                 zoom,
             } => self.set_remember_position(remember, progress, zoom),
+            IpcMessage::ToggleBookmark {
+                block_index,
+                excerpt,
+            } => self.toggle_doc_bookmark(block_index, &excerpt),
+            IpcMessage::RemoveBookmark(id) => self.remove_doc_bookmark(&id),
             IpcMessage::Print => {
                 if let Err(error) = self.webview.print() {
                     eprintln!("Could not print: {error}");

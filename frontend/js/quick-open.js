@@ -78,8 +78,12 @@
     if (name.indexOf(q) === 0) return 4000 - name.length;
     var subIdx = name.indexOf(q);
     if (subIdx > 0) return 3000 - subIdx * 10 - name.length;
+    var namePinyin = M.pinyinMatchScore ? M.pinyinMatchScore(item.name || '', q) : 0;
+    if (namePinyin > 0) return namePinyin;
     var dirIdx = pathText.indexOf(q);
     if (dirIdx >= 0) return 2000 - dirIdx;
+    var dirPinyin = M.pinyinMatchScore ? M.pinyinMatchScore(item.dir || item.path || '', q) : 0;
+    if (dirPinyin > 0) return Math.floor(dirPinyin * 0.55);
     if (isSubsequence(q, name)) return 1000 - name.length;
     return 0;
   }

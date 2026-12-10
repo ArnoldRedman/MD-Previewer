@@ -12,6 +12,12 @@
   var pendingLiveRenderTimer = 0;
   var liveRenderInFlight = false;
   var splitSyncLock = '';
+  var splitAnchorsCache = null;
+
+  function invalidateSplitAnchors() {
+    splitAnchorsCache = null;
+  }
+  M.invalidateSplitAnchors = invalidateSplitAnchors;
 
   function cancelPendingAutosave() {
     if (!pendingAutosaveTimer) return;
@@ -102,6 +108,7 @@
     if (!isFinite(clamped)) clamped = 50;
     document.documentElement.style.setProperty('--split-ratio', clamped + '%');
     if (dom.splitResizer) dom.splitResizer.setAttribute('aria-valuenow', Math.round(clamped));
+    invalidateSplitAnchors();
     if (persist) {
       try { localStorage.setItem(SPLIT_RATIO_KEY, String(clamped)); } catch (_) {}
     }
@@ -151,15 +158,157 @@
     });
   })();
 
-  // 分屏模式下的左右独立滚动比例同步，用互斥锁避免双向滚动回环
+  // 从预览 DOM 中的 <!--mdp-line:N--> 注释提取顶层块锚点，并按需一次性测量源码对应 Y 坐标
+  function collectPreviewLinePairs() {
+    if (!dom.previewEl) return [];
+    var pairs = [];
+    function scanContainer(container) {
+      for (var node = container.firstChild; node; node = node.nextSibling) {
+        if (node.nodeType === 1 && node.classList && node.classList.contains('mdp-md-chunk')) {
+          scanContainer(node);
+          continue;
+        }
+        if (node.nodeType !== 8 || !node.nodeValue) continue;
+        var match = /^mdp-line:(\d+)$/.exec(node.nodeValue.trim());
+        if (!match) continue;
+        var el = node.nextElementSibling;
+        if (!el) continue;
+        pairs.push({ line: parseInt(match[1], 10), el: el });
+      }
+    }
+    scanContainer(dom.previewEl);
+    // 超长文档均匀抽样上限 300 个锚点，避免单次测量节点过多
+    if (pairs.length > 300) {
+      var sampled = [];
+      var step = (pairs.length - 1) / 299;
+      for (var i = 0; i < 300; i++) {
+        sampled.push(pairs[Math.round(i * step)]);
+      }
+      return sampled;
+    }
+    return pairs;
+  }
+
+  function measureEditorLineOffsets(lines) {
+    var ta = dom.ta;
+    if (!ta || !lines.length) return [];
+    var taStyle = getComputedStyle(ta);
+    var padTop = parseFloat(taStyle.paddingTop) || 0;
+    var lineHeight = parseFloat(taStyle.lineHeight) || (parseFloat(taStyle.fontSize) * 1.6) || 22.4;
+    if (document.body.classList.contains('no-wrap')) {
+      return lines.map(function(line) { return Math.max(0, line * lineHeight); });
+    }
+    var text = ta.value || '';
+    var maxLine = lines[lines.length - 1];
+    var lineStarts = [0];
+    for (var pos = 0; pos < text.length && lineStarts.length <= maxLine; pos++) {
+      if (text.charCodeAt(pos) === 10) lineStarts.push(pos + 1);
+    }
+    var mirror = document.createElement('div');
+    mirror.style.cssText = 'position:fixed;left:-99999px;top:0;visibility:hidden;pointer-events:none;box-sizing:border-box;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;overflow:hidden;';
+    mirror.style.width = ta.clientWidth + 'px';
+    mirror.style.padding = taStyle.padding;
+    mirror.style.font = taStyle.font;
+    mirror.style.lineHeight = taStyle.lineHeight;
+    mirror.style.letterSpacing = taStyle.letterSpacing;
+    var prevOffset = 0;
+    var spans = [];
+    for (var i = 0; i < lines.length; i++) {
+      var targetOffset = lines[i] < lineStarts.length ? lineStarts[lines[i]] : text.length;
+      if (targetOffset > prevOffset) {
+        mirror.appendChild(document.createTextNode(text.slice(prevOffset, targetOffset)));
+      }
+      var marker = document.createElement('span');
+      marker.textContent = '\u200b';
+      mirror.appendChild(marker);
+      spans.push(marker);
+      prevOffset = targetOffset;
+    }
+    document.body.appendChild(mirror);
+    var ys = spans.map(function(span) {
+      return Math.max(0, span.offsetTop - padTop);
+    });
+    document.body.removeChild(mirror);
+    return ys;
+  }
+
+  function buildSplitAnchors() {
+    if (!dom.ta || !dom.previewEl) return [];
+    var maxSrc = Math.max(0, dom.ta.scrollHeight - dom.ta.clientHeight);
+    var maxPrev = Math.max(0, dom.previewEl.scrollHeight - dom.previewEl.clientHeight);
+    if (maxSrc <= 0 || maxPrev <= 0) return [];
+    var pairs = collectPreviewLinePairs();
+    if (!pairs.length) return [];
+
+    var pvRect = dom.previewEl.getBoundingClientRect();
+    var pvPadTop = parseFloat(getComputedStyle(dom.previewEl).paddingTop) || 0;
+    var pvScroll = dom.previewEl.scrollTop;
+    var lines = pairs.map(function(p) { return p.line; });
+    var srcOffsets = measureEditorLineOffsets(lines);
+
+    var anchors = [{ srcY: 0, prevY: 0 }];
+    var lastSrc = 0;
+    var lastPrev = 0;
+    for (var i = 0; i < pairs.length; i++) {
+      var srcY = Math.min(maxSrc, srcOffsets[i] || 0);
+      var elTop = pairs[i].el.getBoundingClientRect().top - pvRect.top + pvScroll - pvPadTop;
+      var prevY = Math.min(maxPrev, Math.max(0, elTop));
+      // 保持双向严格非降，避免跨行折叠或空块导致插值回跳
+      if (srcY > lastSrc + 1 && prevY >= lastPrev) {
+        anchors.push({ srcY: srcY, prevY: prevY });
+        lastSrc = srcY;
+        lastPrev = prevY;
+      }
+    }
+    if (maxSrc > lastSrc || maxPrev > lastPrev) {
+      anchors.push({ srcY: maxSrc, prevY: maxPrev });
+    }
+    return anchors.length >= 2 ? anchors : [];
+  }
+
+  function getSplitAnchors() {
+    if (!splitAnchorsCache) splitAnchorsCache = buildSplitAnchors();
+    return splitAnchorsCache;
+  }
+  M.getSplitScrollAnchors = getSplitAnchors;
+  window.__getSplitScrollAnchors = getSplitAnchors;
+
+  function interpolateSplitScroll(anchors, fromKey, toKey, value) {
+    if (!anchors || anchors.length < 2) return null;
+    if (value <= anchors[0][fromKey]) return anchors[0][toKey];
+    var last = anchors[anchors.length - 1];
+    if (value >= last[fromKey]) return last[toKey];
+    var lo = 0;
+    var hi = anchors.length - 1;
+    while (lo + 1 < hi) {
+      var mid = (lo + hi) >> 1;
+      if (anchors[mid][fromKey] <= value) lo = mid;
+      else hi = mid;
+    }
+    var a = anchors[lo];
+    var b = anchors[hi];
+    var span = b[fromKey] - a[fromKey];
+    if (span <= 0) return a[toKey];
+    var t = (value - a[fromKey]) / span;
+    return a[toKey] + t * (b[toKey] - a[toKey]);
+  }
+
+  // 分屏模式下的左右独立滚动同步：有源码行号锚点时按锚点分段线性插值，否则回退比例同步
   function syncSplitScroll(source, target, lockName) {
     if (!document.body.classList.contains('split-view') || !M.inEdit()) return;
     if (splitSyncLock && splitSyncLock !== lockName) return;
     var maxSource = source.scrollHeight - source.clientHeight;
     var maxTarget = target.scrollHeight - target.clientHeight;
     if (maxSource <= 0 || maxTarget <= 0) return;
+    var anchors = getSplitAnchors();
+    var mapped = null;
+    if (anchors.length >= 2) {
+      mapped = lockName === 'editor'
+        ? interpolateSplitScroll(anchors, 'srcY', 'prevY', source.scrollTop)
+        : interpolateSplitScroll(anchors, 'prevY', 'srcY', source.scrollTop);
+    }
     splitSyncLock = lockName;
-    target.scrollTop = (source.scrollTop / maxSource) * maxTarget;
+    target.scrollTop = mapped !== null ? mapped : (source.scrollTop / maxSource) * maxTarget;
     requestAnimationFrame(function() {
       if (splitSyncLock === lockName) splitSyncLock = '';
     });
@@ -236,6 +385,7 @@
     var split = !document.body.classList.contains('split-view');
     document.body.classList.toggle('split-view', split);
     if (dom.btnSplit) dom.btnSplit.setAttribute('aria-pressed', split ? 'true' : 'false');
+    invalidateSplitAnchors();
     autoResize();
     if (split) {
       scheduleLiveRender(0);
@@ -255,6 +405,7 @@
     if (M.setupStructuredPreview) M.setupStructuredPreview();
     if (M.setupCodeBlockCopyButtons) M.setupCodeBlockCopyButtons();
     if (window.__enhancePreview) window.__enhancePreview({ immediate: true });
+    invalidateSplitAnchors();
     if (state.sidebarSection === 'outline' && M.renderSidebar) M.renderSidebar();
   };
 
@@ -353,6 +504,7 @@
 
     dom.ta.addEventListener('input', function() {
       M.setDirty(true);
+      invalidateSplitAnchors();
       scheduleAutosave();
       if (document.body.classList.contains('split-view')) scheduleLiveRender();
       autoResize();
@@ -363,5 +515,8 @@
     });
   }
 
-  window.addEventListener('resize', function() { if (M.inEdit()) autoResize(); });
+  window.addEventListener('resize', function() {
+    invalidateSplitAnchors();
+    if (M.inEdit()) autoResize();
+  });
 })(window.__mdp);

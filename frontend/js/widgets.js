@@ -416,4 +416,273 @@
       window.ipc.postMessage('open-recent:' + recentBtn.getAttribute('data-recent-index'));
     }
   });
+
+  // -------------------------------------------------------------
+  // 非侵入式页边段落书签：全局只维护一个浮动按钮，零常驻 DOM 开销
+  // -------------------------------------------------------------
+  var BOOKMARKABLE_TAGS = {
+    H1: true, H2: true, H3: true, H4: true, H5: true, H6: true,
+    P: true, BLOCKQUOTE: true, PRE: true, UL: true, OL: true, TABLE: true
+  };
+  var hoveredBookmarkBlock = null;
+  var bmFlashTimer = 0;
+  var bmHideTimer = 0;
+
+  function isBookmarkableBlock(el) {
+    if (!el || el.nodeType !== 1) return false;
+    if (el.classList && (
+      el.classList.contains('front-matter') ||
+      el.classList.contains('author-body-actions') ||
+      el.classList.contains('mdp-plain-text') ||
+      el.classList.contains('mdp-json-viewer') ||
+      el.classList.contains('mdp-csv-viewer') ||
+      el.classList.contains('empty') ||
+      el.classList.contains('missing-file')
+    )) {
+      return false;
+    }
+    if (BOOKMARKABLE_TAGS[el.tagName]) return true;
+    return !!(el.classList && (el.classList.contains('mdp-table-wrap') || el.classList.contains('mdp-mermaid')));
+  }
+
+  function getBookmarkableBlocks() {
+    if (!dom.previewEl) return [];
+    return topLevelBlocks(dom.previewEl).filter(isBookmarkableBlock);
+  }
+
+  function normalizeBmExcerpt(text) {
+    return String(text || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  }
+
+  function blockExcerpt(el) {
+    if (!el) return '';
+    if (el.classList && el.classList.contains('mdp-mermaid')) return '[Mermaid]';
+    var clone = el.cloneNode(true);
+    var ignore = clone.querySelectorAll('.code-copy-btn, .author-actions, .author-body-actions');
+    for (var i = 0; i < ignore.length; i++) {
+      if (ignore[i].parentNode) ignore[i].parentNode.removeChild(ignore[i]);
+    }
+    var txt = normalizeBmExcerpt(clone.textContent || '');
+    if (txt) return txt;
+    var img = el.querySelector && el.querySelector('img');
+    if (img) return normalizeBmExcerpt(img.alt || '') || '[Image]';
+    return '[Block]';
+  }
+
+  function resolveBookmarkBlock(bm, blocks) {
+    if (!bm || !blocks.length) return null;
+    var target = normalizeBmExcerpt(bm.excerpt || '');
+    var idx = typeof bm.blockIndex === 'number' ? bm.blockIndex : -1;
+    if (idx >= 0 && idx < blocks.length && target) {
+      var direct = blockExcerpt(blocks[idx]);
+      if (direct === target || direct.indexOf(target.slice(0, 24)) >= 0 || target.indexOf(direct.slice(0, 24)) >= 0) {
+        return blocks[idx];
+      }
+    }
+    if (target) {
+      var best = null;
+      var bestDist = Infinity;
+      for (var i = 0; i < blocks.length; i++) {
+        var cur = blockExcerpt(blocks[i]);
+        if (cur === target || (target.length >= 8 && cur.indexOf(target) >= 0) || (cur.length >= 8 && target.indexOf(cur) >= 0)) {
+          var dist = idx >= 0 ? Math.abs(i - idx) : i;
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = blocks[i];
+          }
+        }
+      }
+      if (best) return best;
+    }
+    if (idx >= 0 && idx < blocks.length) return blocks[idx];
+    return null;
+  }
+
+  function findBookmarkForBlock(el, blocks) {
+    var list = Array.isArray(state.docBookmarks) ? state.docBookmarks : [];
+    for (var i = 0; i < list.length; i++) {
+      if (resolveBookmarkBlock(list[i], blocks) === el) return list[i];
+    }
+    return null;
+  }
+
+  function updateGutterButtonState(block, blocks) {
+    if (!dom.bmGutterBtn || !block) return;
+    var activeBm = findBookmarkForBlock(block, blocks);
+    var isActive = !!activeBm;
+    if (M.icons && M.icons.remember) {
+      dom.bmGutterBtn.innerHTML = M.icons.remember.replace('width="18" height="18"', 'width="14" height="14"');
+    }
+    dom.bmGutterBtn.classList.toggle('active', isActive);
+    dom.bmGutterBtn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    var label = isActive ? (CFG.bookmarkRemoveJs || '') : (CFG.bookmarkAddJs || '');
+    dom.bmGutterBtn.title = label;
+    dom.bmGutterBtn.setAttribute('aria-label', label);
+  }
+
+  function hideBookmarkGutter() {
+    if (bmHideTimer) { clearTimeout(bmHideTimer); bmHideTimer = 0; }
+    hoveredBookmarkBlock = null;
+    if (dom.bmGutterBtn) dom.bmGutterBtn.style.display = 'none';
+  }
+  M.hideBookmarkGutter = hideBookmarkGutter;
+
+  function scheduleHideBookmarkGutter() {
+    if (bmHideTimer) clearTimeout(bmHideTimer);
+    bmHideTimer = setTimeout(function() {
+      bmHideTimer = 0;
+      hideBookmarkGutter();
+    }, 120);
+  }
+
+  function showBookmarkGutterFor(block, blocks) {
+    if (bmHideTimer) { clearTimeout(bmHideTimer); bmHideTimer = 0; }
+    if (!dom.bmGutterBtn || !block) return;
+    var rect = block.getBoundingClientRect();
+    var topbar = document.getElementById('topbar');
+    var minTop = topbar ? topbar.getBoundingClientRect().bottom + 2 : 2;
+    if (rect.height <= 0 || rect.bottom <= minTop || rect.top >= window.innerHeight) {
+      hideBookmarkGutter();
+      return;
+    }
+    hoveredBookmarkBlock = block;
+    updateGutterButtonState(block, blocks);
+    var left = Math.max(4, Math.round(rect.left - 24));
+    var top = Math.max(minTop, Math.round(rect.top + 2));
+    dom.bmGutterBtn.style.left = left + 'px';
+    dom.bmGutterBtn.style.top = top + 'px';
+    dom.bmGutterBtn.style.display = 'flex';
+  }
+
+  function applyDocumentBookmarks() {
+    if (!dom.previewEl) return;
+    var prevMarked = dom.previewEl.querySelectorAll('.mdp-bookmarked');
+    for (var i = 0; i < prevMarked.length; i++) {
+      prevMarked[i].classList.remove('mdp-bookmarked');
+      prevMarked[i].removeAttribute('data-bm-id');
+    }
+    var blocks = getBookmarkableBlocks();
+    var list = Array.isArray(state.docBookmarks) ? state.docBookmarks : [];
+    for (var j = 0; j < list.length; j++) {
+      var resolved = resolveBookmarkBlock(list[j], blocks);
+      if (resolved) {
+        resolved.classList.add('mdp-bookmarked');
+        resolved.setAttribute('data-bm-id', list[j].id);
+      }
+    }
+    if (hoveredBookmarkBlock && document.contains(hoveredBookmarkBlock)) {
+      updateGutterButtonState(hoveredBookmarkBlock, blocks);
+    }
+  }
+  M.applyDocumentBookmarks = applyDocumentBookmarks;
+
+  window.__setBookmarks = function(list) {
+    state.docBookmarks = Array.isArray(list) ? list : [];
+    applyDocumentBookmarks();
+    if (state.sidebarSection === 'outline' && M.renderSidebar) M.renderSidebar();
+  };
+
+  function postToggleForBlock(block, blocks) {
+    var index = blocks.indexOf(block);
+    if (index < 0 || !window.ipc) return;
+    window.ipc.postMessage('toggle-bookmark:' + index + '\n' + blockExcerpt(block));
+  }
+
+  function toggleViewportBookmark() {
+    if (document.body.classList.contains('empty') || document.body.classList.contains('missing')) return;
+    var blocks = getBookmarkableBlocks();
+    if (!blocks.length) return;
+    var topbar = document.getElementById('topbar');
+    var anchorY = (topbar ? topbar.getBoundingClientRect().bottom : 0) + 32;
+    var chosen = blocks[0];
+    var bestDist = Infinity;
+    for (var i = 0; i < blocks.length; i++) {
+      var r = blocks[i].getBoundingClientRect();
+      if (r.height <= 0) continue;
+      var dist = (r.top <= anchorY && r.bottom >= anchorY) ? 0 : Math.abs(r.top - anchorY);
+      if (dist < bestDist) {
+        bestDist = dist;
+        chosen = blocks[i];
+        if (dist === 0) break;
+      }
+    }
+    postToggleForBlock(chosen, blocks);
+  }
+  M.toggleViewportBookmark = toggleViewportBookmark;
+
+  function jumpToBookmark(id) {
+    var list = Array.isArray(state.docBookmarks) ? state.docBookmarks : [];
+    var bm = null;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) { bm = list[i]; break; }
+    }
+    if (!bm) return;
+    var blocks = getBookmarkableBlocks();
+    var target = resolveBookmarkBlock(bm, blocks);
+    if (!target) return;
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (bmFlashTimer) { clearTimeout(bmFlashTimer); bmFlashTimer = 0; }
+    var oldFlash = dom.previewEl ? dom.previewEl.querySelectorAll('.mdp-bm-flash') : [];
+    for (var f = 0; f < oldFlash.length; f++) oldFlash[f].classList.remove('mdp-bm-flash');
+    target.classList.add('mdp-bm-flash');
+    bmFlashTimer = setTimeout(function() {
+      bmFlashTimer = 0;
+      target.classList.remove('mdp-bm-flash');
+    }, 1200);
+  }
+  M.jumpToBookmark = jumpToBookmark;
+
+  if (dom.previewEl) {
+    dom.previewEl.addEventListener('mousemove', function(e) {
+      if ((M.inEdit() && !document.body.classList.contains('split-view')) ||
+          document.body.classList.contains('empty') ||
+          document.body.classList.contains('missing')) {
+        hideBookmarkGutter();
+        return;
+      }
+      var blocks = getBookmarkableBlocks();
+      if (!blocks.length) {
+        hideBookmarkGutter();
+        return;
+      }
+      var el = e.target && e.target.nodeType === 1 ? e.target : (e.target ? e.target.parentElement : null);
+      while (el && el !== dom.previewEl) {
+        if (blocks.indexOf(el) >= 0) {
+          showBookmarkGutterFor(el, blocks);
+          return;
+        }
+        el = el.parentElement;
+      }
+      var py = e.clientY;
+      for (var i = 0; i < blocks.length; i++) {
+        var r = blocks[i].getBoundingClientRect();
+        if (py >= r.top && py <= r.bottom) {
+          showBookmarkGutterFor(blocks[i], blocks);
+          return;
+        }
+      }
+      hideBookmarkGutter();
+    });
+    dom.previewEl.addEventListener('mouseleave', function(e) {
+      if (dom.bmGutterBtn && e.relatedTarget === dom.bmGutterBtn) return;
+      scheduleHideBookmarkGutter();
+    });
+    dom.previewEl.addEventListener('scroll', hideBookmarkGutter, { passive: true });
+  }
+  if (dom.bmGutterBtn) {
+    dom.bmGutterBtn.addEventListener('mouseenter', function() {
+      if (bmHideTimer) { clearTimeout(bmHideTimer); bmHideTimer = 0; }
+    });
+    dom.bmGutterBtn.addEventListener('mouseleave', function(e) {
+      if (dom.previewEl && e.relatedTarget && dom.previewEl.contains(e.relatedTarget)) return;
+      scheduleHideBookmarkGutter();
+    });
+    dom.bmGutterBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!hoveredBookmarkBlock) return;
+      postToggleForBlock(hoveredBookmarkBlock, getBookmarkableBlocks());
+    });
+  }
+  window.addEventListener('scroll', hideBookmarkGutter, { passive: true });
 })(window.__mdp);

@@ -4,14 +4,25 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct DocBookmark {
+    pub(crate) id: String,
+    pub(crate) block_index: usize,
+    pub(crate) excerpt: String,
+}
+
 #[derive(Debug, Deserialize, Serialize)]
 struct PersistedReading {
-    // 缩放是后加的字段，带 default 就是旧版本写的文件照样能读，所以版本号不用动
+    // 缩放与段落书签是后加的字段，带 default 就是旧版本写的文件照样能读，所以版本号不用动
     version: u8,
     positions: BTreeMap<PathBuf, f64>,
     /// 路径 -> 正文缩放百分比；只有记住位置的文件有，没记住的共用页面的全局缩放
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     zooms: BTreeMap<PathBuf, f64>,
+    /// 路径 -> 非侵入式段落书签列表，独立存储在应用目录，不改原文档
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    bookmarks: BTreeMap<PathBuf, Vec<DocBookmark>>,
 }
 
 #[derive(Debug, Default)]
@@ -19,6 +30,22 @@ pub(crate) struct ReadingPositions {
     /// 路径 -> 阅读进度比例（0~1）；只存已记住的文件，没记住的走默认的从头打开
     positions: BTreeMap<PathBuf, f64>,
     zooms: BTreeMap<PathBuf, f64>,
+    bookmarks: BTreeMap<PathBuf, Vec<DocBookmark>>,
+}
+
+const MAX_BOOKMARKS_PER_DOC: usize = 100;
+const MAX_BOOKMARK_EXCERPT_CHARS: usize = 120;
+
+fn normalize_bookmark_excerpt(raw: &str) -> String {
+    let collapsed = raw.split_whitespace().collect::<Vec<_>>().join(" ");
+    collapsed
+        .chars()
+        .take(MAX_BOOKMARK_EXCERPT_CHARS)
+        .collect::<String>()
+}
+
+fn should_prune_missing_path(path: &Path) -> bool {
+    !path.is_absolute() || (!path.is_file() && path.parent().is_some_and(Path::exists))
 }
 
 impl ReadingPositions {
@@ -52,12 +79,38 @@ impl ReadingPositions {
                 positions.zooms.insert(path, zoom);
             }
         }
+        for (path, list) in saved.bookmarks {
+            if should_prune_missing_path(&path) {
+                continue;
+            }
+            let mut cleaned = Vec::new();
+            for mut item in list {
+                item.id = item.id.trim().to_string();
+                item.excerpt = normalize_bookmark_excerpt(&item.excerpt);
+                if item.id.is_empty() || item.excerpt.is_empty() {
+                    continue;
+                }
+                if !cleaned
+                    .iter()
+                    .any(|existing: &DocBookmark| existing.id == item.id)
+                {
+                    cleaned.push(item);
+                }
+                if cleaned.len() >= MAX_BOOKMARKS_PER_DOC {
+                    break;
+                }
+            }
+            if !cleaned.is_empty() {
+                cleaned.sort_by_key(|item| item.block_index);
+                positions.bookmarks.insert(path, cleaned);
+            }
+        }
         positions
     }
 
-    /// 没有记录时不留空文件：全部取消记住后配置文件应该消失
+    /// 没有记录时不留空文件：全部取消记住且没有段落书签后配置文件应该消失
     pub(crate) fn save(&self, path: &Path) {
-        if self.positions.is_empty() {
+        if self.positions.is_empty() && self.bookmarks.is_empty() {
             if let Err(error) = fs::remove_file(path) {
                 if error.kind() != std::io::ErrorKind::NotFound {
                     eprintln!("Could not remove reading positions: {error}");
@@ -75,6 +128,7 @@ impl ReadingPositions {
             version: 1,
             positions: self.positions.clone(),
             zooms: self.zooms.clone(),
+            bookmarks: self.bookmarks.clone(),
         };
         match serde_json::to_vec(&saved) {
             Ok(raw) => {
@@ -118,6 +172,65 @@ impl ReadingPositions {
         self.positions.remove(path);
         // 缩放属于书签，取消记住时一起删掉
         self.zooms.remove(path);
+    }
+
+    pub(crate) fn bookmarks(&self, path: &Path) -> &[DocBookmark] {
+        self.bookmarks.get(path).map(Vec::as_slice).unwrap_or(&[])
+    }
+
+    /// 切换指定块的书签：存在同位置或同摘录书签时移除并返回 false，否则新增并返回 true
+    pub(crate) fn toggle_bookmark(
+        &mut self,
+        path: &Path,
+        block_index: usize,
+        excerpt: &str,
+    ) -> bool {
+        let mut norm_excerpt = normalize_bookmark_excerpt(excerpt);
+        if norm_excerpt.is_empty() {
+            norm_excerpt = format!("Block {}", block_index + 1);
+        }
+        let list = self.bookmarks.entry(path.to_path_buf()).or_default();
+        if let Some(pos) = list
+            .iter()
+            .position(|item| item.block_index == block_index || item.excerpt == norm_excerpt)
+        {
+            list.remove(pos);
+            if list.is_empty() {
+                self.bookmarks.remove(path);
+            }
+            return false;
+        }
+        let mut suffix = list.len();
+        let id = loop {
+            let candidate = format!("bm-{block_index}-{suffix}");
+            if !list.iter().any(|item| item.id == candidate) {
+                break candidate;
+            }
+            suffix += 1;
+        };
+        list.push(DocBookmark {
+            id,
+            block_index,
+            excerpt: norm_excerpt,
+        });
+        list.sort_by_key(|item| item.block_index);
+        if list.len() > MAX_BOOKMARKS_PER_DOC {
+            list.truncate(MAX_BOOKMARKS_PER_DOC);
+        }
+        true
+    }
+
+    pub(crate) fn remove_bookmark(&mut self, path: &Path, id: &str) -> bool {
+        let Some(list) = self.bookmarks.get_mut(path) else {
+            return false;
+        };
+        let original_len = list.len();
+        list.retain(|item| item.id != id);
+        let removed = list.len() != original_len;
+        if list.is_empty() {
+            self.bookmarks.remove(path);
+        }
+        removed
     }
 }
 
