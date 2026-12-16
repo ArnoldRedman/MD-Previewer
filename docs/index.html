@@ -29,7 +29,7 @@
       <img src="icon.png" alt="" width="28" height="28">
       <span>MD Previewer</span>
     </a>
-    <a class="version-pill" href="#whats-new">v1.9.0</a>
+    <a class="version-pill" href="#whats-new">v1.9.1</a>
 
     <nav class="nav-links" aria-label="主导航">
       <a href="#shots">界面</a>
@@ -341,6 +341,17 @@
 
       <div class="release-list">
         <div class="release-row release-row-latest">
+          <div class="release-meta">
+            <span class="release-ver">v1.9.1</span>
+            <span class="release-date">2026-12</span>
+          </div>
+          <div class="release-body">
+            <h3>修复 Windows 覆盖升级误关 explorer.exe 且未重启的问题</h3>
+            <p>安装器不再因右键扩展 <code>md-previewer-shell.dll</code> 触发 Restart Manager 关闭文件管理器，改为原地改名让位替换新 DLL 并在后续升级或卸载自动清理，同时开启 <code>RestartApplications=yes</code> 兜底；旧版本直接升级至 v1.9.1 即生效。</p>
+          </div>
+        </div>
+
+        <div class="release-row">
           <div class="release-meta">
             <span class="release-ver">v1.9.0</span>
             <span class="release-date">2026-12</span>

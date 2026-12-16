@@ -2,6 +2,11 @@
 
 This file tracks MD Previewer releases. The upstream MD Preview history remains available at <https://github.com/vorojar/md-preview/releases>.
 
+## 1.9.1
+
+- **修复 Windows 覆盖升级关闭 `explorer.exe` 且未重启的问题（#1）**：安装器将 `CloseApplicationsFilter` 收缩为 `*.exe`，仅关闭旧版 `md-previewer.exe` 而不再因右键菜单 DLL（`md-previewer-shell.dll`）去关闭文件管理器；占用中的旧 DLL 改为同目录原地改名让位（`.old` / `.old.N`），并在后续升级或卸载时自动清理；同时开启 `RestartApplications=yes` 作为兜底。旧版本直接升级到 `v1.9.1` 即生效，不会再触发关闭文件管理器。
+- **安装器自测增强**：`scripts/build-windows.ps1` 新增 `LoadLibraryW` 锁 DLL 场景回归测试，覆盖连续两次锁定升级、旧备份清理与完整卸载。
+
 ## 1.9.0
 
 - **四档阅读栏宽控制**：设置面板新增 `窄栏 680px / 标准 820px / 宽栏 1080px / 全宽` 切换并持久化保存；`.txt`、`.json`、`.csv`/`.tsv` 仍保持全宽铺满。

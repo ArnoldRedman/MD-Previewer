@@ -28,7 +28,7 @@
       <img src="icon.png" alt="" width="28" height="28">
       <span>MD Previewer</span>
     </a>
-    <a class="version-pill" href="#whats-new">v1.9.0</a>
+    <a class="version-pill" href="#whats-new">v1.9.1</a>
 
     <nav class="nav-links" aria-label="Primary navigation">
       <a href="#shots">Interface</a>
@@ -340,6 +340,17 @@
 
       <div class="release-list">
         <div class="release-row release-row-latest">
+          <div class="release-meta">
+            <span class="release-ver">v1.9.1</span>
+            <span class="release-date">2026-12</span>
+          </div>
+          <div class="release-body">
+            <h3>Fix Windows upgrade closing explorer.exe without restarting it</h3>
+            <p>Scoped Inno Setup <code>CloseApplicationsFilter</code> to <code>*.exe</code> and renamed locked <code>md-previewer-shell.dll</code> aside in-place before writing the new DLL (cleaning stale backups on subsequent upgrades/uninstalls), with <code>RestartApplications=yes</code> as a safety net. Upgrading from any older version directly to v1.9.1 takes effect immediately.</p>
+          </div>
+        </div>
+
+        <div class="release-row">
           <div class="release-meta">
             <span class="release-ver">v1.9.0</span>
             <span class="release-date">2026-12</span>
