@@ -50,9 +50,11 @@ UninstallDisplayName=MD Previewer
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
-; 更新时旧版本可能还在跑：让 Restart Manager 负责关闭，装完不自动重启
+; 只让 Restart Manager 关闭旧版 exe；右键菜单 DLL 安装前原地改名让位，避免把加载了它的 explorer.exe 关掉
+; 若 Restart Manager 因其他原因关闭了支持重启的系统进程（如 explorer.exe），装完必须让它自动重启
 CloseApplications=yes
-RestartApplications=no
+CloseApplicationsFilter=*.exe
+RestartApplications=yes
 
 [Languages]
 ; 中文翻译文件随仓库放在 scripts/languages；官方安装包不自带，所以不能写 compiler:
@@ -90,7 +92,7 @@ Name: "assoc_env"; Description: "{cm:TaskAssocEnv}"; GroupDescription: "{cm:Grou
 
 [Files]
 Source: "{#SourceDir}\md-previewer.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceDir}\md-previewer-shell.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\md-previewer-shell.dll"; DestDir: "{app}"; Flags: ignoreversion; BeforeInstall: PrepareShellDllReplace
 Source: "{#SourceDir}\association-prune.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\NOTICE"; DestDir: "{app}"; Flags: ignoreversion
@@ -101,6 +103,10 @@ Type: files; Name: "{app}\install-windows.ps1"
 Type: files; Name: "{app}\install-windows.cmd"
 Type: files; Name: "{app}\uninstall-windows.ps1"
 Type: files; Name: "{app}\uninstall.cmd"
+
+[UninstallDelete]
+; 清理历史升级时原地改名留下的旧右键 DLL
+Type: files; Name: "{app}\md-previewer-shell.dll.old*"
 
 [Icons]
 Name: "{autoprograms}\{#GroupName}\MD Previewer"; Filename: "{app}\md-previewer.exe"; WorkingDir: "{app}"; Comment: "MD Previewer Markdown reader"; Tasks: startmenu
@@ -164,6 +170,47 @@ Root: HKCU; Subkey: "{#ClassesSubkey}\CLSID\{#ShellClsidKey}\InProcServer32"; Va
 Root: HKCU; Subkey: "{#ClassesSubkey}\CLSID\{#ShellClsidKey}\InProcServer32"; ValueType: string; ValueName: "ThreadingModel"; ValueData: "Apartment"
 
 [Code]
+// 清理历史升级原地改名留下的旧右键 DLL；仍被当前 explorer 占用的静默跳过，等下次再清
+procedure CleanupStaleShellDlls();
+var
+  Dir: String;
+  FindRec: TFindRec;
+begin
+  Dir := ExpandConstant('{app}');
+  if FindFirst(Dir + '\md-previewer-shell.dll.old*', FindRec) then begin
+    try
+      repeat
+        DeleteFile(Dir + '\' + FindRec.Name);
+      until not FindNext(FindRec);
+    finally
+      FindClose(FindRec);
+    end;
+  end;
+end;
+
+// explorer.exe 加载着旧 DLL 时无法覆盖或删除，但 Windows 允许同目录改名让位；
+// 改名后 Inno 直接写入新 DLL，全程不需要关闭或重启 explorer.exe
+procedure PrepareShellDllReplace();
+var
+  DllPath, BackupPath: String;
+  Index: Integer;
+begin
+  CleanupStaleShellDlls();
+  DllPath := ExpandConstant('{app}\md-previewer-shell.dll');
+  if (not FileExists(DllPath)) or DeleteFile(DllPath) then
+    exit;
+  BackupPath := DllPath + '.old';
+  Index := 1;
+  while FileExists(BackupPath) do begin
+    BackupPath := DllPath + '.old.' + IntToStr(Index);
+    Index := Index + 1;
+  end;
+  if RenameFile(DllPath, BackupPath) then
+    Log('Moved locked shell DLL aside to ' + BackupPath)
+  else
+    Log('Failed to move locked shell DLL aside: ' + DllPath);
+end;
+
 // PS 单引号字面量：路径和扩展名进 PowerShell 时统一用这层包一下
 function Quote(const Value: String): String;
 begin

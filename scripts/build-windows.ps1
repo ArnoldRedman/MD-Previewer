@@ -229,6 +229,32 @@ if (-not $SkipInstallerTest) {
     if ($desktopShortcutFree) {
         $testTasks = "desktopicon," + $testTasks
     }
+    $dllHolders = @()
+    function Start-DllLockHolder([string]$DllPath) {
+        $escaped = $DllPath.Replace("\", "\\")
+        $code = @"
+Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class DllLock { [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)] public static extern IntPtr LoadLibraryW(string path); [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)] public static extern IntPtr LoadLibraryExW(string path, IntPtr hFile, uint flags); }'
+`$h = [DllLock]::LoadLibraryW("$escaped")
+if (`$h -eq [IntPtr]::Zero) { `$h = [DllLock]::LoadLibraryExW("$escaped", [IntPtr]::Zero, 0x20) }
+if (`$h -eq [IntPtr]::Zero) { exit 2 }
+Write-Output "LOCKED"
+[Console]::Out.Flush()
+Start-Sleep -Seconds 120
+"@
+        $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($code))
+        $info = New-Object Diagnostics.ProcessStartInfo
+        $info.FileName = "powershell.exe"
+        $info.Arguments = "-NoProfile -EncodedCommand $encoded"
+        $info.RedirectStandardOutput = $true
+        $info.UseShellExecute = $false
+        $info.CreateNoWindow = $true
+        $proc = [Diagnostics.Process]::Start($info)
+        if ($proc.StandardOutput.ReadLine() -ne "LOCKED") {
+            if (-not $proc.HasExited) { $proc.Kill() }
+            throw "Failed to lock $DllPath in helper process"
+        }
+        return $proc
+    }
     try {
         # 先埋旧版本的残留：另一个 exe 名下的 Applications 条目、旧 ProgID、OpenWithList
         # 里的陈旧 exe 名，以及 1.6.1 那套 IExpress 安装器写下的卸载项
@@ -318,6 +344,61 @@ if (-not $SkipInstallerTest) {
             throw "Installer test created $($newUninstallKeys.Count) uninstall entries instead of one: $($newUninstallKeys -join ', ')"
         }
 
+        # 模拟 explorer.exe 加载着右键菜单 DLL 时的覆盖升级：不能关闭占用进程，且连续升级两次都要成功
+        $shellHash = (Get-FileHash -LiteralPath $shellDll -Algorithm SHA256).Hash
+        $holder1 = Start-DllLockHolder $installedDll
+        $dllHolders += $holder1
+        $upgrade1 = Start-Process -FilePath $testInstaller -ArgumentList $installArguments -Wait -PassThru
+        if ($upgrade1.ExitCode -ne 0) {
+            throw "Locked shell DLL upgrade 1 failed with exit code $($upgrade1.ExitCode)"
+        }
+        if ($holder1.HasExited) {
+            throw "Upgrade 1 terminated the process holding md-previewer-shell.dll (Restart Manager would close explorer.exe)"
+        }
+        if (-not (Test-Path -LiteralPath "$installedDll.old")) {
+            throw "Upgrade 1 did not move the locked shell DLL aside to .old"
+        }
+        if ((Get-FileHash -LiteralPath $installedDll -Algorithm SHA256).Hash -ne $shellHash) {
+            throw "Upgrade 1 did not write the expected md-previewer-shell.dll"
+        }
+
+        $holder2 = Start-DllLockHolder $installedDll
+        $dllHolders += $holder2
+        $upgrade2 = Start-Process -FilePath $testInstaller -ArgumentList $installArguments -Wait -PassThru
+        if ($upgrade2.ExitCode -ne 0) {
+            throw "Locked shell DLL upgrade 2 failed with exit code $($upgrade2.ExitCode)"
+        }
+        if ($holder1.HasExited -or $holder2.HasExited) {
+            throw "Upgrade 2 terminated a process holding md-previewer-shell.dll"
+        }
+        if (-not (Test-Path -LiteralPath "$installedDll.old.1")) {
+            throw "Upgrade 2 did not allocate a second backup name (.old.1) while .old was still locked"
+        }
+        if ((Get-FileHash -LiteralPath $installedDll -Algorithm SHA256).Hash -ne $shellHash) {
+            throw "Upgrade 2 did not write the expected md-previewer-shell.dll"
+        }
+
+        # 释放 holder1（对应 .old）但保留 holder2（对应 .old.1）：下一次升级应清掉 .old 且不误删/不报错，也不多建新备份
+        $holder1.Kill()
+        $holder1.WaitForExit()
+        $upgrade3 = Start-Process -FilePath $testInstaller -ArgumentList $installArguments -Wait -PassThru
+        if ($upgrade3.ExitCode -ne 0) {
+            throw "Cleanup upgrade 3 failed with exit code $($upgrade3.ExitCode)"
+        }
+        if (Test-Path -LiteralPath "$installedDll.old") {
+            throw "Upgrade 3 did not clean up unlocked stale shell DLL (.old)"
+        }
+        if (-not (Test-Path -LiteralPath "$installedDll.old.1")) {
+            throw "Upgrade 3 unexpectedly removed locked shell DLL (.old.1)"
+        }
+        if (Test-Path -LiteralPath "$installedDll.old.2") {
+            throw "Upgrade 3 created an unnecessary backup (.old.2) for an unlocked DLL"
+        }
+
+        $holder2.Kill()
+        $holder2.WaitForExit()
+        $dllHolders = @()
+
         $uninstaller = Join-Path $testInstall "unins000.exe"
         if (-not (Test-Path -LiteralPath $uninstaller)) {
             throw "Installer test did not create the uninstaller"
@@ -373,6 +454,11 @@ if (-not $SkipInstallerTest) {
         }
     }
     finally {
+        foreach ($holder in $dllHolders) {
+            if ($holder -and -not $holder.HasExited) {
+                try { $holder.Kill(); $holder.WaitForExit() } catch {}
+            }
+        }
         # Never leave test registry keys or temp dirs behind on a failed assertion; also sweeps older failures
         Remove-Item -LiteralPath $testRegistryRoot -Recurse -Force -ErrorAction SilentlyContinue
         Remove-Item -LiteralPath $testStartMenu -Recurse -Force -ErrorAction SilentlyContinue
