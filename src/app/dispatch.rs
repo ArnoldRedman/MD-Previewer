@@ -4,7 +4,7 @@ use crate::escape::escape_js;
 use crate::finder::{create_finder_file, open_terminal};
 use crate::ipc::{parse_finder_action, parse_ipc_message, FinderAction, IpcMessage, TabAction};
 use crate::markdown::md_to_html;
-use crate::paths::{is_supported_document, local_document_path_from_url};
+use crate::paths::{is_supported_document, local_document_target_from_url};
 use crate::platform::reveal_in_file_manager;
 // 只有带发布包的平台会调用更新下载
 #[cfg(any(target_os = "windows", target_os = "linux"))]
@@ -58,8 +58,11 @@ impl App {
                 }
             }
             IpcMessage::OpenLocalLink(url) => {
-                if let Some(path) = local_document_path_from_url(&url) {
+                if let Some((path, fragment)) = local_document_target_from_url(&url) {
                     self.open_checked_paths(vec![path], false);
+                    if let Some(anchor) = fragment {
+                        self.jump_to_anchor(&anchor);
+                    }
                 }
             }
             IpcMessage::TabAction {
@@ -193,6 +196,7 @@ impl App {
                 suggested_name,
                 content,
             } => self.plugin_export_file(&plugin_id, &suggested_name, &content),
+            IpcMessage::PluginOpenRef(json) => self.plugin_open_ref(&json),
         }
     }
 

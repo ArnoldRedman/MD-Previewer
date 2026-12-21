@@ -76,3 +76,16 @@
 .mdp-plugin-root .pv-num { color: var(--fg-muted); }
 .mdp-plugin-root .pv-comment { color: var(--fg-muted); }
 .mdp-plugin-root .pv-empty { font-size: 12.5px; color: var(--fg-subtle); padding: 6px 0; }
+.mdp-plugin-root .pv-link {
+  text-decoration: none;
+  cursor: pointer;
+}
+.mdp-plugin-root .pv-link code {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+}
+.mdp-plugin-root .pv-link:hover code {
+  text-decoration-style: solid;
+  color: var(--link);
+}

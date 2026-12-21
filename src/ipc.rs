@@ -156,6 +156,7 @@ pub(crate) enum IpcMessage {
         suggested_name: String,
         content: String,
     },
+    PluginOpenRef(String),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -370,6 +371,7 @@ pub(crate) fn parse_ipc_message(body: &str) -> Option<IpcMessage> {
                 content: payload.get("content")?.as_str()?.to_string(),
             }
         }
+        "plugin-open-ref" => IpcMessage::PluginOpenRef(rest.to_string()),
         _ => return None,
     };
     Some(message)

@@ -303,4 +303,79 @@ impl App {
             self.push_plugin_toast("已导出文件", false);
         }
     }
+
+    /// 打开本地文档后跳转到指定锚点（支持 Markdown 标题与异步渲染的插件定义锚点）
+    pub(crate) fn jump_to_anchor(&self, anchor: &str) {
+        let trimmed = anchor.trim().trim_start_matches('#');
+        if trimmed.is_empty() {
+            return;
+        }
+        self.eval(&format!(
+            "if(window.__jumpToAnchor)window.__jumpToAnchor('{}');",
+            escape_js(trimmed)
+        ));
+    }
+
+    /// 沙箱插件跨文件引用跳转：由宿主限定在工作区目录树内解析，插件本身无读盘权限
+    pub(crate) fn plugin_open_ref(&mut self, payload: &str) {
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct OpenRefReq {
+            kind: String,
+            target: String,
+            #[serde(default)]
+            imports: Vec<String>,
+            #[serde(default)]
+            anchor: Option<String>,
+        }
+        let Ok(req) = serde_json::from_str::<OpenRefReq>(payload) else {
+            return;
+        };
+        let Some(active_path) = self.session.active().map(|tab| tab.path.clone()) else {
+            return;
+        };
+        let sidebar_root = self.sidebar_root.as_deref();
+        match req.kind.as_str() {
+            "file" => {
+                if let Some(target_path) = crate::plugins::resolver::resolve_workspace_file(
+                    &active_path,
+                    sidebar_root,
+                    &req.target,
+                ) {
+                    self.open_checked_paths(vec![target_path], false);
+                    if let Some(anchor) = req.anchor.as_deref() {
+                        self.jump_to_anchor(anchor);
+                    }
+                } else {
+                    self.push_plugin_toast(
+                        &format!("未在当前工作区找到导入文件：{}", req.target),
+                        true,
+                    );
+                }
+            }
+            "symbol" => {
+                if let Some((target_path, anchor)) =
+                    crate::plugins::resolver::resolve_workspace_symbol(
+                        &active_path,
+                        sidebar_root,
+                        &req.target,
+                        &req.imports,
+                        req.anchor.as_deref(),
+                    )
+                {
+                    let same_file = target_path == active_path;
+                    if !same_file {
+                        self.open_checked_paths(vec![target_path], false);
+                    }
+                    self.jump_to_anchor(&anchor);
+                } else {
+                    self.push_plugin_toast(
+                        &format!("未在工作区找到类型定义：{}", req.target),
+                        true,
+                    );
+                }
+            }
+            _ => {}
+        }
+    }
 }

@@ -416,6 +416,37 @@
       event.preventDefault();
 
       var fragment = href.slice(1);
+      if (fragment.indexOf('mdp-open-file:') === 0 && window.ipc && window.ipc.postMessage) {
+        var fileTarget = decodeFragment(fragment.slice('mdp-open-file:'.length));
+        if (fileTarget) {
+          window.ipc.postMessage('plugin-open-ref:' + JSON.stringify({
+            kind: 'file',
+            target: fileTarget
+          }));
+        }
+        return;
+      }
+      if (fragment.indexOf('mdp-goto-symbol:') === 0 && window.ipc && window.ipc.postMessage) {
+        var symBody = fragment.slice('mdp-goto-symbol:'.length);
+        var qIdx = symBody.indexOf('?');
+        var symTarget = decodeFragment(qIdx >= 0 ? symBody.slice(0, qIdx) : symBody);
+        var queryStr = qIdx >= 0 ? symBody.slice(qIdx + 1) : '';
+        var params = new URLSearchParams(queryStr);
+        var importsRaw = params.get('imports') || '';
+        var importsList = importsRaw
+          ? importsRaw.split(',').map(function(s) { return s.trim(); }).filter(Boolean)
+          : [];
+        var anchorVal = params.get('anchor') || '';
+        if (symTarget) {
+          window.ipc.postMessage('plugin-open-ref:' + JSON.stringify({
+            kind: 'symbol',
+            target: symTarget,
+            imports: importsList,
+            anchor: anchorVal || null
+          }));
+        }
+        return;
+      }
       if (!fragment) {
         window.scrollTo(0, 0);
         updateHash(fragment);

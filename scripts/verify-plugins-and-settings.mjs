@@ -21,20 +21,21 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const pageErrors = [];
 page.on('pageerror', (err) => pageErrors.push(err.message));
 
+const previewEnhanceJs = await readFile(join(root, 'frontend', 'preview-enhance.js'), 'utf8');
 let html = pageHtml
   .replace('{{base_tag}}', '')
   .replace('{{css_light}}', '')
   .replace('{{css_dark}}', '')
   .replace('{{sidebar_width}}', '260')
-  .replace('{{css}}', desktopCss)
+  .replace('{{css}}', () => desktopCss)
   .replace('{{body_class}}', 'has-tabs')
-  .replace('{{config_json}}', configJson())
+  .replace('{{config_json}}', () => configJson())
   .replace('{{preview_html}}', '<p>Init</p>')
   .replace('{{raw_md_escaped}}', 'Init')
   .replace('{{needs_math}}', 'false')
   .replace('{{needs_mermaid}}', 'false')
-  .replace('{{preview_enhance_js}}', '')
-  .replace('{{js}}', desktopScript)
+  .replace('{{preview_enhance_js}}', () => previewEnhanceJs)
+  .replace('{{js}}', () => desktopScript)
   .replace(/\{\{[a-zA-Z0-9_]+\}\}/g, 'label');
 
 const mockBridge = `
@@ -102,7 +103,7 @@ try {
   `;
   await page.evaluate(({ protoManifest, protoScript, protoStyle, nordManifest, nordStyle, evilScript, capScript }) => {
     window.__setPlugins({
-      appVersion: '2.0.0',
+      appVersion: '2.0.1',
       activeTheme: 'theme-nord:nord-polar',
       registries: [
         { id: 'official', name: 'MD Previewer 官方源', url: 'https://raw.githubusercontent.com/ArnoldRedman/md-preview-plugins/main/registry.json', builtin: true, enabled: true }
@@ -174,33 +175,67 @@ try {
   }));
   check('插件主题 CSS 已注入且外观页下拉框同步', themeState.styleInjected && themeState.selectValue === 'theme-nord:nord-polar' && themeState.badge === '4', JSON.stringify(themeState));
 
-  // 4. 验证 proto-viewer 在隔离 Worker 渲染真实 .proto 文档与大纲
+  // 4. 验证 proto-viewer 在隔离 Worker 渲染真实 .proto 文档、大纲与跨文件/同文件点击跳转
   const sampleProto = [
     'syntax = "proto3";',
     'package gtproto.message;',
-    'import "object/backpack.proto";',
+    'import "object/client_setting.proto";',
     '// 商店信息',
     'message ShopInfo {',
-    '  uint32 shop_id = 1;',
-    '  repeated ShopGoodsStatus goods = 2;',
+    '  uint64 client_schema_version = 1;',
+    '  gtproto.object.PcSetting pc_setting = 2;',
+    '  repeated ShopGoodsStatus goods = 3;',
+    '}',
+    'message ShopGoodsStatus {',
+    '  uint32 goods_id = 1;',
     '}',
   ].join('\n');
   await page.evaluate((raw) => {
-    window.__setActiveFileMeta('D:/proj/msg_shop.proto', 'msg_shop.proto', 'proto');
+    window.__messages = [];
+    window.__setActiveFileMeta('D:/proj/message/msg_shop.proto', 'msg_shop.proto', 'proto');
     window.__setContent('<div class="mdp-plain-text">fallback</div>', raw, '', false, false);
+    window.__jumpToAnchor('proto-ShopGoodsStatus');
   }, sampleProto);
   await page.waitForSelector('#preview .mdp-plugin-root[data-plugin-id="proto-viewer"]', { timeout: 3000 });
   const protoResult = await page.evaluate(() => ({
     heading: document.querySelector('#preview h2#proto-ShopInfo')?.textContent?.trim(),
     hasPackage: document.getElementById('preview').textContent.includes('gtproto.message'),
-    hasImport: document.getElementById('preview').textContent.includes('object/backpack.proto'),
+    hasImport: document.getElementById('preview').textContent.includes('object/client_setting.proto'),
     fullWidth: document.querySelector('#preview .mdp-plugin-root')?.classList.contains('mdp-plugin-fullwidth'),
     outlineCount: window.__mdp.state.outlineHeadings.length,
+    flashedTarget: document.getElementById('proto-ShopGoodsStatus')?.classList.contains('mdp-anchor-flash'),
+    scalarIsPlain: !document.querySelector('#preview a[href*="uint64"]'),
+    localLinkHref: document.querySelector('#preview a[href="#proto-ShopGoodsStatus"]')?.getAttribute('href'),
   }));
   check(
-    'proto-viewer 隔离渲染 .proto 并生成结构大纲与全宽模式',
-    protoResult.heading?.includes('ShopInfo') && protoResult.hasPackage && protoResult.hasImport && protoResult.fullWidth && protoResult.outlineCount >= 1,
+    'proto-viewer 隔离渲染 .proto、生成大纲并支持异步锚点定位',
+    protoResult.heading?.includes('ShopInfo') &&
+      protoResult.hasPackage &&
+      protoResult.hasImport &&
+      protoResult.fullWidth &&
+      protoResult.outlineCount >= 2 &&
+      protoResult.flashedTarget &&
+      protoResult.scalarIsPlain &&
+      protoResult.localLinkHref === '#proto-ShopGoodsStatus',
     JSON.stringify(protoResult)
+  );
+
+  // 点击 import 与跨文件类型应发送 plugin-open-ref IPC
+  await page.click('#preview a.pv-import-link', { force: true });
+  await page.click('#preview a[href^="#mdp-goto-symbol:"]', { force: true });
+  const refMsgs = await page.evaluate(() =>
+    window.__messages.filter((m) => m.startsWith('plugin-open-ref:')).map((m) => JSON.parse(m.slice('plugin-open-ref:'.length)))
+  );
+  check(
+    '点击 proto import 与跨文件类型触发 plugin-open-ref 跳转请求',
+    refMsgs.length === 2 &&
+      refMsgs[0].kind === 'file' &&
+      refMsgs[0].target === 'object/client_setting.proto' &&
+      refMsgs[1].kind === 'symbol' &&
+      refMsgs[1].target === 'gtproto.object.PcSetting' &&
+      refMsgs[1].anchor === 'proto-PcSetting' &&
+      refMsgs[1].imports.includes('object/client_setting.proto'),
+    JSON.stringify(refMsgs)
   );
 
   // 5. 验证沙箱隔离：无 fetch/XHR/window/document/ipc，XSS 脚本和事件被消毒剥离

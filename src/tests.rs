@@ -3008,3 +3008,79 @@ pub(crate) fn live_plugin_registry_fetch_and_proto_install_work() {
 
     let _ = fs::remove_dir_all(dir);
 }
+
+#[test]
+pub(crate) fn workspace_resolver_finds_proto_imports_symbols_and_blocks_traversal() {
+    use crate::paths::local_document_target_from_url;
+    use crate::plugins::resolver::{resolve_workspace_file, resolve_workspace_symbol};
+
+    let dir = temp_test_dir("proto-resolver");
+    let msg_dir = dir.join("message");
+    let obj_dir = dir.join("object");
+    fs::create_dir_all(&msg_dir).unwrap();
+    fs::create_dir_all(&obj_dir).unwrap();
+
+    let msg_file = msg_dir.join("msg_client_setting.proto");
+    let obj_file = obj_dir.join("client_setting.proto");
+    let dec_file = obj_dir.join("other.proto");
+    fs::write(
+        &msg_file,
+        "syntax = \"proto3\";\npackage gtproto.message;\nimport \"object/client_setting.proto\";\nmessage CS_CLIENT_SETTING_SAVE { gtproto.object.PcSetting pc_setting = 2; }\n",
+    )
+    .unwrap();
+    fs::write(
+        &obj_file,
+        "syntax = \"proto3\";\npackage gtproto.object;\nmessage PcSetting { uint32 fps = 1; }\n",
+    )
+    .unwrap();
+    fs::write(
+        &dec_file,
+        "syntax = \"proto3\";\npackage gtproto.other;\nmessage PcSetting { uint32 fps = 1; }\n",
+    )
+    .unwrap();
+
+    // 从 message/ 子目录向上命中工作区根下的 object/client_setting.proto
+    let resolved_import =
+        resolve_workspace_file(&msg_file, None, "object/client_setting.proto").unwrap();
+    assert_eq!(resolved_import, normalize_path(obj_file.clone()));
+
+    // 路径穿越与绝对路径一律拒绝
+    assert!(resolve_workspace_file(&msg_file, None, "../object/client_setting.proto").is_none());
+    assert!(resolve_workspace_file(&msg_file, None, "/etc/passwd").is_none());
+
+    // 跨文件类型符号精确命中 package + message，并返回对应锚点
+    let (target, anchor) = resolve_workspace_symbol(
+        &msg_file,
+        Some(&dir),
+        "gtproto.object.PcSetting",
+        &["object/client_setting.proto".to_string()],
+        Some("proto-PcSetting"),
+    )
+    .unwrap();
+    assert_eq!(target, normalize_path(obj_file.clone()));
+    assert_eq!(anchor, "proto-PcSetting");
+
+    // 即使未传 imports，也能按 package 评分在工作区内精确选中 gtproto.object 而非 gtproto.other
+    let (fallback_target, _) =
+        resolve_workspace_symbol(&msg_file, Some(&dir), "gtproto.object.PcSetting", &[], None)
+            .unwrap();
+    assert_eq!(fallback_target, normalize_path(obj_file.clone()));
+
+    // file:// 本地链接保留 #fragment 供跨文件锚点跳转
+    let url = url::Url::from_file_path(&obj_file).unwrap();
+    let (url_path, frag) =
+        local_document_target_from_url(&format!("{url}#proto-PcSetting")).unwrap();
+    assert_eq!(url_path, normalize_path(obj_file));
+    assert_eq!(frag.as_deref(), Some("proto-PcSetting"));
+
+    assert_eq!(
+        parse_ipc_message(
+            r#"plugin-open-ref:{"kind":"file","target":"object/client_setting.proto"}"#
+        ),
+        Some(IpcMessage::PluginOpenRef(
+            r#"{"kind":"file","target":"object/client_setting.proto"}"#.to_string()
+        ))
+    );
+
+    let _ = fs::remove_dir_all(dir);
+}

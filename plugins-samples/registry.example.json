@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-21T04:00:00Z",
+  "updatedAt": "2026-12-21T06:00:00Z",
   "plugins": [
     {
       "id": "proto-viewer",
       "name": "Protobuf 结构化预览",
       "author": "MD Previewer",
-      "summary": "为 .proto 文件提供语法高亮、可折叠 message/enum/service 卡片与侧栏大纲跳转",
+      "summary": "为 .proto 文件提供语法高亮、可折叠 message/enum/service 卡片、侧栏大纲以及 import/类型跨文件跳转",
       "category": "format",
       "tags": [
         "proto",
@@ -18,11 +18,11 @@
       ],
       "tier": "sandbox",
       "permissions": [],
-      "latestVersion": "1.0.0",
-      "minAppVersion": "2.0.0",
-      "downloadUrl": "https://github.com/ArnoldRedman/md-preview-plugins/releases/download/proto-viewer-v1.0.0/proto-viewer-1.0.0.zip",
-      "sha256": "424999373ced4d7f4a10f6f0bb68217f2fad64e9abae1fd51514cf0389b4aade",
-      "sizeBytes": 3943,
+      "latestVersion": "1.0.1",
+      "minAppVersion": "2.0.1",
+      "downloadUrl": "https://github.com/ArnoldRedman/md-preview-plugins/releases/download/proto-viewer-v1.0.1/proto-viewer-1.0.1.zip",
+      "sha256": "cb5f419716c30606a069f0a21c45b2aaea8c4bed496069bde2d954c4c81fb38a",
+      "sizeBytes": 4723,
       "homepage": "https://github.com/ArnoldRedman/md-preview-plugins/tree/main/plugins/proto-viewer",
       "readmeUrl": "https://raw.githubusercontent.com/ArnoldRedman/md-preview-plugins/main/plugins/proto-viewer/README.md"
     },

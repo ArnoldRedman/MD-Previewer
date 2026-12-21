@@ -1,6 +1,7 @@
 // 插件管理器：持久化 plugins.json、扫描本地插件、管理两级权限确认与多窗口前端快照
 pub(crate) mod installer;
 pub(crate) mod manifest;
+pub(crate) mod resolver;
 
 use crate::paths::path_extension_lower;
 use crate::plugins::installer::{

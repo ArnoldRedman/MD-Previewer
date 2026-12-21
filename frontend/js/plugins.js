@@ -20,7 +20,7 @@
   };
 
   var pluginState = {
-    appVersion: '2.0.0',
+    appVersion: '2.0.1',
     activeTheme: null,
     registries: [],
     plugins: []
@@ -215,6 +215,7 @@
     state.lastOutlineActiveId = '';
     if (state.sidebarSection === 'outline' && M.renderSidebar) M.renderSidebar();
     if (M.invalidateSplitAnchors) M.invalidateSplitAnchors();
+    if (M.tryApplyPendingAnchorJump) M.tryApplyPendingAnchorJump();
   }
 
   window.__onPluginSanitized = function(reqId, safeHtml) {
@@ -906,7 +907,7 @@
   }
 
   window.__setPlugins = function(data) {
-    pluginState = data || { appVersion: '2.0.0', activeTheme: null, registries: [], plugins: [] };
+    pluginState = data || { appVersion: '2.0.1', activeTheme: null, registries: [], plugins: [] };
     syncPluginStylesAndThemes();
     updateNavBadges();
     renderInstalledPluginsUi();

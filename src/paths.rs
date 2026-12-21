@@ -151,13 +151,23 @@ pub(crate) fn is_supported_document(path: &Path) -> bool {
 }
 
 pub(crate) fn local_document_path_from_url(value: &str) -> Option<PathBuf> {
+    local_document_target_from_url(value).map(|(path, _)| path)
+}
+
+pub(crate) fn local_document_target_from_url(value: &str) -> Option<(PathBuf, Option<String>)> {
     let url = url::Url::parse(value).ok()?;
     if url.scheme() != "file" {
         return None;
     }
+    let fragment = url
+        .fragment()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string);
     let path = url.to_file_path().ok()?;
     if !path.is_file() || !is_supported_document(&path) {
         return None;
     }
-    fs::canonicalize(path).ok().map(strip_verbatim_prefix)
+    let norm = fs::canonicalize(path).ok().map(strip_verbatim_prefix)?;
+    Some((norm, fragment))
 }

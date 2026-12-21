@@ -699,6 +699,37 @@ window.__mdp = window.__mdp || {};
     }
     state.contentInstalled = true;
     if (M.renderActiveDocumentWithPlugin) M.renderActiveDocumentWithPlugin(rawMd);
+    if (M.tryApplyPendingAnchorJump) M.tryApplyPendingAnchorJump();
+  };
+
+  function flashAnchorTarget(el) {
+    if (!el || !el.classList) return;
+    el.classList.remove('mdp-anchor-flash');
+    void el.offsetWidth;
+    el.classList.add('mdp-anchor-flash');
+    setTimeout(function() { el.classList.remove('mdp-anchor-flash'); }, 1500);
+  }
+
+  function tryApplyPendingAnchorJump() {
+    var fragment = state.pendingAnchorJump;
+    if (!fragment) return false;
+    var decoded = fragment;
+    try { decoded = decodeURIComponent(fragment); } catch (e) {}
+    var target = document.getElementById(decoded) || document.getElementById(fragment);
+    if (!target) return false;
+    state.pendingAnchorJump = '';
+    if (M.inEdit() && !document.body.classList.contains('split-view') && M.leaveEdit) {
+      M.leaveEdit();
+    }
+    target.scrollIntoView({ block: 'start' });
+    flashAnchorTarget(target);
+    return true;
+  }
+  M.tryApplyPendingAnchorJump = tryApplyPendingAnchorJump;
+
+  window.__jumpToAnchor = function(fragment) {
+    state.pendingAnchorJump = String(fragment || '').replace(/^#/, '');
+    tryApplyPendingAnchorJump();
   };
 
   // 空白页与缺失页共用一套复位：退出编辑、收起所有浮层和定时器、清空编辑框

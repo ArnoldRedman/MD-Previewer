@@ -1084,6 +1084,11 @@ body.empty #topbar { display: none; }
 	  border-color: rgba(207,34,46,.5); color: #cf222e; background: rgba(207,34,46,.08);
 	}
 	#preview .mdp-plugin-root { width: 100%; box-sizing: border-box; }
+	@keyframes mdp-anchor-flash-anim {
+	  0% { background: var(--accent-soft); box-shadow: 0 0 0 3px var(--accent-soft); border-radius: 6px; }
+	  100% { background: transparent; box-shadow: 0 0 0 0 transparent; }
+	}
+	#preview .mdp-anchor-flash { animation: mdp-anchor-flash-anim 1.4s ease-out; }
 	@media (max-width: 680px) {
 	  .settings-dialog {
 	    width: calc(100vw - 16px);
