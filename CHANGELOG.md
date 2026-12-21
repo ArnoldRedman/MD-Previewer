@@ -2,6 +2,15 @@
 
 This file tracks MD Previewer releases. The upstream MD Preview history remains available at <https://github.com/vorojar/md-preview/releases>.
 
+## 2.0.2
+
+- **修复插件首次打开与刚安装后不生效**：
+  - 启动恢复会话、双击/命令行打开及新窗口打开已注册格式插件的文件（如 `.proto`）时，自动按插件默认预览视图进入预览态，不再停留在纯文本编辑框。
+  - 在已打开目标文件时刚安装或重新启用格式预览插件，立即将对应非脏标签切入插件预览；保存刷新与退出编辑态同样保留插件渲染视图。
+  - 延迟到沙箱 Worker 结束后再回收 Blob URL，消除冷启动加载竞态。
+- **修复锚点点击定位被顶栏遮挡与无反馈**：为 `#preview [id]` 增加 `scroll-margin-top` 避让粘性标签栏与工具栏，本文件 `#` 类型定义点击统一触发定位高亮脉冲，并跳过 `data:` 页面无效 hash 导航。
+- **`proto-viewer` v1.0.2 同步上架**：修复本文件类型定义悬停提示中的 UTF-8 乱码。
+
 ## 2.0.1
 
 - **跨文件锚点跳转与沙箱插件符号跳转**：

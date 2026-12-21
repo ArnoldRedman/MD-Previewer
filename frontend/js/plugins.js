@@ -20,7 +20,7 @@
   };
 
   var pluginState = {
-    appVersion: '2.0.1',
+    appVersion: '2.0.2',
     activeTheme: null,
     registries: [],
     plugins: []
@@ -917,7 +917,7 @@
   }
 
   window.__setPlugins = function(data) {
-    pluginState = data || { appVersion: '2.0.1', activeTheme: null, registries: [], plugins: [] };
+    pluginState = data || { appVersion: '2.0.2', activeTheme: null, registries: [], plugins: [] };
     syncPluginStylesAndThemes();
     updateNavBadges();
     renderInstalledPluginsUi();
