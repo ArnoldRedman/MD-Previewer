@@ -2954,3 +2954,57 @@ pub(crate) fn plugin_manager_lifecycle_permission_escalation_and_sidebar_integra
 
     let _ = fs::remove_dir_all(dir);
 }
+
+#[test]
+pub(crate) fn http_agent_uses_platform_tls_provider_without_panicking_on_https() {
+    use std::time::Duration;
+
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    assert_eq!(
+        crate::updater::tls_provider(),
+        ureq::tls::TlsProvider::NativeTls
+    );
+    #[cfg(target_os = "linux")]
+    assert_eq!(
+        crate::updater::tls_provider(),
+        ureq::tls::TlsProvider::Rustls
+    );
+
+    // 对不可达回环端口发起 HTTPS 请求：必须返回普通网络 Err，绝不能因 TLS provider 缺失 panic
+    let agent =
+        crate::updater::build_http_agent(Duration::from_millis(300), Duration::from_millis(300));
+    let err = agent.get("https://127.0.0.1:1/registry.json").call();
+    assert!(err.is_err(), "回环无效端口应返回可捕获的网络错误而非 panic");
+}
+
+#[test]
+#[ignore = "hits live GitHub plugin registry"]
+pub(crate) fn live_plugin_registry_fetch_and_proto_install_work() {
+    use crate::plugins::installer::{
+        default_registries, download_and_install_market_plugin, fetch_registries,
+    };
+
+    let dir = temp_test_dir("live-plugin-market");
+    let cache = dir.join("cache.json");
+    let plugins_root = dir.join("plugins");
+
+    let result = fetch_registries(&default_registries(), true, &cache, true);
+    assert!(
+        result.sources.iter().all(|s| s.ok),
+        "市场拉取失败：{:?}",
+        result.sources
+    );
+    let proto = result
+        .plugins
+        .iter()
+        .find(|p| p.id == "proto-viewer")
+        .expect("官方市场应包含 proto-viewer");
+
+    let (manifest, target, sha) =
+        download_and_install_market_plugin(proto, true, &plugins_root).unwrap();
+    assert_eq!(manifest.id, "proto-viewer");
+    assert_eq!(sha, proto.sha256);
+    assert!(target.join("main.js").is_file());
+
+    let _ = fs::remove_dir_all(dir);
+}

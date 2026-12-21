@@ -168,14 +168,33 @@ fn staging_path(download_url: &str) -> PathBuf {
     std::env::temp_dir().join(format!("{STAGING_PREFIX}{}.{ext}", std::process::id()))
 }
 
-#[cfg(target_os = "windows")]
-fn tls_provider() -> ureq::tls::TlsProvider {
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+pub(crate) fn tls_provider() -> ureq::tls::TlsProvider {
     ureq::tls::TlsProvider::NativeTls
 }
 
 #[cfg(target_os = "linux")]
-fn tls_provider() -> ureq::tls::TlsProvider {
+pub(crate) fn tls_provider() -> ureq::tls::TlsProvider {
     ureq::tls::TlsProvider::Rustls
+}
+
+/// 统一的 HTTPS 客户端构造入口：Windows/macOS 走系统 NativeTls，Linux 走 Rustls + 系统证书库；
+/// 避免直接用 ureq 默认配置在未启用 rustls feature 的 Windows 上发起 HTTPS 请求时 panic
+pub(crate) fn build_http_agent(
+    connect_timeout: std::time::Duration,
+    recv_timeout: std::time::Duration,
+) -> ureq::Agent {
+    let tls = ureq::tls::TlsConfig::builder()
+        .provider(tls_provider())
+        .root_certs(ureq::tls::RootCerts::PlatformVerifier)
+        .build();
+    let config = ureq::Agent::config_builder()
+        .tls_config(tls)
+        .timeout_connect(Some(connect_timeout))
+        .timeout_recv_response(Some(recv_timeout))
+        .user_agent(concat!("md-previewer/", env!("CARGO_PKG_VERSION")))
+        .build();
+    ureq::Agent::new_with_config(config)
 }
 
 #[cfg(any(target_os = "windows", target_os = "linux"))]
@@ -185,20 +204,9 @@ fn download_to(
     on_progress: &mut impl FnMut(u64, Option<u64>),
 ) -> Result<(), String> {
     use std::io::{Read, Write};
-    use std::time::Instant;
+    use std::time::{Duration, Instant};
 
-    // 用系统证书库校验，公司代理注入的根证书才认得出来
-    let tls = ureq::tls::TlsConfig::builder()
-        .provider(tls_provider())
-        .root_certs(ureq::tls::RootCerts::PlatformVerifier)
-        .build();
-    let config = ureq::Agent::config_builder()
-        .tls_config(tls)
-        .timeout_connect(Some(std::time::Duration::from_secs(15)))
-        .timeout_recv_response(Some(std::time::Duration::from_secs(30)))
-        .user_agent(concat!("md-previewer/", env!("CARGO_PKG_VERSION")))
-        .build();
-    let agent = ureq::Agent::new_with_config(config);
+    let agent = build_http_agent(Duration::from_secs(15), Duration::from_secs(30));
     let mut response = agent
         .get(download_url)
         .call()

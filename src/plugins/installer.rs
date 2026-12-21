@@ -252,16 +252,9 @@ fn save_market_cache(cache_path: &Path, cache: &MarketCache) {
 }
 
 fn http_get_bytes(url: &str, max_bytes: u64) -> Result<Vec<u8>, String> {
-    let agent = ureq::Agent::config_builder()
-        .timeout_global(Some(Duration::from_secs(15)))
-        .build()
-        .new_agent();
+    let agent = crate::updater::build_http_agent(Duration::from_secs(10), Duration::from_secs(15));
     let response = agent
         .get(url)
-        .header(
-            "User-Agent",
-            concat!("MD-Previewer/", env!("CARGO_PKG_VERSION")),
-        )
         .call()
         .map_err(|e| format!("网络请求失败：{e}"))?;
     let mut buf = Vec::new();
