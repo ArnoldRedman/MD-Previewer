@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "theme-nord",
+  "name": "Nord 极夜阅读主题",
+  "version": "1.0.0",
+  "minAppVersion": "2.0.0",
+  "author": "MD Previewer",
+  "description": "柔和低对比度的 Nord 配色阅读主题（纯 CSS，零脚本）",
+  "category": "theme",
+  "tier": "sandbox",
+  "permissions": [],
+  "style": "style.css",
+  "contributes": {
+    "extensions": [],
+    "themes": [
+      { "id": "nord-polar", "name": "Nord 极夜", "mode": "dark" }
+    ],
+    "commands": []
+  },
+  "settingsSchema": []
+}

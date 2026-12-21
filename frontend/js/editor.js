@@ -407,6 +407,7 @@
     if (window.__enhancePreview) window.__enhancePreview({ immediate: true });
     invalidateSplitAnchors();
     if (state.sidebarSection === 'outline' && M.renderSidebar) M.renderSidebar();
+    if (M.renderActiveDocumentWithPlugin) M.renderActiveDocumentWithPlugin(dom.ta.value);
   };
 
   window.__mdPreviewerToggleEdit = function() {

@@ -168,6 +168,31 @@ impl App {
             IpcMessage::SidebarRename { path, new_name } => self.sidebar_rename(path, &new_name),
             IpcMessage::SidebarDelete(path) => self.sidebar_delete(path),
             IpcMessage::QuickOpenList => self.push_quick_open(),
+            IpcMessage::PluginList => self.push_plugins(),
+            IpcMessage::PluginToggle {
+                id,
+                enable,
+                approve_permissions,
+            } => self.plugin_toggle(&id, enable, approve_permissions),
+            IpcMessage::PluginSetSetting { id, key, value } => {
+                self.plugin_set_setting(&id, &key, value)
+            }
+            IpcMessage::PluginSetTheme(theme_ref) => self.plugin_set_theme(theme_ref),
+            IpcMessage::PluginInstallLocal(mode) => self.plugin_install_local(&mode),
+            IpcMessage::PluginReloadAll => self.plugin_reload_all(),
+            IpcMessage::PluginUninstall(id) => self.plugin_uninstall(&id),
+            IpcMessage::PluginOpenDir => self.plugin_open_dir(),
+            IpcMessage::PluginRegistryFetch { force } => self.plugin_registry_fetch(force),
+            IpcMessage::PluginRegistrySave(json) => self.plugin_registry_save(&json),
+            IpcMessage::PluginInstallMarket(json) => self.plugin_install_market(&json),
+            IpcMessage::PluginSanitizeHtml { req_id, html } => {
+                self.plugin_sanitize_html(&req_id, &html)
+            }
+            IpcMessage::PluginExportFile {
+                plugin_id,
+                suggested_name,
+                content,
+            } => self.plugin_export_file(&plugin_id, &suggested_name, &content),
         }
     }
 
@@ -218,7 +243,21 @@ impl App {
 
     pub(crate) fn handle_user_event(&mut self, event: UserEvent, control_flow: &mut ControlFlow) {
         match event {
-            UserEvent::ForWindow(..) | UserEvent::PersistSessions | UserEvent::OpenWindow(..) => {}
+            UserEvent::ForWindow(..)
+            | UserEvent::PersistSessions
+            | UserEvent::OpenWindow(..)
+            | UserEvent::PluginsChanged => {}
+            UserEvent::PluginMarketFetched(cache) => self.on_plugin_market_fetched(cache),
+            UserEvent::PluginMarketInstalled {
+                id,
+                source,
+                sha256,
+                manifest,
+                approve_permissions,
+            } => self.on_plugin_market_installed(id, source, sha256, manifest, approve_permissions),
+            UserEvent::PluginInstallFailed { id, error } => {
+                self.on_plugin_install_failed(id, error)
+            }
             UserEvent::UpdateProgress { downloaded, total } => {
                 let total = total.map_or("null".to_string(), |total| total.to_string());
                 self.eval(&format!(

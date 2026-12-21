@@ -1,6 +1,7 @@
 // 应用主体：事件循环状态机与多子模块组装
 mod dispatch;
 mod document;
+mod plugins;
 mod sidebar;
 mod tabs;
 
@@ -16,11 +17,12 @@ use crate::paths::{
     is_markdown_document, reading_positions_path, session_path, supported_dialog_extensions,
     MARKDOWN_EXTENSIONS, TEXT_EXTENSIONS,
 };
+use crate::plugins::PluginManager;
 use crate::reading::ReadingPositions;
 use crate::recent::RecentFiles;
 use crate::session::DocumentSession;
 use crate::settings::{Settings, TabMode, ThemeChoice};
-use crate::sidebar::{author_doc, sidebar_tree_json, tabs_json};
+use crate::sidebar::{author_doc, sidebar_tree_json_with_extra_exts, tabs_json};
 use crate::theme::apply_theme;
 use crate::watch::{event_should_reload_file, watch_scope_for_file};
 use crate::window::{resize_for_sidebar, save_window_geom, settings_path};
@@ -54,8 +56,9 @@ pub(super) fn update_sidebar(
     recent: &[PathBuf],
     root: Option<&Path>,
     expanded: &HashSet<PathBuf>,
+    plugin_exts: &HashSet<String>,
 ) {
-    let state = sidebar_tree_json(session, recent, root, expanded);
+    let state = sidebar_tree_json_with_extra_exts(session, recent, root, expanded, plugin_exts);
     let _ = webview.evaluate_script(&format!(
         "if(window.__setSidebar)window.__setSidebar({state});"
     ));
@@ -115,6 +118,8 @@ pub(crate) struct App {
     pub(crate) recent: Rc<RefCell<RecentFiles>>,
     /// 记住阅读位置的文件：路径 -> 阅读比例，没记住的文件每次从头打开
     pub(crate) reading: Rc<RefCell<ReadingPositions>>,
+    /// 插件管理器：窗口间共享已安装插件与市场缓存
+    pub(crate) plugins: Rc<RefCell<PluginManager>>,
     pub(crate) enhance_flags: EnhanceFlags,
     pub(crate) loaded_enhancers: EnhanceFlags,
     pub(crate) watcher: Option<notify::RecommendedWatcher>,
@@ -202,6 +207,7 @@ impl App {
         self.refresh_tabs();
         self.refresh_sidebar();
         update_settings_ui(&self.webview, &self.settings);
+        self.push_plugins();
     }
 
     /// 切换活动文档后的固定流程：落盘会话、重绘、把文件监听挪到新文档上

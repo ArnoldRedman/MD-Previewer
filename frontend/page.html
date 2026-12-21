@@ -76,244 +76,6 @@
 	  <button id="btn-update-available" class="btn-update-available" style="display:none;" title="{{btn_update_title}}" aria-label="{{btn_update_title}}"><span class="update-icon">🚀</span><span class="update-text">{{btn_update_text}}</span></button>
 	  <div class="settings-control" id="settings-control">
 	    <button id="btn-settings" title="{{btn_settings}}" aria-label="{{btn_settings}}"></button>
-	    <div class="settings-popover" role="group" aria-label="{{btn_settings}}">
-	      <div class="settings-header">
-	        <span class="settings-title">{{set_title}}</span>
-	        <div class="settings-tabs">
-	          <button type="button" class="settings-tab-btn active" data-settings-tab="general">{{set_tab_general}}</button>
-	          <button type="button" class="settings-tab-btn" data-settings-tab="shortcuts">{{set_tab_shortcuts}}</button>
-	        </div>
-	      </div>
-	      <div class="settings-body">
-	        <div class="settings-tab-content active" id="settings-tab-general">
-	          <div class="settings-row">
-	            <span class="settings-label">{{set_open_mode}}</span>
-	            <div class="settings-seg">
-	              <button type="button" data-setting="open-mode" data-value="new-tab" aria-pressed="false">{{set_open_tab}}</button>
-	              <button type="button" data-setting="open-mode" data-value="new-window" aria-pressed="false">{{set_open_window}}</button>
-	            </div>
-	          </div>
-	          <div class="settings-row">
-	            <span class="settings-label">{{set_author_mode}}<span class="settings-help" title="{{author_help}}" aria-label="{{author_help}}" role="img">?</span></span>
-	            <div class="settings-seg">
-	              <button type="button" data-setting="author-mode" data-value="off" aria-pressed="false">{{set_author_off}}</button>
-	              <button type="button" data-setting="author-mode" data-value="on" aria-pressed="false">{{set_author_on}}</button>
-	            </div>
-	          </div>
-	          <div class="settings-row">
-	            <span class="settings-label">{{set_tab_mode}}</span>
-	            <div class="settings-seg">
-	              <button type="button" data-setting="tab-mode" data-value="accumulate" aria-pressed="false">{{set_tab_keep}}</button>
-	              <button type="button" data-setting="tab-mode" data-value="single" aria-pressed="false">{{set_tab_single}}</button>
-	            </div>
-	          </div>
-	          <div class="settings-row">
-	            <span class="settings-label">{{set_word_wrap}}</span>
-	            <div class="settings-seg">
-	              <button type="button" data-setting="word-wrap" data-value="on" aria-pressed="true">{{set_wrap_on}}</button>
-	              <button type="button" data-setting="word-wrap" data-value="off" aria-pressed="false">{{set_wrap_off}}</button>
-	            </div>
-	          </div>
-	          <div class="settings-row">
-	            <span class="settings-label">{{set_theme}}</span>
-	            <div class="settings-seg">
-	              <button type="button" data-setting="theme" data-value="system" aria-pressed="true">{{set_theme_system}}</button>
-	              <button type="button" data-setting="theme" data-value="light" aria-pressed="false">{{set_theme_light}}</button>
-	              <button type="button" data-setting="theme" data-value="dark" aria-pressed="false">{{set_theme_dark}}</button>
-	            </div>
-	          </div>
-	          <div class="settings-row">
-	            <span class="settings-label">{{set_palette}}</span>
-	            <div class="settings-seg">
-	              <button type="button" data-setting="palette" data-value="default" aria-pressed="true">{{set_palette_default}}</button>
-	              <button type="button" data-setting="palette" data-value="sepia" aria-pressed="false">{{set_palette_sepia}}</button>
-	              <button type="button" data-setting="palette" data-value="slate" aria-pressed="false">{{set_palette_slate}}</button>
-	            </div>
-	          </div>
-	          <div class="settings-row">
-	            <span class="settings-label">{{set_reading_width}}</span>
-	            <div class="settings-seg">
-	              <button type="button" data-setting="reading-width" data-value="narrow" aria-pressed="false">{{set_width_narrow}}</button>
-	              <button type="button" data-setting="reading-width" data-value="standard" aria-pressed="true">{{set_width_standard}}</button>
-	              <button type="button" data-setting="reading-width" data-value="wide" aria-pressed="false">{{set_width_wide}}</button>
-	              <button type="button" data-setting="reading-width" data-value="full" aria-pressed="false">{{set_width_full}}</button>
-	            </div>
-	          </div>
-	          <div class="settings-row">
-	            <span class="settings-label">{{set_update_mirror}}<span class="settings-help" title="{{update_mirror_help}}" aria-label="{{update_mirror_help}}" role="img">?</span></span>
-	            <div class="settings-seg">
-	              <button type="button" data-setting="update-mirror" data-value="off" aria-pressed="false">{{set_wrap_off}}</button>
-	              <button type="button" data-setting="update-mirror" data-value="on" aria-pressed="true">{{set_wrap_on}}</button>
-	            </div>
-	          </div>
-	          <div class="settings-sep"></div>
-	          <div class="settings-row">
-	            <div class="settings-label" style="justify-content: space-between;">
-	              <span>{{set_version_label}}: v{{cargo_version}}</span>
-	              <span id="update-status-msg" class="update-status-msg"></span>
-	            </div>
-	            <button type="button" id="btn-check-update" class="settings-action-btn">{{btn_check_update}}</button>
-	          </div>
-	          <div class="settings-sep"></div>
-	          <div class="settings-row">
-	            <div class="settings-label" style="justify-content: space-between;">
-	              <span>{{set_log_label}} (≤5KB)</span>
-	            </div>
-	            <div class="settings-action-row">
-	              <button type="button" id="btn-open-log" class="settings-action-btn">{{btn_open_log}}</button>
-	              <button type="button" id="btn-clear-log" class="settings-action-btn">{{btn_clear_log}}</button>
-	            </div>
-	          </div>
-	        </div>
-	        <div class="settings-tab-content" id="settings-tab-shortcuts">
-	          <div class="settings-row shortcuts-master-row">
-	            <span class="settings-label">{{set_all_shortcuts}}</span>
-	            <div class="settings-seg">
-	              <button type="button" data-setting="disable-all-shortcuts" data-value="off" aria-pressed="true">{{set_shortcuts_enabled}}</button>
-	              <button type="button" data-setting="disable-all-shortcuts" data-value="on" aria-pressed="false">{{set_shortcuts_disabled}}</button>
-	            </div>
-	          </div>
-	          <div class="settings-sep"></div>
-	          <div class="shortcuts-list" id="shortcuts-list">
-	            <div class="shortcut-row">
-	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_quick_open}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="quick-open">Ctrl+T</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="quick-open" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
-	              <div class="settings-seg">
-	                <button type="button" data-shortcut-toggle="quick-open" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
-	                <button type="button" data-shortcut-toggle="quick-open" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
-	              </div>
-	            </div>
-	            <div class="shortcut-row">
-	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_close_tab}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="close-tab">Ctrl+W</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="close-tab" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
-	              <div class="settings-seg">
-	                <button type="button" data-shortcut-toggle="close-tab" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
-	                <button type="button" data-shortcut-toggle="close-tab" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
-	              </div>
-	            </div>
-	            <div class="shortcut-row">
-	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_reopen_tab}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="reopen-tab">Ctrl+Shift+T</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="reopen-tab" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
-	              <div class="settings-seg">
-	                <button type="button" data-shortcut-toggle="reopen-tab" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
-	                <button type="button" data-shortcut-toggle="reopen-tab" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
-	              </div>
-	            </div>
-	            <div class="shortcut-row">
-	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_switch_tab}}</span><kbd class="shortcut-key">Ctrl+Tab</kbd></div>
-	              <div class="settings-seg">
-	                <button type="button" data-shortcut-toggle="switch-tab" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
-	                <button type="button" data-shortcut-toggle="switch-tab" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
-	              </div>
-	            </div>
-	            <div class="shortcut-row">
-	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_new_file}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="new-file">Ctrl+N</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="new-file" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
-	              <div class="settings-seg">
-	                <button type="button" data-shortcut-toggle="new-file" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
-	                <button type="button" data-shortcut-toggle="new-file" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
-	              </div>
-	            </div>
-	            <div class="shortcut-row">
-	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_open_file}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="open-file">Ctrl+O</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="open-file" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
-	              <div class="settings-seg">
-	                <button type="button" data-shortcut-toggle="open-file" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
-	                <button type="button" data-shortcut-toggle="open-file" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
-	              </div>
-	            </div>
-	            <div class="shortcut-row">
-	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_save}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="save">Ctrl+S</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="save" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
-	              <div class="settings-seg">
-	                <button type="button" data-shortcut-toggle="save" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
-	                <button type="button" data-shortcut-toggle="save" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
-	              </div>
-	            </div>
-	            <div class="shortcut-row">
-	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_save_as}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="save-as">Ctrl+Shift+S</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="save-as" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
-	              <div class="settings-seg">
-	                <button type="button" data-shortcut-toggle="save-as" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
-	                <button type="button" data-shortcut-toggle="save-as" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
-	              </div>
-	            </div>
-	            <div class="shortcut-row">
-	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_toggle_edit}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="toggle-edit">Ctrl+E</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="toggle-edit" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
-	              <div class="settings-seg">
-	                <button type="button" data-shortcut-toggle="toggle-edit" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
-	                <button type="button" data-shortcut-toggle="toggle-edit" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
-	              </div>
-	            </div>
-	            <div class="shortcut-row">
-	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_split_view}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="split-view">Ctrl+\</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="split-view" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
-	              <div class="settings-seg">
-	                <button type="button" data-shortcut-toggle="split-view" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
-	                <button type="button" data-shortcut-toggle="split-view" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
-	              </div>
-	            </div>
-	            <div class="shortcut-row">
-	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_sidebar}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="toggle-sidebar">Ctrl+B</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="toggle-sidebar" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
-	              <div class="settings-seg">
-	                <button type="button" data-shortcut-toggle="toggle-sidebar" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
-	                <button type="button" data-shortcut-toggle="toggle-sidebar" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
-	              </div>
-	            </div>
-	            <div class="shortcut-row">
-	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_find}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="find">Ctrl+F</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="find" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
-	              <div class="settings-seg">
-	                <button type="button" data-shortcut-toggle="find" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
-	                <button type="button" data-shortcut-toggle="find" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
-	              </div>
-	            </div>
-	            <div class="shortcut-row">
-	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_refresh}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="refresh">Ctrl+R</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="refresh" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
-	              <div class="settings-seg">
-	                <button type="button" data-shortcut-toggle="refresh" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
-	                <button type="button" data-shortcut-toggle="refresh" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
-	              </div>
-	            </div>
-	            <div class="shortcut-row">
-	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_zoom_in}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="zoom-in">Ctrl+=</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="zoom-in" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
-	              <div class="settings-seg">
-	                <button type="button" data-shortcut-toggle="zoom-in" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
-	                <button type="button" data-shortcut-toggle="zoom-in" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
-	              </div>
-	            </div>
-	            <div class="shortcut-row">
-	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_zoom_out}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="zoom-out">Ctrl+-</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="zoom-out" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
-	              <div class="settings-seg">
-	                <button type="button" data-shortcut-toggle="zoom-out" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
-	                <button type="button" data-shortcut-toggle="zoom-out" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
-	              </div>
-	            </div>
-	            <div class="shortcut-row">
-	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_zoom_reset}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="zoom-reset">Ctrl+0</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="zoom-reset" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
-	              <div class="settings-seg">
-	                <button type="button" data-shortcut-toggle="zoom-reset" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
-	                <button type="button" data-shortcut-toggle="zoom-reset" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
-	              </div>
-	            </div>
-	            <div class="shortcut-row">
-	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_print}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="print">Ctrl+P</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="print" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
-	              <div class="settings-seg">
-	                <button type="button" data-shortcut-toggle="print" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
-	                <button type="button" data-shortcut-toggle="print" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
-	              </div>
-	            </div>
-	            <div class="shortcut-row">
-	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_toggle_bookmark}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="toggle-bookmark">Ctrl+D</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="toggle-bookmark" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
-	              <div class="settings-seg">
-	                <button type="button" data-shortcut-toggle="toggle-bookmark" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
-	                <button type="button" data-shortcut-toggle="toggle-bookmark" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
-	              </div>
-	            </div>
-	            <div class="shortcut-row">
-	              <div class="shortcut-info"><span class="shortcut-name">{{shortcut_escape}}</span><kbd class="shortcut-key">Esc</kbd></div>
-	              <div class="settings-seg">
-	                <button type="button" data-shortcut-toggle="escape" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
-	                <button type="button" data-shortcut-toggle="escape" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
-	              </div>
-	            </div>
-	          </div>
-	          <div class="shortcut-hint" id="shortcut-hint" aria-live="polite">{{shortcut_bind_hint}}</div>
-	          <button type="button" class="settings-action-btn" id="btn-reset-shortcuts" data-setting="reset-shortcuts" data-value="1">{{btn_reset_shortcuts}}</button>
-	        </div>
-	      </div>
-	    </div>
 	  </div>
 	</div>
 	</div>
@@ -422,6 +184,299 @@
 	    <img id="lb-img" class="lightbox-img" alt="">
 	  </div>
 	  <div id="lb-caption" class="lightbox-caption"></div>
+	</div>
+	<div id="settings-modal" class="settings-modal" style="display:none;" role="dialog" aria-modal="true" aria-label="{{set_title}}">
+	  <div class="settings-backdrop" id="settings-backdrop"></div>
+	  <div class="settings-dialog">
+	    <div class="settings-header">
+	      <span class="settings-title">{{set_title}}</span>
+	      <div class="settings-search-wrap">
+	        <input id="settings-search" class="settings-search-input" type="search" autocomplete="off" placeholder="{{set_search_placeholder}}" aria-label="{{set_search_placeholder}}">
+	      </div>
+	      <button type="button" id="settings-close" class="settings-close-btn" title="{{set_close}}" aria-label="{{set_close}}">×</button>
+	    </div>
+	    <div class="settings-shell">
+	      <nav class="settings-nav" role="tablist" aria-label="{{set_title}}">
+	        <button type="button" class="settings-tab-btn active" data-settings-tab="appearance" role="tab" aria-selected="true"><span>{{set_tab_appearance}}</span></button>
+	        <button type="button" class="settings-tab-btn" data-settings-tab="general" role="tab" aria-selected="false"><span>{{set_tab_general}}</span></button>
+	        <button type="button" class="settings-tab-btn" data-settings-tab="shortcuts" role="tab" aria-selected="false"><span>{{set_tab_shortcuts}}</span></button>
+	        <div class="settings-nav-sep"></div>
+	        <button type="button" class="settings-tab-btn" data-settings-tab="plugins" role="tab" aria-selected="false"><span>{{set_tab_plugins}}</span><span class="settings-nav-badge" id="plugins-installed-badge" hidden>0</span></button>
+	        <button type="button" class="settings-tab-btn" data-settings-tab="marketplace" role="tab" aria-selected="false"><span>{{set_tab_marketplace}}</span><span class="settings-nav-badge accent" id="plugins-updates-badge" hidden>0</span></button>
+	        <div class="settings-nav-sep"></div>
+	        <button type="button" class="settings-tab-btn" data-settings-tab="about" role="tab" aria-selected="false"><span>{{set_tab_about}}</span></button>
+	      </nav>
+	      <div class="settings-body" id="settings-body">
+	        <div class="settings-search-empty" id="settings-search-empty" hidden>{{set_search_empty}}</div>
+	        <div class="settings-tab-content active" id="settings-tab-appearance" role="tabpanel">
+	          <section class="settings-card">
+	            <h3 class="settings-card-title">{{set_section_appearance}}</h3>
+	            <div class="settings-row">
+	              <span class="settings-label">{{set_theme}}</span>
+	              <div class="settings-seg">
+	                <button type="button" data-setting="theme" data-value="system" aria-pressed="true">{{set_theme_system}}</button>
+	                <button type="button" data-setting="theme" data-value="light" aria-pressed="false">{{set_theme_light}}</button>
+	                <button type="button" data-setting="theme" data-value="dark" aria-pressed="false">{{set_theme_dark}}</button>
+	              </div>
+	            </div>
+	            <div class="settings-row">
+	              <span class="settings-label">{{set_palette}}</span>
+	              <div class="settings-seg">
+	                <button type="button" data-setting="palette" data-value="default" aria-pressed="true">{{set_palette_default}}</button>
+	                <button type="button" data-setting="palette" data-value="sepia" aria-pressed="false">{{set_palette_sepia}}</button>
+	                <button type="button" data-setting="palette" data-value="slate" aria-pressed="false">{{set_palette_slate}}</button>
+	              </div>
+	            </div>
+	            <div class="settings-row" id="plugin-theme-row" hidden></div>
+	          </section>
+	          <section class="settings-card">
+	            <h3 class="settings-card-title">{{set_section_reading}}</h3>
+	            <div class="settings-row">
+	              <span class="settings-label">{{set_reading_width}}</span>
+	              <div class="settings-seg">
+	                <button type="button" data-setting="reading-width" data-value="narrow" aria-pressed="false">{{set_width_narrow}}</button>
+	                <button type="button" data-setting="reading-width" data-value="standard" aria-pressed="true">{{set_width_standard}}</button>
+	                <button type="button" data-setting="reading-width" data-value="wide" aria-pressed="false">{{set_width_wide}}</button>
+	                <button type="button" data-setting="reading-width" data-value="full" aria-pressed="false">{{set_width_full}}</button>
+	              </div>
+	            </div>
+	            <div class="settings-row">
+	              <span class="settings-label">{{set_author_mode}}<span class="settings-help" title="{{author_help}}" aria-label="{{author_help}}" role="img">?</span></span>
+	              <div class="settings-seg">
+	                <button type="button" data-setting="author-mode" data-value="off" aria-pressed="false">{{set_author_off}}</button>
+	                <button type="button" data-setting="author-mode" data-value="on" aria-pressed="false">{{set_author_on}}</button>
+	              </div>
+	            </div>
+	          </section>
+	        </div>
+	        <div class="settings-tab-content" id="settings-tab-general" role="tabpanel">
+	          <section class="settings-card">
+	            <h3 class="settings-card-title">{{set_section_window}}</h3>
+	            <div class="settings-row">
+	              <span class="settings-label">{{set_open_mode}}</span>
+	              <div class="settings-seg">
+	                <button type="button" data-setting="open-mode" data-value="new-tab" aria-pressed="false">{{set_open_tab}}</button>
+	                <button type="button" data-setting="open-mode" data-value="new-window" aria-pressed="false">{{set_open_window}}</button>
+	              </div>
+	            </div>
+	            <div class="settings-row">
+	              <span class="settings-label">{{set_tab_mode}}</span>
+	              <div class="settings-seg">
+	                <button type="button" data-setting="tab-mode" data-value="accumulate" aria-pressed="false">{{set_tab_keep}}</button>
+	                <button type="button" data-setting="tab-mode" data-value="single" aria-pressed="false">{{set_tab_single}}</button>
+	              </div>
+	            </div>
+	          </section>
+	          <section class="settings-card">
+	            <h3 class="settings-card-title">{{set_section_editor}}</h3>
+	            <div class="settings-row">
+	              <span class="settings-label">{{set_word_wrap}}</span>
+	              <div class="settings-seg">
+	                <button type="button" data-setting="word-wrap" data-value="on" aria-pressed="true">{{set_wrap_on}}</button>
+	                <button type="button" data-setting="word-wrap" data-value="off" aria-pressed="false">{{set_wrap_off}}</button>
+	              </div>
+	            </div>
+	          </section>
+	        </div>
+	        <div class="settings-tab-content" id="settings-tab-shortcuts" role="tabpanel">
+	          <section class="settings-card">
+	            <div class="settings-row shortcuts-master-row">
+	              <span class="settings-label">{{set_all_shortcuts}}</span>
+	              <div class="settings-seg">
+	                <button type="button" data-setting="disable-all-shortcuts" data-value="off" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                <button type="button" data-setting="disable-all-shortcuts" data-value="on" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	              </div>
+	            </div>
+	            <div class="shortcuts-list" id="shortcuts-list">
+	              <div class="shortcut-row">
+	                <div class="shortcut-info"><span class="shortcut-name">{{shortcut_quick_open}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="quick-open">Ctrl+T</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="quick-open" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
+	                <div class="settings-seg">
+	                  <button type="button" data-shortcut-toggle="quick-open" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                  <button type="button" data-shortcut-toggle="quick-open" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	                </div>
+	              </div>
+	              <div class="shortcut-row">
+	                <div class="shortcut-info"><span class="shortcut-name">{{shortcut_close_tab}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="close-tab">Ctrl+W</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="close-tab" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
+	                <div class="settings-seg">
+	                  <button type="button" data-shortcut-toggle="close-tab" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                  <button type="button" data-shortcut-toggle="close-tab" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	                </div>
+	              </div>
+	              <div class="shortcut-row">
+	                <div class="shortcut-info"><span class="shortcut-name">{{shortcut_reopen_tab}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="reopen-tab">Ctrl+Shift+T</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="reopen-tab" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
+	                <div class="settings-seg">
+	                  <button type="button" data-shortcut-toggle="reopen-tab" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                  <button type="button" data-shortcut-toggle="reopen-tab" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	                </div>
+	              </div>
+	              <div class="shortcut-row">
+	                <div class="shortcut-info"><span class="shortcut-name">{{shortcut_switch_tab}}</span><kbd class="shortcut-key">Ctrl+Tab</kbd></div>
+	                <div class="settings-seg">
+	                  <button type="button" data-shortcut-toggle="switch-tab" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                  <button type="button" data-shortcut-toggle="switch-tab" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	                </div>
+	              </div>
+	              <div class="shortcut-row">
+	                <div class="shortcut-info"><span class="shortcut-name">{{shortcut_new_file}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="new-file">Ctrl+N</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="new-file" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
+	                <div class="settings-seg">
+	                  <button type="button" data-shortcut-toggle="new-file" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                  <button type="button" data-shortcut-toggle="new-file" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	                </div>
+	              </div>
+	              <div class="shortcut-row">
+	                <div class="shortcut-info"><span class="shortcut-name">{{shortcut_open_file}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="open-file">Ctrl+O</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="open-file" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
+	                <div class="settings-seg">
+	                  <button type="button" data-shortcut-toggle="open-file" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                  <button type="button" data-shortcut-toggle="open-file" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	                </div>
+	              </div>
+	              <div class="shortcut-row">
+	                <div class="shortcut-info"><span class="shortcut-name">{{shortcut_save}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="save">Ctrl+S</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="save" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
+	                <div class="settings-seg">
+	                  <button type="button" data-shortcut-toggle="save" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                  <button type="button" data-shortcut-toggle="save" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	                </div>
+	              </div>
+	              <div class="shortcut-row">
+	                <div class="shortcut-info"><span class="shortcut-name">{{shortcut_save_as}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="save-as">Ctrl+Shift+S</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="save-as" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
+	                <div class="settings-seg">
+	                  <button type="button" data-shortcut-toggle="save-as" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                  <button type="button" data-shortcut-toggle="save-as" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	                </div>
+	              </div>
+	              <div class="shortcut-row">
+	                <div class="shortcut-info"><span class="shortcut-name">{{shortcut_toggle_edit}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="toggle-edit">Ctrl+E</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="toggle-edit" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
+	                <div class="settings-seg">
+	                  <button type="button" data-shortcut-toggle="toggle-edit" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                  <button type="button" data-shortcut-toggle="toggle-edit" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	                </div>
+	              </div>
+	              <div class="shortcut-row">
+	                <div class="shortcut-info"><span class="shortcut-name">{{shortcut_split_view}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="split-view">Ctrl+\</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="split-view" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
+	                <div class="settings-seg">
+	                  <button type="button" data-shortcut-toggle="split-view" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                  <button type="button" data-shortcut-toggle="split-view" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	                </div>
+	              </div>
+	              <div class="shortcut-row">
+	                <div class="shortcut-info"><span class="shortcut-name">{{shortcut_sidebar}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="toggle-sidebar">Ctrl+B</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="toggle-sidebar" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
+	                <div class="settings-seg">
+	                  <button type="button" data-shortcut-toggle="toggle-sidebar" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                  <button type="button" data-shortcut-toggle="toggle-sidebar" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	                </div>
+	              </div>
+	              <div class="shortcut-row">
+	                <div class="shortcut-info"><span class="shortcut-name">{{shortcut_find}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="find">Ctrl+F</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="find" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
+	                <div class="settings-seg">
+	                  <button type="button" data-shortcut-toggle="find" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                  <button type="button" data-shortcut-toggle="find" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	                </div>
+	              </div>
+	              <div class="shortcut-row">
+	                <div class="shortcut-info"><span class="shortcut-name">{{shortcut_refresh}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="refresh">Ctrl+R</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="refresh" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
+	                <div class="settings-seg">
+	                  <button type="button" data-shortcut-toggle="refresh" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                  <button type="button" data-shortcut-toggle="refresh" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	                </div>
+	              </div>
+	              <div class="shortcut-row">
+	                <div class="shortcut-info"><span class="shortcut-name">{{shortcut_zoom_in}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="zoom-in">Ctrl+=</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="zoom-in" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
+	                <div class="settings-seg">
+	                  <button type="button" data-shortcut-toggle="zoom-in" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                  <button type="button" data-shortcut-toggle="zoom-in" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	                </div>
+	              </div>
+	              <div class="shortcut-row">
+	                <div class="shortcut-info"><span class="shortcut-name">{{shortcut_zoom_out}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="zoom-out">Ctrl+-</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="zoom-out" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
+	                <div class="settings-seg">
+	                  <button type="button" data-shortcut-toggle="zoom-out" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                  <button type="button" data-shortcut-toggle="zoom-out" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	                </div>
+	              </div>
+	              <div class="shortcut-row">
+	                <div class="shortcut-info"><span class="shortcut-name">{{shortcut_zoom_reset}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="zoom-reset">Ctrl+0</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="zoom-reset" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
+	                <div class="settings-seg">
+	                  <button type="button" data-shortcut-toggle="zoom-reset" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                  <button type="button" data-shortcut-toggle="zoom-reset" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	                </div>
+	              </div>
+	              <div class="shortcut-row">
+	                <div class="shortcut-info"><span class="shortcut-name">{{shortcut_print}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="print">Ctrl+P</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="print" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
+	                <div class="settings-seg">
+	                  <button type="button" data-shortcut-toggle="print" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                  <button type="button" data-shortcut-toggle="print" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	                </div>
+	              </div>
+	              <div class="shortcut-row">
+	                <div class="shortcut-info"><span class="shortcut-name">{{shortcut_toggle_bookmark}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="toggle-bookmark">Ctrl+D</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="toggle-bookmark" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
+	                <div class="settings-seg">
+	                  <button type="button" data-shortcut-toggle="toggle-bookmark" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                  <button type="button" data-shortcut-toggle="toggle-bookmark" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	                </div>
+	              </div>
+	              <div class="shortcut-row">
+	                <div class="shortcut-info"><span class="shortcut-name">{{shortcut_open_settings}}</span><button type="button" class="shortcut-key shortcut-key-btn" data-shortcut-bind="open-settings">Ctrl+,</button><button type="button" class="shortcut-reset-one" data-shortcut-reset="open-settings" title="{{shortcut_reset_one}}" aria-label="{{shortcut_reset_one}}" hidden>↺</button></div>
+	                <div class="settings-seg">
+	                  <button type="button" data-shortcut-toggle="open-settings" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                  <button type="button" data-shortcut-toggle="open-settings" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	                </div>
+	              </div>
+	              <div class="shortcut-row">
+	                <div class="shortcut-info"><span class="shortcut-name">{{shortcut_escape}}</span><kbd class="shortcut-key">Esc</kbd></div>
+	                <div class="settings-seg">
+	                  <button type="button" data-shortcut-toggle="escape" data-value="enable" aria-pressed="true">{{set_shortcuts_enabled}}</button>
+	                  <button type="button" data-shortcut-toggle="escape" data-value="disable" aria-pressed="false">{{set_shortcuts_disabled}}</button>
+	                </div>
+	              </div>
+	            </div>
+	            <div class="settings-shortcuts-footer">
+	              <div class="shortcut-hint" id="shortcut-hint" aria-live="polite">{{shortcut_bind_hint}}</div>
+	              <button type="button" class="settings-action-btn" id="btn-reset-shortcuts" data-setting="reset-shortcuts" data-value="1">{{btn_reset_shortcuts}}</button>
+	            </div>
+	          </section>
+	        </div>
+	        <div class="settings-tab-content" id="settings-tab-plugins" role="tabpanel">
+	          <div id="plugins-installed-root" class="plugins-panel-root">
+	            <div class="settings-empty-state">{{set_plugins_empty}}</div>
+	          </div>
+	        </div>
+	        <div class="settings-tab-content" id="settings-tab-marketplace" role="tabpanel">
+	          <div id="plugins-marketplace-root" class="plugins-panel-root">
+	            <div class="settings-empty-state">{{set_marketplace_hint}}</div>
+	          </div>
+	        </div>
+	        <div class="settings-tab-content" id="settings-tab-about" role="tabpanel">
+	          <section class="settings-card">
+	            <h3 class="settings-card-title">{{set_section_updates}}</h3>
+	            <div class="settings-row">
+	              <span class="settings-label">{{set_update_mirror}}<span class="settings-help" title="{{update_mirror_help}}" aria-label="{{update_mirror_help}}" role="img">?</span></span>
+	              <div class="settings-seg">
+	                <button type="button" data-setting="update-mirror" data-value="off" aria-pressed="false">{{set_wrap_off}}</button>
+	                <button type="button" data-setting="update-mirror" data-value="on" aria-pressed="true">{{set_wrap_on}}</button>
+	              </div>
+	            </div>
+	            <div class="settings-row">
+	              <div class="settings-label settings-version-meta">
+	                <span>{{set_version_label}}: v{{cargo_version}}</span>
+	                <span id="update-status-msg" class="update-status-msg"></span>
+	              </div>
+	              <button type="button" id="btn-check-update" class="settings-action-btn">{{btn_check_update}}</button>
+	            </div>
+	          </section>
+	          <section class="settings-card">
+	            <h3 class="settings-card-title">{{set_section_diagnostics}}</h3>
+	            <div class="settings-row">
+	              <span class="settings-label">{{set_log_label}} (≤5KB)</span>
+	              <div class="settings-action-row">
+	                <button type="button" id="btn-open-log" class="settings-action-btn">{{btn_open_log}}</button>
+	                <button type="button" id="btn-clear-log" class="settings-action-btn">{{btn_clear_log}}</button>
+	              </div>
+	            </div>
+	          </section>
+	        </div>
+	      </div>
+	    </div>
+	  </div>
 	</div>
 	<div id="update-modal" class="update-modal" style="display:none;" role="dialog" aria-modal="true">
 	  <div class="update-backdrop" id="update-backdrop"></div>

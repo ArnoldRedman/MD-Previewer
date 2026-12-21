@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-21T04:00:00Z",
+  "plugins": [
+    {
+      "id": "proto-viewer",
+      "name": "Protobuf 结构化预览",
+      "author": "MD Previewer",
+      "summary": "为 .proto 文件提供语法高亮、可折叠 message/enum/service 卡片与侧栏大纲跳转",
+      "category": "format",
+      "tags": [
+        "proto",
+        "protobuf",
+        "idl"
+      ],
+      "extensions": [
+        "proto"
+      ],
+      "tier": "sandbox",
+      "permissions": [],
+      "latestVersion": "1.0.0",
+      "minAppVersion": "2.0.0",
+      "downloadUrl": "https://github.com/ArnoldRedman/md-preview-plugins/releases/download/proto-viewer-v1.0.0/proto-viewer-1.0.0.zip",
+      "sha256": "424999373ced4d7f4a10f6f0bb68217f2fad64e9abae1fd51514cf0389b4aade",
+      "sizeBytes": 3943,
+      "homepage": "https://github.com/ArnoldRedman/md-preview-plugins/tree/main/plugins/proto-viewer",
+      "readmeUrl": "https://raw.githubusercontent.com/ArnoldRedman/md-preview-plugins/main/plugins/proto-viewer/README.md"
+    },
+    {
+      "id": "code-highlight",
+      "name": "通用代码高亮预览",
+      "author": "MD Previewer",
+      "summary": "为常见源码与配置文件（Rust/Go/TS/Python/YAML/TOML/SQL 等）提供带语法高亮的预览视图",
+      "category": "highlight",
+      "tags": [
+        "code",
+        "highlight",
+        "rust",
+        "go",
+        "yaml",
+        "toml"
+      ],
+      "extensions": [
+        "rs",
+        "go",
+        "ts",
+        "tsx",
+        "js",
+        "py",
+        "sql",
+        "yaml",
+        "yml",
+        "toml",
+        "sh",
+        "java",
+        "kt",
+        "cs",
+        "cpp",
+        "c",
+        "h"
+      ],
+      "tier": "sandbox",
+      "permissions": [],
+      "latestVersion": "1.0.0",
+      "minAppVersion": "2.0.0",
+      "downloadUrl": "https://github.com/ArnoldRedman/md-preview-plugins/releases/download/code-highlight-v1.0.0/code-highlight-1.0.0.zip",
+      "sha256": "5a0ce0f4e99133651159adf1cf942a3b27a3919f0b0dbf7433fed0a5361ea1b4",
+      "sizeBytes": 1522,
+      "homepage": "https://github.com/ArnoldRedman/md-preview-plugins/tree/main/plugins/code-highlight",
+      "readmeUrl": null
+    },
+    {
+      "id": "theme-nord",
+      "name": "Nord 极夜阅读主题",
+      "author": "MD Previewer",
+      "summary": "柔和低对比度的 Nord 配色阅读主题（纯 CSS，零脚本）",
+      "category": "theme",
+      "tags": [
+        "theme",
+        "nord",
+        "dark"
+      ],
+      "extensions": [],
+      "tier": "sandbox",
+      "permissions": [],
+      "latestVersion": "1.0.0",
+      "minAppVersion": "2.0.0",
+      "downloadUrl": "https://github.com/ArnoldRedman/md-preview-plugins/releases/download/theme-nord-v1.0.0/theme-nord-1.0.0.zip",
+      "sha256": "a4ed77ff5e4f2b86e4039a6ba408faf806a591eeac8952eaa234505cf101e8db",
+      "sizeBytes": 732,
+      "homepage": "https://github.com/ArnoldRedman/md-preview-plugins/tree/main/plugins/theme-nord",
+      "readmeUrl": null
+    }
+  ]
+}

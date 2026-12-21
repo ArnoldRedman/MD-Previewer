@@ -4,7 +4,8 @@ use crate::assets::{hljs_js, HLJS_EXTRA_LANGS};
 use crate::i18n::{detect_lang, Strings};
 use crate::markdown::EnhanceFlags;
 use crate::page::startup_page;
-use crate::paths::config_dir;
+use crate::paths::{config_dir, plugin_registry_cache_path, plugins_dir, plugins_store_path};
+use crate::plugins::PluginManager;
 use crate::reading::ReadingPositions;
 use crate::recent::RecentFiles;
 use crate::session::DocumentSession;
@@ -27,6 +28,7 @@ pub(crate) struct Desktop {
     pub(crate) proxy: EventLoopProxy<UserEvent>,
     pub(crate) recent: Rc<RefCell<RecentFiles>>,
     pub(crate) reading: Rc<RefCell<ReadingPositions>>,
+    pub(crate) plugins: Rc<RefCell<PluginManager>>,
 }
 
 impl Desktop {
@@ -48,6 +50,11 @@ impl Desktop {
             ))),
             reading: Rc::new(RefCell::new(ReadingPositions::load(
                 &crate::paths::reading_positions_path(),
+            ))),
+            plugins: Rc::new(RefCell::new(PluginManager::load(
+                plugins_store_path(),
+                plugins_dir(),
+                plugin_registry_cache_path(),
             ))),
         }
     }
@@ -142,6 +149,7 @@ impl Desktop {
             session,
             recent: Rc::clone(&self.recent),
             reading: Rc::clone(&self.reading),
+            plugins: Rc::clone(&self.plugins),
             enhance_flags: EnhanceFlags::default(),
             loaded_enhancers: EnhanceFlags::default(),
             watcher: None,

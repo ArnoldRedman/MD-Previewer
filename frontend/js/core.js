@@ -75,6 +75,12 @@ window.__mdp = window.__mdp || {};
     zoomControl: document.getElementById('zoom-control'),
     btnSettings: document.getElementById('btn-settings'),
     settingsControl: document.getElementById('settings-control'),
+    settingsModal: document.getElementById('settings-modal'),
+    settingsBackdrop: document.getElementById('settings-backdrop'),
+    settingsClose: document.getElementById('settings-close'),
+    settingsSearch: document.getElementById('settings-search'),
+    settingsBody: document.getElementById('settings-body'),
+    settingsSearchEmpty: document.getElementById('settings-search-empty'),
     btnSidebar: document.getElementById('btn-sidebar'),
     sidebarEl: document.getElementById('sidebar'),
     sidebarPeekEdge: document.getElementById('sidebar-peek-edge'),
@@ -564,9 +570,12 @@ window.__mdp = window.__mdp || {};
     if (dom.zoomControl && dom.zoomControl.classList.contains('open')) { dom.zoomControl.classList.remove('open'); closed = true; }
     if (dom.exportControl && dom.exportControl.classList.contains('open')) { dom.exportControl.classList.remove('open'); closed = true; }
     if (dom.exportImageModal && dom.exportImageModal.style.display !== 'none') { dom.exportImageModal.style.display = 'none'; closed = true; }
-    if (dom.settingsControl && dom.settingsControl.classList.contains('open')) {
-      dom.settingsControl.classList.remove('open');
-      if (M.cancelShortcutRecording) M.cancelShortcutRecording();
+    if ((M.isSettingsOpen && M.isSettingsOpen()) || (dom.settingsControl && dom.settingsControl.classList.contains('open'))) {
+      if (M.closeSettingsModal) M.closeSettingsModal();
+      else {
+        if (dom.settingsControl) dom.settingsControl.classList.remove('open');
+        if (M.cancelShortcutRecording) M.cancelShortcutRecording();
+      }
       closed = true;
     }
     if (dom.tabContextMenu && dom.tabContextMenu.style.display !== 'none' && M.hideTabContextMenu) { M.hideTabContextMenu(); closed = true; }
@@ -585,9 +594,13 @@ window.__mdp = window.__mdp || {};
   function closeOverlaysOutside(target) {
     if (dom.zoomControl && !dom.zoomControl.contains(target)) dom.zoomControl.classList.remove('open');
     if (dom.exportControl && !dom.exportControl.contains(target)) dom.exportControl.classList.remove('open');
-    if (dom.settingsControl && !dom.settingsControl.contains(target)) {
-      dom.settingsControl.classList.remove('open');
-      if (M.cancelShortcutRecording) M.cancelShortcutRecording();
+    // 独立设置面板由遮罩与关闭按钮关闭；仅最小桩测试无 #settings-modal 时沿用点外部关闭
+    if (dom.settingsControl && !dom.settingsModal && !dom.settingsControl.contains(target)) {
+      if (M.closeSettingsModal) M.closeSettingsModal();
+      else {
+        dom.settingsControl.classList.remove('open');
+        if (M.cancelShortcutRecording) M.cancelShortcutRecording();
+      }
     }
     if (dom.encodingPopover && !dom.encodingPopover.contains(target) && (!dom.btnEncoding || !dom.btnEncoding.contains(target))) {
       dom.encodingPopover.style.display = 'none';
@@ -652,6 +665,12 @@ window.__mdp = window.__mdp || {};
     else base.removeAttribute('href');
   };
 
+  window.__setActiveFileMeta = function(path, name, ext) {
+    state.activeFilePath = path || '';
+    state.activeFileName = name || '';
+    state.activeFileExt = (ext || '').toLowerCase();
+  };
+
   window.__setContent = function(previewHtml, rawMd, baseHref, needsMath, needsMermaid, restoreProgress, largeDocDegraded, fileZoom) {
     state.contentInstalled = false;
     if (dom.docNotice) dom.docNotice.style.display = largeDocDegraded ? 'flex' : 'none';
@@ -679,6 +698,7 @@ window.__mdp = window.__mdp || {};
       if (M.inEdit() && M.autoResize) M.autoResize();
     }
     state.contentInstalled = true;
+    if (M.renderActiveDocumentWithPlugin) M.renderActiveDocumentWithPlugin(rawMd);
   };
 
   // 空白页与缺失页共用一套复位：退出编辑、收起所有浮层和定时器、清空编辑框

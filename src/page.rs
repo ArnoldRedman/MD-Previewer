@@ -310,8 +310,32 @@ pub(crate) fn build_page_with_encoding(
         ("cargo_version", env!("CARGO_PKG_VERSION").to_string()),
         ("btn_check_update", s.btn_check_update.to_string()),
         ("set_title", s.set_title.to_string()),
+        ("set_tab_appearance", s.set_tab_appearance.to_string()),
         ("set_tab_general", s.set_tab_general.to_string()),
         ("set_tab_shortcuts", s.set_tab_shortcuts.to_string()),
+        ("set_tab_plugins", s.set_tab_plugins.to_string()),
+        ("set_tab_marketplace", s.set_tab_marketplace.to_string()),
+        ("set_tab_about", s.set_tab_about.to_string()),
+        (
+            "set_search_placeholder",
+            s.set_search_placeholder.to_string(),
+        ),
+        ("set_search_empty", s.set_search_empty.to_string()),
+        ("set_close", s.set_close.to_string()),
+        (
+            "set_section_appearance",
+            s.set_section_appearance.to_string(),
+        ),
+        ("set_section_reading", s.set_section_reading.to_string()),
+        ("set_section_window", s.set_section_window.to_string()),
+        ("set_section_editor", s.set_section_editor.to_string()),
+        ("set_section_updates", s.set_section_updates.to_string()),
+        (
+            "set_section_diagnostics",
+            s.set_section_diagnostics.to_string(),
+        ),
+        ("set_plugins_empty", s.set_plugins_empty.to_string()),
+        ("set_marketplace_hint", s.set_marketplace_hint.to_string()),
         ("set_all_shortcuts", s.set_all_shortcuts.to_string()),
         ("set_shortcuts_enabled", s.set_shortcuts_enabled.to_string()),
         (
@@ -342,6 +366,10 @@ pub(crate) fn build_page_with_encoding(
         (
             "shortcut_toggle_bookmark",
             s.shortcut_toggle_bookmark.to_string(),
+        ),
+        (
+            "shortcut_open_settings",
+            s.shortcut_open_settings.to_string(),
         ),
         ("shortcut_escape", s.shortcut_escape.to_string()),
         ("shortcut_quick_open", s.shortcut_quick_open.to_string()),

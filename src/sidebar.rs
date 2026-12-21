@@ -2,7 +2,7 @@
 /// 章节序号里可能出现的数字，阿拉伯数字、全角数字和中文数字都算
 use crate::escape::html_escape_text;
 use crate::i18n::Strings;
-use crate::paths::is_listed_document;
+use crate::paths::{is_listed_document, path_extension_lower};
 use crate::session::{normalize_path, DocumentSession};
 use pulldown_cmark::Event as MdEvent;
 use pulldown_cmark::Parser;
@@ -201,6 +201,26 @@ fn is_quick_open_skipped_dir(name: &str) -> bool {
         )
 }
 
+/// 收集已打开标签中不在默认扩展名表里的扩展名，避免用户双击打开自定义文本格式时同目录列表把它过滤掉
+fn extra_listed_extensions<'a>(paths: impl IntoIterator<Item = &'a Path>) -> HashSet<String> {
+    paths
+        .into_iter()
+        .filter(|path| !is_listed_document(path))
+        .filter_map(path_extension_lower)
+        .collect()
+}
+
+fn is_listed_in_folder(
+    path: &Path,
+    extra_exts: &HashSet<String>,
+    open_paths: &HashSet<&Path>,
+) -> bool {
+    is_listed_document(path)
+        || open_paths.contains(path)
+        || (!extra_exts.is_empty()
+            && path_extension_lower(path).is_some_and(|ext| extra_exts.contains(&ext)))
+}
+
 /// 当前文档同目录下可预览的文档，按自然序号排序
 #[cfg(test)]
 pub(crate) fn folder_documents(active: Option<&Path>) -> Vec<PathBuf> {
@@ -210,10 +230,12 @@ pub(crate) fn folder_documents(active: Option<&Path>) -> Vec<PathBuf> {
     let Ok(entries) = fs::read_dir(dir) else {
         return Vec::new();
     };
+    let extra_exts = extra_listed_extensions(active);
+    let open_paths: HashSet<&Path> = active.into_iter().collect();
     let mut files = entries
         .filter_map(Result::ok)
         .map(|entry| entry.path())
-        .filter(|path| path.is_file() && is_listed_document(path))
+        .filter(|path| path.is_file() && is_listed_in_folder(path, &extra_exts, &open_paths))
         .collect::<Vec<_>>();
     files.sort_by(|a, b| {
         let name_a = a
@@ -255,6 +277,8 @@ fn collect_tree_entries(
     depth: usize,
     active: Option<&Path>,
     expanded: &HashSet<PathBuf>,
+    extra_exts: &HashSet<String>,
+    open_paths: &HashSet<&Path>,
     out: &mut Vec<serde_json::Value>,
 ) {
     let Ok(entries) = fs::read_dir(dir) else {
@@ -269,7 +293,7 @@ fn collect_tree_entries(
             if !is_skipped_dir(&name) {
                 dirs.push((name, path));
             }
-        } else if path.is_file() && is_listed_document(&path) {
+        } else if path.is_file() && is_listed_in_folder(&path, extra_exts, open_paths) {
             files.push((name, path));
         }
     }
@@ -298,7 +322,15 @@ fn collect_tree_entries(
             "active": false,
         }));
         if is_expanded {
-            collect_tree_entries(&path, depth + 1, active, expanded, out);
+            collect_tree_entries(
+                &path,
+                depth + 1,
+                active,
+                expanded,
+                extra_exts,
+                open_paths,
+                out,
+            );
         }
     }
     for (name, path) in files {
@@ -323,20 +355,32 @@ fn collect_tree_entries(
     }
 }
 
-pub(crate) fn sidebar_tree_json(
+pub(crate) fn sidebar_tree_json_with_extra_exts(
     session: &DocumentSession,
     recent: &[PathBuf],
     root_override: Option<&Path>,
     expanded: &HashSet<PathBuf>,
+    plugin_exts: &HashSet<String>,
 ) -> String {
     let active = session.active().map(|tab| tab.path.clone());
     let active = active.as_deref();
     let root = root_override
         .filter(|path| path.is_dir())
         .or_else(|| active.and_then(Path::parent));
+    let mut extra_exts = extra_listed_extensions(session.tabs.iter().map(|tab| tab.path.as_path()));
+    extra_exts.extend(plugin_exts.iter().cloned());
+    let open_paths: HashSet<&Path> = session.tabs.iter().map(|tab| tab.path.as_path()).collect();
     let mut folder = Vec::new();
     if let Some(root) = root {
-        collect_tree_entries(root, 0, active, expanded, &mut folder);
+        collect_tree_entries(
+            root,
+            0,
+            active,
+            expanded,
+            &extra_exts,
+            &open_paths,
+            &mut folder,
+        );
     }
     let root_str = root
         .map(|path| path.to_string_lossy().to_string())
@@ -362,6 +406,16 @@ pub(crate) fn sidebar_tree_json(
         "recent": recent,
     })
     .to_string()
+}
+
+#[cfg(test)]
+pub(crate) fn sidebar_tree_json(
+    session: &DocumentSession,
+    recent: &[PathBuf],
+    root_override: Option<&Path>,
+    expanded: &HashSet<PathBuf>,
+) -> String {
+    sidebar_tree_json_with_extra_exts(session, recent, root_override, expanded, &HashSet::new())
 }
 
 #[cfg(test)]
@@ -410,6 +464,7 @@ fn collect_quick_open_folder_entries(
     root: &Path,
     dir: &Path,
     depth: usize,
+    extra_exts: &HashSet<String>,
     seen: &mut HashSet<PathBuf>,
     folder_count: &mut usize,
     out: &mut Vec<serde_json::Value>,
@@ -420,6 +475,7 @@ fn collect_quick_open_folder_entries(
     let Ok(entries) = fs::read_dir(dir) else {
         return;
     };
+    let no_open_paths = HashSet::new();
     let mut subdirs = Vec::new();
     let mut files = Vec::new();
     for entry in entries.filter_map(Result::ok) {
@@ -429,7 +485,7 @@ fn collect_quick_open_folder_entries(
             if depth < QUICK_OPEN_MAX_DEPTH && !is_quick_open_skipped_dir(&name) {
                 subdirs.push((name, path));
             }
-        } else if path.is_file() && is_listed_document(&path) {
+        } else if path.is_file() && is_listed_in_folder(&path, extra_exts, &no_open_paths) {
             files.push((name, path));
         }
     }
@@ -465,19 +521,30 @@ fn collect_quick_open_folder_entries(
             if *folder_count >= QUICK_OPEN_MAX_FOLDER_FILES {
                 return;
             }
-            collect_quick_open_folder_entries(root, &subdir, depth + 1, seen, folder_count, out);
+            collect_quick_open_folder_entries(
+                root,
+                &subdir,
+                depth + 1,
+                extra_exts,
+                seen,
+                folder_count,
+                out,
+            );
         }
     }
 }
 
 /// 快速打开面板候选列表：按 已打开标签 > 当前工作区目录（最多 2 层） > 最近文件 去重汇总
-pub(crate) fn quick_open_json(
+pub(crate) fn quick_open_json_with_extra_exts(
     session: &DocumentSession,
     recent: &[PathBuf],
     root_override: Option<&Path>,
+    plugin_exts: &HashSet<String>,
 ) -> String {
     let mut out = Vec::new();
     let mut seen = HashSet::new();
+    let mut extra_exts = extra_listed_extensions(session.tabs.iter().map(|tab| tab.path.as_path()));
+    extra_exts.extend(plugin_exts.iter().cloned());
 
     for tab in &session.tabs {
         let norm = normalize_path(tab.path.clone());
@@ -498,7 +565,15 @@ pub(crate) fn quick_open_json(
         .map(|path| normalize_path(path.to_path_buf()));
     if let Some(root) = root.filter(|path| path.is_dir()) {
         let mut folder_count = 0;
-        collect_quick_open_folder_entries(&root, &root, 0, &mut seen, &mut folder_count, &mut out);
+        collect_quick_open_folder_entries(
+            &root,
+            &root,
+            0,
+            &extra_exts,
+            &mut seen,
+            &mut folder_count,
+            &mut out,
+        );
     }
 
     for path in recent {
@@ -518,6 +593,15 @@ pub(crate) fn quick_open_json(
     }
 
     serde_json::to_string(&out).expect("quick open items are serializable")
+}
+
+#[cfg(test)]
+pub(crate) fn quick_open_json(
+    session: &DocumentSession,
+    recent: &[PathBuf],
+    root_override: Option<&Path>,
+) -> String {
+    quick_open_json_with_extra_exts(session, recent, root_override, &HashSet::new())
 }
 
 pub(crate) fn missing_preview_html(tab_id: u64, path: &Path, s: &Strings) -> String {

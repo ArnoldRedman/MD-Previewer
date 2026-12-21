@@ -162,9 +162,14 @@
     return false;
   }
 
+  function settingsRoot() {
+    return dom.settingsModal || dom.settingsControl;
+  }
+
   function shortcutDisplayName(id) {
-    if (!dom.settingsControl) return id;
-    var btn = dom.settingsControl.querySelector('[data-shortcut-bind="' + id + '"]');
+    var root = settingsRoot();
+    if (!root) return id;
+    var btn = root.querySelector('[data-shortcut-bind="' + id + '"]');
     var row = btn && btn.closest ? btn.closest('.shortcut-row') : null;
     var nameEl = row ? row.querySelector('.shortcut-name') : null;
     return (nameEl && nameEl.textContent) ? nameEl.textContent : id;
@@ -207,8 +212,9 @@
   }
 
   function syncShortcutBindingsUi() {
-    if (!dom.settingsControl) return;
-    var bindBtns = dom.settingsControl.querySelectorAll('[data-shortcut-bind]');
+    var root = settingsRoot();
+    if (!root) return;
+    var bindBtns = root.querySelectorAll('[data-shortcut-bind]');
     for (var i = 0; i < bindBtns.length; i++) {
       var btn = bindBtns[i];
       var id = btn.getAttribute('data-shortcut-bind');
@@ -219,7 +225,7 @@
       btn.textContent = isRecording ? L_SHORTCUT_RECORDING : curCombo;
       btn.classList.toggle('recording', isRecording);
       btn.classList.toggle('is-custom', !isRecording && isCustom);
-      var resetBtn = dom.settingsControl.querySelector('[data-shortcut-reset="' + id + '"]');
+      var resetBtn = root.querySelector('[data-shortcut-reset="' + id + '"]');
       if (resetBtn) resetBtn.hidden = !isCustom;
     }
   }
@@ -241,43 +247,134 @@
     syncShortcutBindingsUi();
   }
 
+  function isSettingsOpen() {
+    if (dom.settingsModal) return dom.settingsModal.style.display !== 'none';
+    return !!(dom.settingsControl && dom.settingsControl.classList.contains('open'));
+  }
+  M.isSettingsOpen = isSettingsOpen;
+
+  function applySettingsSearch(rawQuery) {
+    if (!dom.settingsBody) return;
+    var query = (rawQuery || '').trim().toLowerCase();
+    var isSearching = query.length > 0;
+    dom.settingsBody.classList.toggle('is-searching', isSearching);
+    var panes = dom.settingsBody.querySelectorAll('.settings-tab-content');
+    var totalMatched = 0;
+    for (var p = 0; p < panes.length; p++) {
+      var pane = panes[p];
+      var paneId = pane.id;
+      if (!isSearching) {
+        pane.classList.remove('search-hidden');
+        var allHidden = pane.querySelectorAll('.search-hidden');
+        for (var h = 0; h < allHidden.length; h++) allHidden[h].classList.remove('search-hidden');
+        continue;
+      }
+      // 插件/市场页有独立搜索逻辑，全局设置搜索聚焦常规、外观、快捷键与更新诊断
+      if (paneId === 'settings-tab-plugins' || paneId === 'settings-tab-marketplace') {
+        pane.classList.add('search-hidden');
+        continue;
+      }
+      var paneMatched = 0;
+      var cards = pane.querySelectorAll('.settings-card');
+      for (var c = 0; c < cards.length; c++) {
+        var card = cards[c];
+        var rows = card.querySelectorAll('.settings-row, .shortcut-row');
+        var cardMatched = 0;
+        for (var r = 0; r < rows.length; r++) {
+          var row = rows[r];
+          var hay = (row.textContent || '').toLowerCase();
+          var matched = hay.indexOf(query) >= 0;
+          row.classList.toggle('search-hidden', !matched);
+          if (matched) cardMatched++;
+        }
+        card.classList.toggle('search-hidden', cardMatched === 0);
+        paneMatched += cardMatched;
+      }
+      pane.classList.toggle('search-hidden', paneMatched === 0);
+      totalMatched += paneMatched;
+    }
+    if (dom.settingsSearchEmpty) {
+      dom.settingsSearchEmpty.hidden = !isSearching || totalMatched > 0;
+    }
+  }
+
+  function switchSettingsTab(targetTab) {
+    var root = settingsRoot();
+    if (!root || !targetTab) return;
+    cancelShortcutRecording();
+    if (dom.settingsSearch && dom.settingsSearch.value) {
+      dom.settingsSearch.value = '';
+      applySettingsSearch('');
+    }
+    var allTabBtns = root.querySelectorAll('.settings-tab-btn');
+    var allContents = root.querySelectorAll('.settings-tab-content');
+    for (var t = 0; t < allTabBtns.length; t++) {
+      var active = allTabBtns[t].getAttribute('data-settings-tab') === targetTab;
+      allTabBtns[t].classList.toggle('active', active);
+      allTabBtns[t].setAttribute('aria-selected', active ? 'true' : 'false');
+    }
+    for (var c = 0; c < allContents.length; c++) {
+      allContents[c].classList.toggle('active', allContents[c].id === 'settings-tab-' + targetTab);
+    }
+    if (dom.settingsBody) dom.settingsBody.scrollTop = 0;
+    if (M.onSettingsTabChanged) M.onSettingsTabChanged(targetTab);
+  }
+  M.switchSettingsTab = switchSettingsTab;
+
+  function openSettingsModal(targetTab) {
+    if (dom.exportControl) dom.exportControl.classList.remove('open');
+    if (dom.zoomControl) dom.zoomControl.classList.remove('open');
+    if (dom.settingsControl) dom.settingsControl.classList.add('open');
+    if (dom.settingsModal) dom.settingsModal.style.display = 'flex';
+    if (targetTab) switchSettingsTab(targetTab);
+    if (M.onSettingsOpened) M.onSettingsOpened();
+  }
+  M.openSettingsModal = openSettingsModal;
+
+  function closeSettingsModal() {
+    cancelShortcutRecording();
+    if (dom.settingsSearch && dom.settingsSearch.value) {
+      dom.settingsSearch.value = '';
+      applySettingsSearch('');
+    }
+    if (dom.settingsControl) dom.settingsControl.classList.remove('open');
+    if (dom.settingsModal) dom.settingsModal.style.display = 'none';
+  }
+  M.closeSettingsModal = closeSettingsModal;
+
   if (dom.btnZoom) {
     dom.btnZoom.addEventListener('click', function() {
       if (dom.exportControl) dom.exportControl.classList.remove('open');
-      if (dom.settingsControl) {
-        dom.settingsControl.classList.remove('open');
-        cancelShortcutRecording();
-      }
+      closeSettingsModal();
       if (dom.zoomControl) dom.zoomControl.classList.toggle('open');
     });
   }
   if (dom.btnSettings) {
     dom.btnSettings.addEventListener('click', function() {
-      if (dom.exportControl) dom.exportControl.classList.remove('open');
-      if (dom.zoomControl) dom.zoomControl.classList.remove('open');
-      if (dom.settingsControl) {
-        dom.settingsControl.classList.toggle('open');
-        if (!dom.settingsControl.classList.contains('open')) cancelShortcutRecording();
-      }
+      if (isSettingsOpen()) closeSettingsModal();
+      else openSettingsModal();
+    });
+  }
+  if (dom.settingsBackdrop) {
+    dom.settingsBackdrop.addEventListener('click', closeSettingsModal);
+  }
+  if (dom.settingsClose) {
+    dom.settingsClose.addEventListener('click', closeSettingsModal);
+  }
+  if (dom.settingsSearch) {
+    dom.settingsSearch.addEventListener('input', function() {
+      applySettingsSearch(dom.settingsSearch.value);
     });
   }
 
   // 只上报点击，选中态一律等 Rust 存盘后通过 __setSettings 回显，避免界面和实际配置不一致
-  if (dom.settingsControl) {
-    dom.settingsControl.addEventListener('click', function(e) {
+  var settingsContainer = settingsRoot();
+  if (settingsContainer) {
+    settingsContainer.addEventListener('click', function(e) {
       var tabBtn = hit(e, '.settings-tab-btn');
       if (tabBtn) {
         e.preventDefault();
-        cancelShortcutRecording();
-        var targetTab = tabBtn.getAttribute('data-settings-tab');
-        var allTabBtns = dom.settingsControl.querySelectorAll('.settings-tab-btn');
-        var allContents = dom.settingsControl.querySelectorAll('.settings-tab-content');
-        for (var t = 0; t < allTabBtns.length; t++) {
-          allTabBtns[t].classList.toggle('active', allTabBtns[t].getAttribute('data-settings-tab') === targetTab);
-        }
-        for (var c = 0; c < allContents.length; c++) {
-          allContents[c].classList.toggle('active', allContents[c].id === 'settings-tab-' + targetTab);
-        }
+        switchSettingsTab(tabBtn.getAttribute('data-settings-tab'));
         return;
       }
       var bindBtn = hit(e, '[data-shortcut-bind]');
@@ -368,8 +465,9 @@
       'disable-all-shortcuts': settings.disableAllShortcuts ? 'on' : 'off'
     };
     state.updateMirror = !!settings.updateMirror;
-    if (dom.settingsControl) {
-      var buttons = dom.settingsControl.querySelectorAll('[data-setting]');
+    var root = settingsRoot();
+    if (root) {
+      var buttons = root.querySelectorAll('[data-setting]');
       for (var i = 0; i < buttons.length; i++) {
         var btn = buttons[i];
         var selected = current[btn.getAttribute('data-setting')] === btn.getAttribute('data-value');
@@ -379,7 +477,7 @@
       if (shortcutsList) {
         shortcutsList.classList.toggle('disabled', state.disableAllShortcuts);
       }
-      var scButtons = dom.settingsControl.querySelectorAll('[data-shortcut-toggle]');
+      var scButtons = root.querySelectorAll('[data-shortcut-toggle]');
       for (var s = 0; s < scButtons.length; s++) {
         var scBtn = scButtons[s];
         var scId = scBtn.getAttribute('data-shortcut-toggle');
@@ -507,6 +605,13 @@
       if (M.inEdit() && !document.body.classList.contains('split-view')) return false;
       e.preventDefault();
       if (M.toggleViewportBookmark) M.toggleViewportBookmark();
+      return true;
+    }
+    if (matchesShortcut(e, 'open-settings')) {
+      if (!M.isShortcutEnabled('open-settings')) return;
+      e.preventDefault();
+      if (isSettingsOpen()) closeSettingsModal();
+      else openSettingsModal();
       return true;
     }
     if (matchesShortcut(e, 'split-view')) {

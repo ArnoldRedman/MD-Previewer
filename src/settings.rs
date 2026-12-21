@@ -25,6 +25,7 @@ pub const DEFAULT_SHORTCUTS: &[(&str, &str)] = &[
     ("zoom-reset", "Ctrl+0"),
     ("print", "Ctrl+P"),
     ("toggle-bookmark", "Ctrl+D"),
+    ("open-settings", "Ctrl+,"),
 ];
 
 pub fn default_shortcut(id: &str) -> Option<&'static str> {

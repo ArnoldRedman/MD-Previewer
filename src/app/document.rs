@@ -8,7 +8,7 @@ use crate::document::{
 use crate::escape::escape_js;
 use crate::finder::normalize_new_markdown_path;
 use crate::markdown::base64_decode;
-use crate::paths::{MARKDOWN_EXTENSIONS, TEXT_EXTENSIONS};
+use crate::paths::{path_extension_lower, MARKDOWN_EXTENSIONS, TEXT_EXTENSIONS};
 use crate::sidebar::missing_preview_html;
 use crate::window::show_warning_dialog;
 use std::fs;
@@ -22,6 +22,7 @@ impl App {
     // 转移正文来自源页面，不重读磁盘覆盖未保存内容
     pub(crate) fn render_active_content(&mut self, content: Option<String>) {
         let Some(active) = self.session.active().cloned() else {
+            self.eval("if(window.__setActiveFileMeta)window.__setActiveFileMeta('','','');");
             self.push_empty_preview();
             update_author_doc(&self.webview, "");
             self.refresh_tabs();
@@ -66,8 +67,18 @@ impl App {
                     Some(zoom) => zoom.to_string(),
                     None => "null".to_string(),
                 };
+                let active_path_str = active.path.to_string_lossy();
+                let active_name = active
+                    .path
+                    .file_name()
+                    .map(|n| n.to_string_lossy().to_string())
+                    .unwrap_or_else(|| active_path_str.to_string());
+                let active_ext = path_extension_lower(&active.path).unwrap_or_default();
                 self.eval(&format!(
-                    "if(window.__setContent)window.__setContent('{}', '{}', '{}', {}, {}, {}, {}, {});if(window.__setEncoding)window.__setEncoding('{}');",
+                    "if(window.__setActiveFileMeta)window.__setActiveFileMeta('{}','{}','{}');if(window.__setContent)window.__setContent('{}', '{}', '{}', {}, {}, {}, {}, {});if(window.__setEncoding)window.__setEncoding('{}');",
+                    escape_js(&active_path_str),
+                    escape_js(&active_name),
+                    escape_js(&active_ext),
                     escape_js(&html),
                     escape_js(&raw),
                     escape_js(&base_href.unwrap_or_default()),

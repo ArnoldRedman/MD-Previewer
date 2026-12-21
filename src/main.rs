@@ -17,6 +17,7 @@ mod markdown;
 mod page;
 mod paths;
 mod platform;
+mod plugins;
 mod reading;
 mod recent;
 mod sanitize;
@@ -73,9 +74,25 @@ enum UserEvent {
     SetTheme(ThemeChoice),
     OpenUrl(&'static str),
     Quit,
-    UpdateProgress { downloaded: u64, total: Option<u64> },
+    UpdateProgress {
+        downloaded: u64,
+        total: Option<u64>,
+    },
     UpdateDownloaded(PathBuf),
     UpdateFailed(String),
+    PluginsChanged,
+    PluginMarketFetched(crate::plugins::installer::MarketCache),
+    PluginMarketInstalled {
+        id: String,
+        source: String,
+        sha256: String,
+        manifest: crate::plugins::manifest::PluginManifest,
+        approve_permissions: bool,
+    },
+    PluginInstallFailed {
+        id: String,
+        error: String,
+    },
 }
 
 fn is_help_arg(arg: &str) -> bool {

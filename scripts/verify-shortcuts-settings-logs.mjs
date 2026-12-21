@@ -103,44 +103,74 @@ html = html.replace('<body class="has-tabs">', `<body class="has-tabs">${mockIpc
 
 await page.setContent(html);
 
-// Step A: Settings popover & Tab switching
-console.log('Testing Step A: Settings popover & Tab switching...');
+// Step A: Independent Settings Center modal, 6-category navigation, search & Ctrl+,
+console.log('Testing Step A: Independent Settings Center modal & Tab switching...');
 const isSettingsOpenInitially = await page.evaluate(() => {
-  return document.getElementById('settings-control').classList.contains('open');
+  const modal = document.getElementById('settings-modal');
+  return modal.style.display !== 'none' || document.getElementById('settings-control').classList.contains('open');
 });
 if (isSettingsOpenInitially) {
-  throw new Error('Settings popover should be closed initially');
+  throw new Error('Settings modal should be closed initially');
 }
 
-// Open settings popover
+// Open settings via Ctrl+, shortcut and close via backdrop
+await page.keyboard.press('Control+,');
+const openedByShortcut = await page.evaluate(() => {
+  const modal = document.getElementById('settings-modal');
+  return modal.style.display === 'flex' && document.getElementById('settings-control').classList.contains('open');
+});
+if (!openedByShortcut) {
+  throw new Error('Ctrl+, should open independent settings modal');
+}
+await page.click('#settings-backdrop', { position: { x: 8, y: 8 }, force: true });
+const closedByBackdrop = await page.evaluate(() => document.getElementById('settings-modal').style.display === 'none');
+if (!closedByBackdrop) {
+  throw new Error('Clicking settings backdrop should close modal');
+}
+
+// Open settings via toolbar button
 await page.click('#btn-settings', { force: true });
 const isSettingsOpenAfterClick = await page.evaluate(() => {
-  return document.getElementById('settings-control').classList.contains('open');
+  const modal = document.getElementById('settings-modal');
+  return modal.style.display === 'flex' && document.getElementById('settings-control').classList.contains('open');
 });
 if (!isSettingsOpenAfterClick) {
-  throw new Error('Settings popover should be open after clicking #btn-settings');
+  throw new Error('Settings modal should be open after clicking #btn-settings');
 }
 
-// General tab is active by default
-const generalTabActive = await page.evaluate(() => {
-  const btn = document.querySelector('.settings-tab-btn[data-settings-tab="general"]');
-  const pane = document.getElementById('settings-tab-general');
+// Appearance tab is active by default
+const appearanceTabActive = await page.evaluate(() => {
+  const btn = document.querySelector('.settings-tab-btn[data-settings-tab="appearance"]');
+  const pane = document.getElementById('settings-tab-appearance');
   return btn.classList.contains('active') && pane.classList.contains('active');
 });
-if (!generalTabActive) {
-  throw new Error('General tab should be active by default');
+if (!appearanceTabActive) {
+  throw new Error('Appearance tab should be active by default');
 }
 
-// Switch to Shortcuts tab
+// Cross-category settings search filters rows and clears cleanly on tab switch
+await page.fill('#settings-search', 'Quick Open');
+const searchResult = await page.evaluate(() => {
+  const visibleShortcuts = Array.from(document.querySelectorAll('#settings-tab-shortcuts .shortcut-row'))
+    .filter((el) => !el.classList.contains('search-hidden'));
+  const emptyHidden = document.getElementById('settings-search-empty').hidden;
+  return { count: visibleShortcuts.length, emptyHidden };
+});
+if (searchResult.count !== 1 || !searchResult.emptyHidden) {
+  throw new Error(`Expected settings search to narrow to 1 shortcut row, got ${JSON.stringify(searchResult)}`);
+}
+
+// Switch to Shortcuts tab (also clears search)
 await page.click('.settings-tab-btn[data-settings-tab="shortcuts"]', { force: true });
 const shortcutsTabActive = await page.evaluate(() => {
   const btn = document.querySelector('.settings-tab-btn[data-settings-tab="shortcuts"]');
   const pane = document.getElementById('settings-tab-shortcuts');
-  const oldPane = document.getElementById('settings-tab-general');
-  return btn.classList.contains('active') && pane.classList.contains('active') && !oldPane.classList.contains('active');
+  const oldPane = document.getElementById('settings-tab-appearance');
+  const searchCleared = document.getElementById('settings-search').value === '';
+  return btn.classList.contains('active') && pane.classList.contains('active') && !oldPane.classList.contains('active') && searchCleared;
 });
 if (!shortcutsTabActive) {
-  throw new Error('Shortcuts tab should become active when clicked');
+  throw new Error('Shortcuts tab should become active when clicked and clear search');
 }
 
 // Step B: Shortcuts Master Switch
@@ -322,10 +352,10 @@ if (!isNotEditingAfterEscape) {
 
 // Step F: Logs UI & Uncaught Error Forwarder
 console.log('Testing Step F: Logs UI & Uncaught Error Forwarder...');
-// Open settings popover
+// Open settings modal
 await page.click('#btn-settings', { force: true });
-// Switch back to General tab
-await page.click('.settings-tab-btn[data-settings-tab="general"]', { force: true });
+// Switch to Updates & Diagnostics tab
+await page.click('.settings-tab-btn[data-settings-tab="about"]', { force: true });
 
 // Click Open Log button
 await page.click('#btn-open-log', { force: true });
@@ -445,7 +475,8 @@ await page.evaluate(() => {
 for (const vp of [{ width: 1000, height: 750 }, { width: 390, height: 844 }]) {
   await page.setViewportSize(vp);
   const layoutCheck = await page.evaluate(() => {
-    const pop = document.querySelector('#settings-control .settings-popover');
+    const dialog = document.querySelector('#settings-modal .settings-dialog');
+    const body = document.getElementById('settings-body');
     const row = document.querySelector('[data-shortcut-bind="quick-open"]')?.closest('.shortcut-row');
     const bindBtn = document.querySelector('[data-shortcut-bind="quick-open"]');
     const resetBtn = document.querySelector('[data-shortcut-reset="quick-open"]');
@@ -453,9 +484,9 @@ for (const vp of [{ width: 1000, height: 750 }, { width: 390, height: 844 }]) {
       text: bindBtn?.textContent,
       isCustom: bindBtn?.classList.contains('is-custom'),
       resetVisible: resetBtn ? !resetBtn.hidden : false,
-      popOverflow: pop.scrollWidth > pop.clientWidth + 1,
+      popOverflow: dialog.scrollWidth > dialog.clientWidth + 1 || body.scrollWidth > body.clientWidth + 1,
       rowOverflow: row.scrollWidth > row.clientWidth + 1,
-      popW: `${pop.scrollWidth}/${pop.clientWidth}`,
+      popW: `${dialog.scrollWidth}/${dialog.clientWidth} body=${body.scrollWidth}/${body.clientWidth}`,
       rowW: `${row.scrollWidth}/${row.clientWidth}`,
     };
   });

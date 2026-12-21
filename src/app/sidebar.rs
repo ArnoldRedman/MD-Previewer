@@ -9,20 +9,24 @@ use std::path::{Path, PathBuf};
 
 impl App {
     pub(crate) fn refresh_sidebar(&self) {
+        let plugin_exts = self.plugins.borrow().listed_extensions();
         update_sidebar(
             &self.webview,
             &self.session,
             self.recent.borrow().paths(),
             self.sidebar_root.as_deref(),
             &self.sidebar_expanded,
+            &plugin_exts,
         );
     }
 
     pub(crate) fn push_quick_open(&self) {
-        let items = crate::sidebar::quick_open_json(
+        let plugin_exts = self.plugins.borrow().listed_extensions();
+        let items = crate::sidebar::quick_open_json_with_extra_exts(
             &self.session,
             self.recent.borrow().paths(),
             self.sidebar_root.as_deref(),
+            &plugin_exts,
         );
         self.eval(&format!(
             "if(window.__setQuickOpen)window.__setQuickOpen({items});"

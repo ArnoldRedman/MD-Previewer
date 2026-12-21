@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "code-highlight",
+  "name": "通用代码高亮预览",
+  "version": "1.0.0",
+  "minAppVersion": "2.0.0",
+  "author": "MD Previewer",
+  "description": "为常见源码与配置文件（Rust/Go/TS/Python/YAML/TOML/SQL 等）提供带语法高亮的预览视图",
+  "category": "highlight",
+  "tier": "sandbox",
+  "permissions": [],
+  "entry": "main.js",
+  "style": "style.css",
+  "contributes": {
+    "extensions": ["rs", "go", "ts", "tsx", "js", "py", "sql", "yaml", "yml", "toml", "sh", "java", "kt", "cs", "cpp", "c", "h"],
+    "defaultView": "preview",
+    "themes": [],
+    "commands": []
+  },
+  "settingsSchema": []
+}

@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "proto-viewer",
+  "name": "Protobuf 结构化预览",
+  "version": "1.0.0",
+  "minAppVersion": "2.0.0",
+  "author": "MD Previewer",
+  "description": "为 .proto 文件提供语法高亮、可折叠 message/enum/service 卡片与侧栏大纲跳转",
+  "category": "format",
+  "tier": "sandbox",
+  "permissions": [],
+  "entry": "main.js",
+  "style": "style.css",
+  "contributes": {
+    "extensions": ["proto"],
+    "defaultView": "preview",
+    "themes": [],
+    "commands": []
+  },
+  "settingsSchema": [
+    {
+      "key": "showFieldNumbers",
+      "type": "boolean",
+      "label": "显示字段编号",
+      "default": true
+    },
+    {
+      "key": "showRawSource",
+      "type": "boolean",
+      "label": "底部附带源码视图",
+      "default": false
+    }
+  ]
+}

@@ -31,7 +31,14 @@ impl App {
         // 活动标签有未保存内容时，新文件在后台打开，不打断正在进行的编辑
         let keep_active = self.session.active_is_dirty();
         for path in paths {
-            self.session.open(path, edit_on_open);
+            let prefers_preview = !edit_on_open && self.plugins.borrow().prefers_preview_for(&path);
+            let tab_id = self.session.open(path, edit_on_open);
+            // 已启用格式插件声明默认预览视图时，打开该后缀默认进入预览态
+            if prefers_preview {
+                if let Some(tab) = self.session.get_mut(tab_id) {
+                    tab.edit_mode = false;
+                }
+            }
         }
         if keep_active {
             if let Some(id) = previous_active {

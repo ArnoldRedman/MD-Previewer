@@ -126,6 +126,36 @@ pub(crate) enum IpcMessage {
     },
     SidebarDelete(PathBuf),
     QuickOpenList,
+    PluginList,
+    PluginToggle {
+        id: String,
+        enable: bool,
+        approve_permissions: bool,
+    },
+    PluginSetSetting {
+        id: String,
+        key: String,
+        value: serde_json::Value,
+    },
+    PluginSetTheme(Option<String>),
+    PluginInstallLocal(String),
+    PluginReloadAll,
+    PluginUninstall(String),
+    PluginOpenDir,
+    PluginRegistryFetch {
+        force: bool,
+    },
+    PluginRegistrySave(String),
+    PluginInstallMarket(String),
+    PluginSanitizeHtml {
+        req_id: String,
+        html: String,
+    },
+    PluginExportFile {
+        plugin_id: String,
+        suggested_name: String,
+        content: String,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -165,6 +195,9 @@ pub(crate) fn parse_ipc_message(body: &str) -> Option<IpcMessage> {
         "sidebar-collapse-all" => Some(IpcMessage::SidebarCollapseAll),
         "sidebar-refresh" => Some(IpcMessage::SidebarRefresh),
         "quick-open-list" => Some(IpcMessage::QuickOpenList),
+        "plugin-list" => Some(IpcMessage::PluginList),
+        "plugin-reload-all" => Some(IpcMessage::PluginReloadAll),
+        "plugin-open-dir" => Some(IpcMessage::PluginOpenDir),
         _ => None,
     };
     if exact.is_some() {
@@ -286,6 +319,55 @@ pub(crate) fn parse_ipc_message(body: &str) -> Option<IpcMessage> {
             IpcMessage::SidebarRename {
                 path: PathBuf::from(path),
                 new_name: new_name.to_string(),
+            }
+        }
+        "plugin-toggle" => {
+            let payload: serde_json::Value = serde_json::from_str(rest).ok()?;
+            IpcMessage::PluginToggle {
+                id: payload.get("id")?.as_str()?.to_string(),
+                enable: payload.get("enable")?.as_bool()?,
+                approve_permissions: payload
+                    .get("approvePermissions")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false),
+            }
+        }
+        "plugin-set-setting" => {
+            let payload: serde_json::Value = serde_json::from_str(rest).ok()?;
+            IpcMessage::PluginSetSetting {
+                id: payload.get("id")?.as_str()?.to_string(),
+                key: payload.get("key")?.as_str()?.to_string(),
+                value: payload.get("value")?.clone(),
+            }
+        }
+        "plugin-set-theme" => {
+            let trimmed = rest.trim();
+            IpcMessage::PluginSetTheme((!trimmed.is_empty()).then(|| trimmed.to_string()))
+        }
+        "plugin-install-local" => IpcMessage::PluginInstallLocal(rest.trim().to_string()),
+        "plugin-uninstall" => IpcMessage::PluginUninstall(rest.trim().to_string()),
+        "plugin-registry-fetch" => IpcMessage::PluginRegistryFetch {
+            force: rest.trim() == "1",
+        },
+        "plugin-registry-save" => IpcMessage::PluginRegistrySave(rest.to_string()),
+        "plugin-install-market" => IpcMessage::PluginInstallMarket(rest.to_string()),
+        "plugin-sanitize" => {
+            let (req_id, html) = rest.split_once('\n')?;
+            IpcMessage::PluginSanitizeHtml {
+                req_id: req_id.to_string(),
+                html: html.to_string(),
+            }
+        }
+        "plugin-export" => {
+            let payload: serde_json::Value = serde_json::from_str(rest).ok()?;
+            IpcMessage::PluginExportFile {
+                plugin_id: payload.get("pluginId")?.as_str()?.to_string(),
+                suggested_name: payload
+                    .get("suggestedName")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("export.txt")
+                    .to_string(),
+                content: payload.get("content")?.as_str()?.to_string(),
             }
         }
         _ => return None,

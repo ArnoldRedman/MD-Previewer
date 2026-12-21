@@ -34,6 +34,7 @@ pub(crate) const FRONTEND_JS_FILES: &[&str] = &[
     "find.js",
     "widgets.js",
     "export.js",
+    "plugins.js",
     "settings-update.js",
 ];
 
@@ -57,6 +58,8 @@ pub(crate) const PAGE_JS: &str = concat!(
     include_str!("../frontend/js/widgets.js"),
     "\n",
     include_str!("../frontend/js/export.js"),
+    "\n",
+    include_str!("../frontend/js/plugins.js"),
     "\n",
     include_str!("../frontend/js/settings-update.js"),
 );

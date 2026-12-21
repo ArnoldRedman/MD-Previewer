@@ -141,6 +141,8 @@ pub(crate) fn listed_documents_and_dialog_filters_use_the_text_extension_list() 
     assert!(is_listed_document(Path::new("a.json")));
     assert!(is_listed_document(Path::new("b.TOML")));
     assert!(is_listed_document(Path::new("c.md")));
+    assert!(is_listed_document(Path::new("msg_shop.proto")));
+    assert!(is_listed_document(Path::new("MSG_ITEM.PROTO")));
     assert!(!is_listed_document(Path::new("d.png")));
     assert!(!is_listed_document(Path::new("Dockerfile")));
 
@@ -149,6 +151,7 @@ pub(crate) fn listed_documents_and_dialog_filters_use_the_text_extension_list() 
     assert!(supported.contains(&"txt"));
     assert!(supported.contains(&"json"));
     assert!(supported.contains(&"toml"));
+    assert!(supported.contains(&"proto"));
 }
 
 #[test]
@@ -563,6 +566,134 @@ pub(crate) fn sidebar_tree_json_lazily_expands_directories_and_skips_ignored() {
         ]
     );
     assert_eq!(exp_items[2]["active"], serde_json::json!(true));
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+pub(crate) fn sidebar_and_quick_open_include_proto_and_opened_custom_extensions() {
+    let dir = temp_test_dir("sidebar-custom-ext");
+    let nested = dir.join("object");
+    fs::create_dir_all(&nested).unwrap();
+
+    let proto_a = dir.join("msg_shop.proto");
+    let proto_b = nested.join("backpack.proto");
+    let json_doc = dir.join("error_code.json");
+    let custom_a = dir.join("schema.custom");
+    let custom_b = dir.join("OTHER.CUSTOM");
+    let custom_nested = nested.join("nested.custom");
+    let extless_open = dir.join("Dockerfile");
+    let extless_other = dir.join("binary_tool");
+    let binary = dir.join("icon.png");
+
+    for (path, content) in [
+        (&proto_a, "syntax = \"proto3\";\n"),
+        (&proto_b, "syntax = \"proto3\";\n"),
+        (&json_doc, "{}\n"),
+        (&custom_a, "custom = 1\n"),
+        (&custom_b, "custom = 2\n"),
+        (&custom_nested, "custom = 3\n"),
+        (&extless_open, "FROM scratch\n"),
+        (&extless_other, "other"),
+    ] {
+        fs::write(path, content).unwrap();
+    }
+    fs::write(&binary, [0x89, b'P', b'N', b'G', 0, 0, 0, 13]).unwrap();
+
+    // 1. 打开 .proto 时，当前目录与子目录能列出 .proto 与已知文本文件，忽略二进制与无关无后缀文件
+    let mut proto_session = DocumentSession::default();
+    proto_session.open(proto_a.clone(), false);
+    let mut expanded = HashSet::new();
+    expanded.insert(normalize_path(nested.clone()));
+    let proto_tree: serde_json::Value =
+        serde_json::from_str(&sidebar_tree_json(&proto_session, &[], None, &expanded)).unwrap();
+    let proto_names: Vec<&str> = proto_tree["folder"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        proto_names,
+        vec![
+            "object",
+            "backpack.proto",
+            "error_code.json",
+            "msg_shop.proto"
+        ]
+    );
+    let active_proto = proto_tree["folder"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|item| item["name"] == "msg_shop.proto")
+        .unwrap();
+    assert_eq!(active_proto["active"], serde_json::json!(true));
+
+    // 2. 打开不在默认扩展名表里的自定义文本格式时，同扩展名文件（含大小写与子目录）同样进入侧栏和快速打开
+    let mut custom_session = DocumentSession::default();
+    custom_session.open(custom_a.clone(), false);
+    let custom_tree: serde_json::Value =
+        serde_json::from_str(&sidebar_tree_json(&custom_session, &[], None, &expanded)).unwrap();
+    let custom_names: Vec<&str> = custom_tree["folder"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["name"].as_str().unwrap())
+        .collect();
+    assert!(custom_names.contains(&"schema.custom"));
+    assert!(custom_names.contains(&"OTHER.CUSTOM"));
+    assert!(custom_names.contains(&"nested.custom"));
+    assert!(custom_names.contains(&"msg_shop.proto"));
+    assert!(!custom_names.contains(&"icon.png"));
+    assert!(!custom_names.contains(&"Dockerfile"));
+    assert!(!custom_names.contains(&"binary_tool"));
+
+    let sibling_names: Vec<String> = folder_documents(Some(&custom_a))
+        .iter()
+        .map(|path| path.file_name().unwrap().to_string_lossy().to_string())
+        .collect();
+    assert!(sibling_names.contains(&"schema.custom".to_string()));
+    assert!(sibling_names.contains(&"OTHER.CUSTOM".to_string()));
+    assert!(!sibling_names.contains(&"icon.png".to_string()));
+
+    let quick_items: Vec<serde_json::Value> =
+        serde_json::from_str(&quick_open_json(&custom_session, &[], None)).unwrap();
+    let quick_names: Vec<&str> = quick_items
+        .iter()
+        .map(|item| item["name"].as_str().unwrap())
+        .collect();
+    assert!(quick_names.contains(&"schema.custom"));
+    assert!(quick_names.contains(&"OTHER.CUSTOM"));
+    assert!(quick_names.contains(&"nested.custom"));
+    assert!(quick_names.contains(&"backpack.proto"));
+    assert!(!quick_names.contains(&"icon.png"));
+
+    // 3. 打开无扩展名文本文件时，只显示它本身，不把同目录其他无扩展名文件一起放进来
+    let mut extless_session = DocumentSession::default();
+    extless_session.open(extless_open.clone(), false);
+    let extless_tree: serde_json::Value = serde_json::from_str(&sidebar_tree_json(
+        &extless_session,
+        &[],
+        None,
+        &HashSet::new(),
+    ))
+    .unwrap();
+    let extless_names: Vec<&str> = extless_tree["folder"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["name"].as_str().unwrap())
+        .collect();
+    assert!(extless_names.contains(&"Dockerfile"));
+    assert!(!extless_names.contains(&"binary_tool"));
+    let active_extless = extless_tree["folder"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|item| item["name"] == "Dockerfile")
+        .unwrap();
+    assert_eq!(active_extless["active"], serde_json::json!(true));
+
     let _ = fs::remove_dir_all(dir);
 }
 
@@ -2524,4 +2655,302 @@ pub(crate) fn markdown_top_blocks_carry_source_line_markers_with_frontmatter_off
         large_html.contains("<!--mdp-line:4-->\n<h2"),
         "后续块应递增行号"
     );
+}
+
+#[test]
+pub(crate) fn plugin_manifest_validation_enforces_tier_permissions_and_css_safety() {
+    use crate::plugins::manifest::{parse_and_validate_manifest, sanitize_plugin_css};
+
+    let ok_manifest = r#"{
+        "schemaVersion": 1,
+        "id": "proto-viewer",
+        "name": "Proto Viewer",
+        "version": "1.0.0",
+        "minAppVersion": "1.9.0",
+        "tier": "sandbox",
+        "entry": "main.js",
+        "contributes": { "extensions": [".PROTO", "proto"] }
+    }"#;
+    let parsed = parse_and_validate_manifest(ok_manifest).unwrap();
+    assert_eq!(parsed.contributes.extensions, vec!["proto".to_string()]);
+
+    // sandbox 不允许声明任何权限
+    let bad_sandbox = r#"{
+        "schemaVersion": 1,
+        "id": "bad-sandbox",
+        "name": "Bad",
+        "version": "1.0.0",
+        "tier": "sandbox",
+        "permissions": ["export:file"],
+        "entry": "main.js"
+    }"#;
+    assert!(parse_and_validate_manifest(bad_sandbox).is_err());
+
+    // 声明 commands 但漏声明 ui:command 必须拦截
+    let bad_cmd = r#"{
+        "schemaVersion": 1,
+        "id": "bad-cmd",
+        "name": "Bad Cmd",
+        "version": "1.0.0",
+        "tier": "capability",
+        "permissions": ["doc:read"],
+        "entry": "main.js",
+        "contributes": { "commands": [{ "id": "run", "title": "Run" }] }
+    }"#;
+    assert!(parse_and_validate_manifest(bad_cmd).is_err());
+
+    // 路径穿越 entry 必须拦截
+    let bad_path = r#"{
+        "schemaVersion": 1,
+        "id": "bad-path",
+        "name": "Bad Path",
+        "version": "1.0.0",
+        "tier": "sandbox",
+        "entry": "../escape.js"
+    }"#;
+    assert!(parse_and_validate_manifest(bad_path).is_err());
+
+    assert!(sanitize_plugin_css(".mdp-plugin-root { color: red; }").is_ok());
+    assert!(sanitize_plugin_css("@import url('https://evil.test/a.css');").is_err());
+    assert!(sanitize_plugin_css("body { background: url(https://evil.test/p.png); }").is_err());
+    assert!(sanitize_plugin_css("body { background: url(file:///etc/passwd); }").is_err());
+}
+
+#[test]
+pub(crate) fn plugin_zip_extractor_blocks_zip_slip_bad_sha_and_installs_valid_package() {
+    use crate::plugins::installer::{extract_plugin_zip, sha256_hex};
+    use std::io::Write;
+
+    let dir = temp_test_dir("plugin-zip");
+    let plugins_root = dir.join("plugins");
+
+    let build_zip = |files: &[(&str, &str)]| -> Vec<u8> {
+        let mut cursor = std::io::Cursor::new(Vec::new());
+        {
+            let mut zip = zip::ZipWriter::new(&mut cursor);
+            let opts = zip::write::SimpleFileOptions::default();
+            for (name, body) in files {
+                zip.start_file(*name, opts).unwrap();
+                zip.write_all(body.as_bytes()).unwrap();
+            }
+            zip.finish().unwrap();
+        }
+        cursor.into_inner()
+    };
+
+    let manifest = r#"{
+        "schemaVersion": 1,
+        "id": "demo-fmt",
+        "name": "Demo Format",
+        "version": "1.0.0",
+        "minAppVersion": "1.9.0",
+        "tier": "sandbox",
+        "entry": "main.js",
+        "contributes": { "extensions": ["demo"] }
+    }"#;
+
+    // 1. GitHub release 风格的顶层目录包裹 zip 可正常解包并校验 SHA256
+    let valid_zip = build_zip(&[
+        ("demo-fmt-1.0.0/manifest.json", manifest),
+        (
+            "demo-fmt-1.0.0/main.js",
+            "plugin.registerRenderer(function(){ return { html: '<p>ok</p>' }; });",
+        ),
+    ]);
+    let sha = sha256_hex(&valid_zip);
+    let (installed, target, actual_sha) =
+        extract_plugin_zip(&valid_zip, Some("demo-fmt"), Some(&sha), &plugins_root).unwrap();
+    assert_eq!(installed.id, "demo-fmt");
+    assert_eq!(actual_sha, sha);
+    assert!(target.join("manifest.json").is_file());
+
+    // 2. SHA256 篡改必须被拦截
+    assert!(extract_plugin_zip(
+        &valid_zip,
+        Some("demo-fmt"),
+        Some(&"0".repeat(64)),
+        &plugins_root
+    )
+    .is_err());
+
+    // 3. Zip Slip 路径穿越必须被拦截且不能写到插件目录外
+    let slip_zip = build_zip(&[
+        ("../../pwned.txt", "evil"),
+        ("manifest.json", manifest),
+        ("main.js", "x"),
+    ]);
+    assert!(extract_plugin_zip(&slip_zip, None, None, &plugins_root).is_err());
+    assert!(!dir.join("pwned.txt").exists());
+
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+pub(crate) fn plugin_manager_lifecycle_permission_escalation_and_sidebar_integration() {
+    use crate::plugins::installer::{
+        install_from_local_dir, parse_registry_json, RegistrySource, OFFICIAL_REGISTRY_ID,
+        OFFICIAL_REGISTRY_URL,
+    };
+    use crate::plugins::manifest::PluginPermission;
+    use crate::plugins::PluginManager;
+    use crate::sanitize::sanitize_plugin_html;
+    use crate::sidebar::{quick_open_json_with_extra_exts, sidebar_tree_json_with_extra_exts};
+
+    // 校验仓库自带的三个参考插件与 registry.example.json 模板全部合法
+    let repo_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let dir = temp_test_dir("plugin-mgr");
+    let plugins_root = dir.join("plugins");
+    let store_path = dir.join("plugins.json");
+    let cache_path = dir.join("plugin-registry-cache.json");
+
+    let mut mgr = PluginManager::load(store_path.clone(), plugins_root.clone(), cache_path);
+    for sample in ["proto-viewer", "code-highlight", "theme-nord"] {
+        let sample_dir = repo_root.join("plugins-samples").join(sample);
+        let (manifest, _, link) =
+            install_from_local_dir(&sample_dir, false, &plugins_root).unwrap();
+        mgr.register_installed(manifest, "official".to_string(), String::new(), link, true)
+            .unwrap();
+    }
+    assert!(mgr.listed_extensions().contains("proto"));
+    assert!(mgr.prefers_preview_for(Path::new("msg_shop.proto")));
+
+    let reg_raw = fs::read_to_string(
+        repo_root
+            .join("plugins-samples")
+            .join("registry.example.json"),
+    )
+    .unwrap();
+    let reg_entries = parse_registry_json(
+        &reg_raw,
+        &RegistrySource {
+            id: OFFICIAL_REGISTRY_ID.to_string(),
+            name: "Official".to_string(),
+            url: OFFICIAL_REGISTRY_URL.to_string(),
+            builtin: true,
+            enabled: true,
+        },
+    )
+    .unwrap();
+    assert_eq!(reg_entries.len(), 3);
+
+    // 侧栏与快速打开自动纳入插件声明的未知后缀
+    let doc_dir = dir.join("workspace");
+    fs::create_dir_all(&doc_dir).unwrap();
+    let md_doc = doc_dir.join("README.md");
+    let custom_doc = doc_dir.join("service.myidl");
+    fs::write(&md_doc, "# hi").unwrap();
+    fs::write(&custom_doc, "service S {}").unwrap();
+    let mut session = DocumentSession::default();
+    session.open(md_doc, false);
+    let extra = HashSet::from(["myidl".to_string()]);
+    let tree: serde_json::Value = serde_json::from_str(&sidebar_tree_json_with_extra_exts(
+        &session,
+        &[],
+        None,
+        &HashSet::new(),
+        &extra,
+    ))
+    .unwrap();
+    let folder_names: Vec<&str> = tree["folder"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["name"].as_str().unwrap())
+        .collect();
+    assert!(folder_names.contains(&"service.myidl"));
+
+    let quick: Vec<serde_json::Value> = serde_json::from_str(&quick_open_json_with_extra_exts(
+        &session,
+        &[],
+        None,
+        &extra,
+    ))
+    .unwrap();
+    assert!(quick.iter().any(|item| item["name"] == "service.myidl"));
+
+    // 升级后新增未批准权限时自动暂停并记录 pending_permissions
+    let cap_dir = plugins_root.join("cap-tool");
+    fs::create_dir_all(&cap_dir).unwrap();
+    fs::write(
+        cap_dir.join("manifest.json"),
+        r#"{"schemaVersion":1,"id":"cap-tool","name":"Cap Tool","version":"1.0.0","minAppVersion":"1.9.0","tier":"capability","permissions":["doc:read","ui:command"],"entry":"main.js","contributes":{"commands":[{"id":"run","title":"Run"}]}}"#,
+    )
+    .unwrap();
+    fs::write(
+        cap_dir.join("main.js"),
+        "plugin.registerCommand('run',function(){});",
+    )
+    .unwrap();
+    mgr.reload_all();
+    mgr.toggle_plugin("cap-tool", true, true).unwrap();
+    assert!(mgr.has_permission("cap-tool", PluginPermission::DocRead));
+    assert!(!mgr.has_permission("cap-tool", PluginPermission::ExportFile));
+
+    // 模拟升级：新增 export:file 权限 → 必须自动暂停
+    fs::write(
+        cap_dir.join("manifest.json"),
+        r#"{"schemaVersion":1,"id":"cap-tool","name":"Cap Tool","version":"1.1.0","minAppVersion":"1.9.0","tier":"capability","permissions":["doc:read","ui:command","export:file"],"entry":"main.js","contributes":{"commands":[{"id":"run","title":"Run"}]}}"#,
+    )
+    .unwrap();
+    mgr.reload_all();
+    let escalated = mgr
+        .loaded
+        .iter()
+        .find(|p| p.manifest.id == "cap-tool")
+        .unwrap();
+    assert!(
+        !escalated.record.enabled,
+        "新增未批准权限后插件必须自动暂停"
+    );
+    assert_eq!(
+        escalated.record.pending_permissions,
+        vec![PluginPermission::ExportFile]
+    );
+    assert!(mgr.toggle_plugin("cap-tool", true, false).is_err());
+    mgr.toggle_plugin("cap-tool", true, true).unwrap();
+    assert!(mgr.has_permission("cap-tool", PluginPermission::ExportFile));
+
+    // 市场源保存拒绝 HTTP，并保留官方内置源
+    assert!(mgr
+        .save_registries(vec![RegistrySource {
+            id: "third".to_string(),
+            name: "Bad".to_string(),
+            url: "http://insecure.example/registry.json".to_string(),
+            builtin: false,
+            enabled: true,
+        }])
+        .is_err());
+
+    // 插件 HTML 消毒与 IPC 解析
+    let safe = sanitize_plugin_html(
+        r#"<details open><summary>Fields</summary><h2 id="m">Msg</h2><script>alert(1)</script><img src=x onerror=alert(2)></details>"#,
+    );
+    assert!(safe.contains("<details open>"));
+    assert!(safe.contains(r#"<h2 id="m">Msg</h2>"#));
+    assert!(!safe.contains("<script"));
+    assert!(!safe.contains("onerror"));
+
+    assert_eq!(
+        parse_ipc_message(
+            r#"plugin-toggle:{"id":"proto-viewer","enable":true,"approvePermissions":true}"#
+        ),
+        Some(IpcMessage::PluginToggle {
+            id: "proto-viewer".to_string(),
+            enable: true,
+            approve_permissions: true,
+        })
+    );
+    assert_eq!(
+        parse_ipc_message("plugin-registry-fetch:1"),
+        Some(IpcMessage::PluginRegistryFetch { force: true })
+    );
+    assert_eq!(
+        parse_ipc_message("plugin-sanitize:ps-1\n<p>hi</p>"),
+        Some(IpcMessage::PluginSanitizeHtml {
+            req_id: "ps-1".to_string(),
+            html: "<p>hi</p>".to_string(),
+        })
+    );
+
+    let _ = fs::remove_dir_all(dir);
 }

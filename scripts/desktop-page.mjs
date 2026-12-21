@@ -18,6 +18,7 @@ export const FRONTEND_JS_FILES = [
   'find.js',
   'widgets.js',
   'export.js',
+  'plugins.js',
   'settings-update.js',
 ];
 
@@ -130,6 +131,7 @@ const DEFAULT_CONFIG = {
     'zoom-reset': 'Ctrl+0',
     print: 'Ctrl+P',
     'toggle-bookmark': 'Ctrl+D',
+    'open-settings': 'Ctrl+,',
   },
   // 默认按 Windows 发布资产，验证脚本按需覆盖成 Linux / 空列表
   updateAssetSuffixes: ['-windows-x64.exe', '-Setup.exe'],

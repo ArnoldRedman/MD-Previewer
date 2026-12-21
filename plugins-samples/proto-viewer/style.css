@@ -1,0 +1,78 @@
+.mdp-plugin-root .pv-header {
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  margin-bottom: 16px;
+}
+.mdp-plugin-root .pv-header h1 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  border: 0;
+  padding: 0;
+}
+.mdp-plugin-root .pv-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mdp-plugin-root .pv-pill {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  color: var(--fg-muted);
+}
+.mdp-plugin-root .pv-imports {
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--fg-muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.mdp-plugin-root .pv-block {
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.mdp-plugin-root .pv-block h2 {
+  margin: 0 0 6px;
+  padding: 0;
+  border: 0;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mdp-plugin-root .pv-kind {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 5px;
+}
+.mdp-plugin-root .pv-kind-message { background: var(--accent-soft); color: var(--accent); }
+.mdp-plugin-root .pv-kind-enum { background: rgba(163,113,247,.16); color: #8250df; }
+.mdp-plugin-root .pv-kind-service { background: rgba(46,160,67,.16); color: #2da44e; }
+.mdp-plugin-root .pv-doc {
+  margin: 4px 0 10px;
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+.mdp-plugin-root .pv-summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--fg-subtle);
+  margin-bottom: 8px;
+}
+.mdp-plugin-root .pv-table { width: 100%; margin: 0; font-size: 13px; }
+.mdp-plugin-root .pv-kw { color: #cf222e; font-weight: 600; }
+.mdp-plugin-root .pv-type { color: var(--accent); }
+.mdp-plugin-root .pv-num { color: var(--fg-muted); }
+.mdp-plugin-root .pv-comment { color: var(--fg-muted); }
+.mdp-plugin-root .pv-empty { font-size: 12.5px; color: var(--fg-subtle); padding: 6px 0; }

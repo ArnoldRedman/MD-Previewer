@@ -1,6 +1,6 @@
 [package]
 name = "md-previewer"
-version = "1.9.1"
+version = "2.0.0"
 edition = "2021"
 authors = ["ArnoldRedman"]
 description = "A lightweight, local-first Markdown reader"
@@ -26,6 +26,8 @@ serde_json = "1"
 url = "2"
 # 内嵌的前端资源按 gzip 存放，运行时解压一次（见 build.rs / assets.rs）
 flate2 = "1"
+sha2 = "0.10"
+zip = { version = "2", default-features = false, features = ["deflate"] }
 
 [build-dependencies]
 flate2 = "1"
@@ -39,6 +41,7 @@ winreg = "0.52"
 ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+ureq = { version = "3", default-features = false, features = ["native-tls"] }
 objc2 = "0.6.4"
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["NSAlert", "NSApplication", "NSButton", "NSCell", "NSControl", "NSEvent", "NSImage", "NSMenu", "NSMenuItem", "NSResponder", "NSView"] }
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["objc2-core-foundation", "NSString"] }

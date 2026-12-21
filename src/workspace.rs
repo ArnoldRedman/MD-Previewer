@@ -635,6 +635,11 @@ impl Workspace {
     ) {
         match event {
             Event::UserEvent(UserEvent::PersistSessions) => self.persist(),
+            Event::UserEvent(UserEvent::PluginsChanged) => {
+                for app in self.apps.values_mut() {
+                    app.on_plugins_changed();
+                }
+            }
             Event::UserEvent(UserEvent::OpenWindow(paths, edit)) => {
                 self.open_window(paths, edit, target)
             }

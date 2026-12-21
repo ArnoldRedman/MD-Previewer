@@ -130,6 +130,7 @@ if command -v node >/dev/null 2>&1 && node -e "import('playwright')" >/dev/null 
   node scripts/verify-encoding-convert.mjs
   node scripts/verify-landing-page.mjs
   node scripts/verify-shortcuts-settings-logs.mjs
+  node scripts/verify-plugins-and-settings.mjs
   node scripts/verify-editor-and-ux-enhancements.mjs
   node scripts/verify-desktop-rider-ui.mjs
   node scripts/verify-desktop-reading-width-and-sync.mjs

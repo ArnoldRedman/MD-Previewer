@@ -36,6 +36,18 @@ pub(crate) fn reading_positions_path() -> PathBuf {
     config_dir().join("reading-positions.json")
 }
 
+pub(crate) fn plugins_dir() -> PathBuf {
+    config_dir().join("plugins")
+}
+
+pub(crate) fn plugins_store_path() -> PathBuf {
+    config_dir().join("plugins.json")
+}
+
+pub(crate) fn plugin_registry_cache_path() -> PathBuf {
+    config_dir().join("plugin-registry-cache.json")
+}
+
 fn percent_encode_file_path(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for &b in s.as_bytes() {
@@ -74,15 +86,17 @@ pub(crate) const TEXT_EXTENSIONS: &[&str] = &[
     "properties", "env", "csv", "tsv", "sql", "sh", "bash", "bat", "cmd", "ps1", "py", "rb", "php",
     "lua", "pl", "js", "mjs", "cjs", "jsx", "ts", "tsx", "rs", "go", "java", "kt", "c", "h", "cc",
     "cpp", "hpp", "cs", "swift", "dart", "css", "scss", "less", "html", "htm", "vue", "gradle",
-    "cmake", "diff", "patch", "rst", "adoc", "tex", "srt", "vtt", "lock",
+    "cmake", "proto", "diff", "patch", "rst", "adoc", "tex", "srt", "vtt", "lock",
 ];
 
-fn has_extension_in(path: &Path, extensions: &[&str]) -> bool {
+pub(crate) fn path_extension_lower(path: &Path) -> Option<String> {
     path.extension()
-        .map(|extension| {
-            let extension = extension.to_string_lossy().to_ascii_lowercase();
-            extensions.contains(&extension.as_str())
-        })
+        .map(|extension| extension.to_string_lossy().to_ascii_lowercase())
+}
+
+fn has_extension_in(path: &Path, extensions: &[&str]) -> bool {
+    path_extension_lower(path)
+        .map(|extension| extensions.contains(&extension.as_str()))
         .unwrap_or(false)
 }
 

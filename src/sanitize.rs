@@ -76,6 +76,11 @@ const HTML_URL_ATTRS: &[&str] = &[
     "srcset",
 ];
 
+/// 插件渲染器产出的 HTML 走同一套白名单消毒逻辑，防止插件向宿主正文注入脚本或事件处理器
+pub(crate) fn sanitize_plugin_html(raw: &str) -> String {
+    sanitize_html_fragment(raw)
+}
+
 /// 最小 HTML 词法过滤：逐个标签重建，去掉事件属性、危险协议和 data-* 属性；
 /// 没有闭合的 `<` 一律转义，避免和后面的文本拼成新标签
 fn sanitize_html_fragment(raw: &str) -> String {

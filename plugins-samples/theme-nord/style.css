@@ -1,0 +1,15 @@
+:root {
+  --bg: #2e3440;
+  --fg: #eceff4;
+  --fg-muted: #d8dee9;
+  --fg-subtle: #9aa7bd;
+  --surface: #3b4252;
+  --surface-card: #434c5e;
+  --surface-hover: #4c566a;
+  --popover-bg: #2e3440;
+  --border: #4c566a;
+  --border-subtle: #434c5e;
+  --accent: #88c0d0;
+  --accent-soft: rgba(136, 192, 208, 0.16);
+  --link: #8fbcbb;
+}
