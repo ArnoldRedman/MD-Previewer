@@ -140,6 +140,7 @@ impl Desktop {
         let webview = builder.build(&window);
         let webview = webview.map_err(|e| e.to_string())?;
         let sidebar_open_applied = settings.sidebar_open;
+        let plugin_preview_exts = self.plugins.borrow().preview_extensions();
         Ok(App {
             webview,
             window,
@@ -150,6 +151,7 @@ impl Desktop {
             recent: Rc::clone(&self.recent),
             reading: Rc::clone(&self.reading),
             plugins: Rc::clone(&self.plugins),
+            plugin_preview_exts,
             enhance_flags: EnhanceFlags::default(),
             loaded_enhancers: EnhanceFlags::default(),
             watcher: None,

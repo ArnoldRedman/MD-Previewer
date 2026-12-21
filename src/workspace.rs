@@ -217,7 +217,13 @@ impl Workspace {
         let mut session = DocumentSession::default();
         session.single_tab = settings.tab_mode == TabMode::Single;
         for path in paths {
-            session.open(path, edit);
+            let prefers_preview = !edit && self.desktop.plugins.borrow().prefers_preview_for(&path);
+            let tab_id = session.open(path, edit);
+            if prefers_preview {
+                if let Some(tab) = session.get_mut(tab_id) {
+                    tab.edit_mode = false;
+                }
+            }
         }
         let geom = self.window_geom(self.focused);
         match self.desktop.create_window(target, settings, session, &geom) {

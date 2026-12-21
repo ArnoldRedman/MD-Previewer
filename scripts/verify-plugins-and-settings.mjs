@@ -206,6 +206,8 @@ try {
     flashedTarget: document.getElementById('proto-ShopGoodsStatus')?.classList.contains('mdp-anchor-flash'),
     scalarIsPlain: !document.querySelector('#preview a[href*="uint64"]'),
     localLinkHref: document.querySelector('#preview a[href="#proto-ShopGoodsStatus"]')?.getAttribute('href'),
+    localLinkTitle: document.querySelector('#preview a[href="#proto-ShopGoodsStatus"]')?.getAttribute('title') || '',
+    scrollMarginTop: parseFloat(getComputedStyle(document.getElementById('proto-ShopGoodsStatus')).scrollMarginTop || '0'),
   }));
   check(
     'proto-viewer 隔离渲染 .proto、生成大纲并支持异步锚点定位',
@@ -216,9 +218,31 @@ try {
       protoResult.outlineCount >= 2 &&
       protoResult.flashedTarget &&
       protoResult.scalarIsPlain &&
-      protoResult.localLinkHref === '#proto-ShopGoodsStatus',
+      protoResult.localLinkHref === '#proto-ShopGoodsStatus' &&
+      protoResult.localLinkTitle === '跳转到本文件定义 ShopGoodsStatus' &&
+      !protoResult.localLinkTitle.includes('\uFFFD') &&
+      protoResult.scrollMarginTop >= 46,
     JSON.stringify(protoResult)
   );
+
+  // 点击本文件类型锚点应高亮目标定义；保存刷新 __setPreview 也必须保留插件视图
+  await page.evaluate(() => {
+    document.getElementById('proto-ShopGoodsStatus')?.classList.remove('mdp-anchor-flash');
+  });
+  await page.click('#preview a[href="#proto-ShopGoodsStatus"]', { force: true });
+  const localJumpFlashed = await page.evaluate(() =>
+    !!document.getElementById('proto-ShopGoodsStatus')?.classList.contains('mdp-anchor-flash')
+  );
+  check('点击本文件 proto 类型定义触发定位高亮', localJumpFlashed);
+
+  await page.evaluate(() => {
+    window.__setPreview('<div class="mdp-plain-text">saved fallback</div>', false, false);
+  });
+  await page.waitForSelector('#preview .mdp-plugin-root[data-plugin-id="proto-viewer"]', { timeout: 3000 });
+  const keptPluginAfterSave = await page.evaluate(() =>
+    !!document.querySelector('#preview .mdp-plugin-root[data-plugin-id="proto-viewer"]')
+  );
+  check('保存后 __setPreview 刷新仍保持插件渲染视图', keptPluginAfterSave);
 
   // 点击 import 与跨文件类型应发送 plugin-open-ref IPC
   await page.click('#preview a.pv-import-link', { force: true });

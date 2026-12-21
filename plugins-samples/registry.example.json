@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-21T06:00:00Z",
+  "updatedAt": "2026-12-21T06:19:31Z",
   "plugins": [
     {
       "id": "proto-viewer",
@@ -18,11 +18,11 @@
       ],
       "tier": "sandbox",
       "permissions": [],
-      "latestVersion": "1.0.1",
+      "latestVersion": "1.0.2",
       "minAppVersion": "2.0.1",
-      "downloadUrl": "https://github.com/ArnoldRedman/md-preview-plugins/releases/download/proto-viewer-v1.0.1/proto-viewer-1.0.1.zip",
-      "sha256": "cb5f419716c30606a069f0a21c45b2aaea8c4bed496069bde2d954c4c81fb38a",
-      "sizeBytes": 4723,
+      "downloadUrl": "https://github.com/ArnoldRedman/md-preview-plugins/releases/download/proto-viewer-v1.0.2/proto-viewer-1.0.2.zip",
+      "sha256": "0e0ed7cb4b65215b79dfdbe3d9b0ec0a4b0cb615772fbc8ba3f01bea3f65b6b7",
+      "sizeBytes": 4717,
       "homepage": "https://github.com/ArnoldRedman/md-preview-plugins/tree/main/plugins/proto-viewer",
       "readmeUrl": "https://raw.githubusercontent.com/ArnoldRedman/md-preview-plugins/main/plugins/proto-viewer/README.md"
     },

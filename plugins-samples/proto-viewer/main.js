@@ -80,7 +80,7 @@ function renderSingleType(typeText, localSymbols, imports) {
     return '<code class="pv-type">' + esc(cleaned) + '</code>';
   }
   if (Object.prototype.hasOwnProperty.call(localSymbols, normalized)) {
-    return '<a class="pv-link" href="#' + esc(localSymbols[normalized]) + '" title="跳��到本文件定义 ' + esc(cleaned) + '"><code class="pv-type">' + esc(cleaned) + '</code></a>';
+    return '<a class="pv-link" href="#' + esc(localSymbols[normalized]) + '" title="跳转到本文件定义 ' + esc(cleaned) + '"><code class="pv-type">' + esc(cleaned) + '</code></a>';
   }
   var shortName = normalized.split('.').pop();
   var query = 'anchor=' + encodeURIComponent('proto-' + shortName);

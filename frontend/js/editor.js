@@ -362,7 +362,8 @@
 
   function leaveEdit() {
     var progress = M.currentScrollProgress();
-    if (state.dirty) save();
+    var wasDirty = state.dirty;
+    if (wasDirty) save();
     document.body.classList.remove('editing');
     if (dom.btnToggle) {
       dom.btnToggle.innerHTML = icons.edit;
@@ -370,6 +371,11 @@
       dom.btnToggle.setAttribute('aria-label', L_EDIT);
     }
     cancelLiveRender();
+    // 从编辑态切回预览态且未触发保存时，若预览区尚未挂载插件视图则补跑一次插件渲染
+    if (!wasDirty && dom.ta && M.renderActiveDocumentWithPlugin &&
+        (!dom.previewEl || !dom.previewEl.querySelector('.mdp-plugin-root'))) {
+      M.renderActiveDocumentWithPlugin(dom.ta.value);
+    }
     M.restoreScrollProgress(progress);
   }
   M.leaveEdit = leaveEdit;

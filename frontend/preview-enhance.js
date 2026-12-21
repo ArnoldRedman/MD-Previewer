@@ -381,6 +381,8 @@
   }
 
   function updateHash(fragment) {
+    // 桌面页通过 data:text/html 载入，改 hash 会被 Chromium/WebView2 拦截为非法顶层导航
+    if (window.location && window.location.protocol === 'data:') return;
     try {
       if (window.history && window.history.pushState) {
         window.history.pushState(null, '', '#' + fragment);
@@ -457,7 +459,11 @@
       var target = document.getElementById(decoded) || document.getElementById(fragment);
       if (!target) return;
 
-      target.scrollIntoView({ block: 'start' });
+      if (window.__jumpToAnchor) {
+        window.__jumpToAnchor(fragment);
+      } else {
+        target.scrollIntoView({ block: 'start' });
+      }
       updateHash(fragment);
     });
   }

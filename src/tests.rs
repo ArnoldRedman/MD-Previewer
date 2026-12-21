@@ -3084,3 +3084,98 @@ pub(crate) fn workspace_resolver_finds_proto_imports_symbols_and_blocks_traversa
 
     let _ = fs::remove_dir_all(dir);
 }
+
+#[test]
+fn plugin_preview_default_switches_restored_and_newly_supported_tabs() {
+    use crate::plugins::manifest::{
+        PluginCategory, PluginContributes, PluginDefaultView, PluginManifest, PluginTier,
+    };
+    use crate::plugins::PluginManager;
+
+    let dir = std::env::temp_dir().join(format!(
+        "md-previewer-plugin-preview-default-{}",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&dir);
+    let plugins_root = dir.join("plugins");
+    fs::create_dir_all(&plugins_root).unwrap();
+    let mut mgr = PluginManager::load(
+        dir.join("plugins.json"),
+        plugins_root.clone(),
+        dir.join("cache.json"),
+    );
+
+    // 模拟重启恢复会话或安装插件前已打开的标签：普通文本和 proto 初始均为编辑态
+    let mut session = DocumentSession::default();
+    let proto_clean = session.open(dir.join("clean.proto"), false);
+    let proto_dirty = session.open(dir.join("dirty.proto"), false);
+    let plain_txt = session.open(dir.join("notes.txt"), false);
+    session.get_mut(proto_dirty).unwrap().dirty = true;
+    assert!(session.get_mut(proto_clean).unwrap().edit_mode);
+
+    // 刚安装插件时只对新增的 proto 后缀切入预览态，且不打断未保存的脏标签
+    let before_exts = mgr.preview_extensions();
+    assert!(before_exts.is_empty());
+
+    let p_dir = plugins_root.join("proto-viewer");
+    fs::create_dir_all(&p_dir).unwrap();
+    fs::write(
+        p_dir.join("main.js"),
+        "plugin.registerRenderer(()=>'<p>ok</p>');",
+    )
+    .unwrap();
+    let manifest = PluginManifest {
+        schema_version: 1,
+        id: "proto-viewer".to_string(),
+        name: "Protobuf".to_string(),
+        version: "1.0.1".to_string(),
+        min_app_version: "2.0.0".to_string(),
+        author: "t".to_string(),
+        description: "d".to_string(),
+        category: PluginCategory::Format,
+        tier: PluginTier::Sandbox,
+        entry: Some("main.js".to_string()),
+        style: None,
+        permissions: vec![],
+        contributes: PluginContributes {
+            extensions: vec!["proto".to_string()],
+            themes: vec![],
+            commands: vec![],
+            default_view: Some(PluginDefaultView::Preview),
+        },
+        settings_schema: vec![],
+    };
+    fs::write(
+        p_dir.join("manifest.json"),
+        serde_json::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
+    mgr.register_installed(manifest, "official".to_string(), String::new(), None, true)
+        .unwrap();
+    let after_exts = mgr.preview_extensions();
+    assert!(after_exts.contains("proto"));
+    let gained: HashSet<String> = after_exts.difference(&before_exts).cloned().collect();
+    mgr.apply_preview_default(&mut session, Some(&gained));
+
+    assert!(
+        !session.get_mut(proto_clean).unwrap().edit_mode,
+        "非脏 proto 标签应立即切入插件预览态"
+    );
+    assert!(
+        session.get_mut(proto_dirty).unwrap().edit_mode,
+        "有未保存编辑的 proto 标签应保持编辑态"
+    );
+    assert!(
+        session.get_mut(plain_txt).unwrap().edit_mode,
+        "无插件覆盖的普通文本保持编辑态"
+    );
+
+    // 校验示例 proto-viewer 脚本不含 UTF-8 替换乱码字符
+    let proto_main = fs::read_to_string("plugins-samples/proto-viewer/main.js").unwrap();
+    assert!(
+        !proto_main.contains('\u{FFFD}'),
+        "proto-viewer/main.js 不得包含 U+FFFD 乱码字符"
+    );
+
+    let _ = fs::remove_dir_all(dir);
+}

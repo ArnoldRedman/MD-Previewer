@@ -120,6 +120,8 @@ pub(crate) struct App {
     pub(crate) reading: Rc<RefCell<ReadingPositions>>,
     /// 插件管理器：窗口间共享已安装插件与市场缓存
     pub(crate) plugins: Rc<RefCell<PluginManager>>,
+    /// 当前已启用且声明默认预览视图的插件扩展名，用于感知新安装/新启用插件并切回预览态
+    pub(crate) plugin_preview_exts: HashSet<String>,
     pub(crate) enhance_flags: EnhanceFlags,
     pub(crate) loaded_enhancers: EnhanceFlags,
     pub(crate) watcher: Option<notify::RecommendedWatcher>,

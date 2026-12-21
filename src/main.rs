@@ -234,19 +234,6 @@ fn main() {
     register_as_default(lang);
     register_finder_extension();
     bench_log("after_register");
-    let mut session = if !ephemeral && settings.keeps_session() {
-        DocumentSession::load(&session_path())
-    } else {
-        DocumentSession::default()
-    };
-    session.single_tab = settings.tab_mode == TabMode::Single;
-    let mut wait_tab_ids = std::collections::HashSet::new();
-    for path in cli_paths {
-        let tab_id = session.open(path, edit_from_cli);
-        if cli.wait {
-            wait_tab_ids.insert(tab_id);
-        }
-    }
     let event_loop: EventLoop<UserEvent> = EventLoopBuilder::with_user_event().build();
     let proxy = event_loop.create_proxy();
     if let Some(server) = instance.as_ref() {
@@ -257,6 +244,30 @@ fn main() {
         .filter(|g| geom_visible(g, &event_loop))
         .unwrap_or_else(|| centered_geom(&event_loop));
     let mut desktop = desktop::Desktop::new(proxy);
+    let mut session = if !ephemeral && settings.keeps_session() {
+        DocumentSession::load(&session_path())
+    } else {
+        DocumentSession::default()
+    };
+    session.single_tab = settings.tab_mode == TabMode::Single;
+    // 会话恢复的标签和未带 --edit 的启动文件按已启用格式插件的默认视图进入预览态
+    desktop
+        .plugins
+        .borrow()
+        .apply_preview_default(&mut session, None);
+    let mut wait_tab_ids = std::collections::HashSet::new();
+    for path in cli_paths {
+        let prefers_preview = !edit_from_cli && desktop.plugins.borrow().prefers_preview_for(&path);
+        let tab_id = session.open(path, edit_from_cli);
+        if prefers_preview {
+            if let Some(tab) = session.get_mut(tab_id) {
+                tab.edit_mode = false;
+            }
+        }
+        if cli.wait {
+            wait_tab_ids.insert(tab_id);
+        }
+    }
     let app = match desktop.create_window(&event_loop, settings, session, &geom) {
         Ok(mut app) => {
             app.ephemeral_mode = ephemeral;

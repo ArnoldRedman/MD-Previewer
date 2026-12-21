@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "proto-viewer",
   "name": "Protobuf 结构化预览",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "minAppVersion": "2.0.1",
   "author": "MD Previewer",
   "description": "为 .proto 文件提供语法高亮、可折叠 message/enum/service 卡片、侧栏大纲以及 import/类型跨文件跳转",

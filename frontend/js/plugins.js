@@ -163,8 +163,18 @@
     var blob = new Blob([buildWorkerSource(scriptSource)], { type: 'application/javascript' });
     var url = URL.createObjectURL(blob);
     var worker = new Worker(url);
-    URL.revokeObjectURL(url);
+    // 延迟到 Worker 结束再回收 Blob URL，避免冷启动异步拉取脚本时与同步 revokeObjectURL 竞态
+    worker.__blobUrl = url;
     return worker;
+  }
+
+  function disposeSandboxWorker(worker) {
+    if (!worker) return;
+    if (worker.__blobUrl) {
+      try { URL.revokeObjectURL(worker.__blobUrl); } catch (e) {}
+      worker.__blobUrl = '';
+    }
+    try { worker.terminate(); } catch (e) {}
   }
 
   function stopActiveRenderWorker() {
@@ -173,7 +183,7 @@
       activeWorkerTimer = 0;
     }
     if (activeWorker) {
-      try { activeWorker.terminate(); } catch (e) {}
+      disposeSandboxWorker(activeWorker);
       activeWorker = null;
     }
   }
@@ -321,7 +331,7 @@
     }
     var timer = setTimeout(function() {
       delete pendingCommandRuns[reqId];
-      try { worker.terminate(); } catch (e) {}
+      disposeSandboxWorker(worker);
       showNotice('插件命令执行超时（>2s），已终止', true);
     }, WORKER_TIMEOUT_MS);
     pendingCommandRuns[reqId] = { worker: worker, timer: timer };
@@ -331,14 +341,14 @@
       if (msg.type === 'init-error') {
         clearTimeout(timer);
         delete pendingCommandRuns[reqId];
-        try { worker.terminate(); } catch (e) {}
+        disposeSandboxWorker(worker);
         showNotice('插件命令初始化失败：' + msg.error, true);
         return;
       }
       if (msg.type !== 'command-done' || msg.reqId !== reqId) return;
       clearTimeout(timer);
       delete pendingCommandRuns[reqId];
-      try { worker.terminate(); } catch (e) {}
+      disposeSandboxWorker(worker);
       if (!msg.ok) {
         showNotice('插件命令失败：' + (msg.error || '未知错误'), true);
         return;

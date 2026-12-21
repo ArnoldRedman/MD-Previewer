@@ -307,18 +307,52 @@ impl PluginManager {
         exts
     }
 
+    pub(crate) fn preview_extensions(&self) -> HashSet<String> {
+        let mut exts = HashSet::new();
+        for plugin in &self.loaded {
+            if plugin.record.enabled
+                && plugin.error.is_none()
+                && plugin.script_source.is_some()
+                && plugin.manifest.contributes.default_view.unwrap_or_default()
+                    == PluginDefaultView::Preview
+            {
+                for ext in &plugin.manifest.contributes.extensions {
+                    exts.insert(ext.clone());
+                }
+            }
+        }
+        exts
+    }
+
     pub(crate) fn prefers_preview_for(&self, path: &Path) -> bool {
         let Some(ext) = path_extension_lower(path) else {
             return false;
         };
-        self.loaded.iter().any(|plugin| {
-            plugin.record.enabled
-                && plugin.error.is_none()
-                && plugin.script_source.is_some()
-                && plugin.manifest.contributes.extensions.contains(&ext)
-                && plugin.manifest.contributes.default_view.unwrap_or_default()
-                    == PluginDefaultView::Preview
-        })
+        self.preview_extensions().contains(&ext)
+    }
+
+    /// 将符合插件默认预览视图的非脏标签切入预览态；传入 `only_exts` 时仅影响新获得预览插件的后缀
+    pub(crate) fn apply_preview_default(
+        &self,
+        session: &mut crate::session::DocumentSession,
+        only_exts: Option<&HashSet<String>>,
+    ) {
+        let preview_exts = self.preview_extensions();
+        for tab in &mut session.tabs {
+            if tab.dirty {
+                continue;
+            }
+            let Some(ext) = path_extension_lower(&tab.path) else {
+                continue;
+            };
+            let matched = match only_exts {
+                Some(filter) => filter.contains(&ext) && preview_exts.contains(&ext),
+                None => preview_exts.contains(&ext),
+            };
+            if matched {
+                tab.edit_mode = false;
+            }
+        }
     }
 
     pub(crate) fn has_permission(&self, plugin_id: &str, perm: PluginPermission) -> bool {

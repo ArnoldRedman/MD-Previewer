@@ -652,6 +652,10 @@ window.__mdp = window.__mdp || {};
       if (typeof hljs !== 'undefined') hljs.highlightAll();
       if (window.__enhancePreview) window.__enhancePreview();
     });
+    // 保存后由 Rust 单独调 __setPreview 刷新正文时，同步重跑格式插件渲染，避免退回原始纯文本
+    if (state.contentInstalled && dom.ta && M.renderActiveDocumentWithPlugin) {
+      M.renderActiveDocumentWithPlugin(dom.ta.value);
+    }
   };
 
   window.__setBaseHref = function(baseHref) {
@@ -718,6 +722,8 @@ window.__mdp = window.__mdp || {};
     var target = document.getElementById(decoded) || document.getElementById(fragment);
     if (!target) return false;
     state.pendingAnchorJump = '';
+    // 明确按锚点定位后取消延迟的阅读位置恢复，防止下一帧校准把滚动条拉回旧位置
+    state.pendingRestoreProgress = null;
     if (M.inEdit() && !document.body.classList.contains('split-view') && M.leaveEdit) {
       M.leaveEdit();
     }

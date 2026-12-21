@@ -22,6 +22,18 @@ impl App {
     }
 
     pub(crate) fn on_plugins_changed(&mut self) {
+        let new_preview_exts = self.plugins.borrow().preview_extensions();
+        let gained: std::collections::HashSet<String> = new_preview_exts
+            .difference(&self.plugin_preview_exts)
+            .cloned()
+            .collect();
+        if !gained.is_empty() {
+            // 新安装或重新启用格式预览插件时，把对应后缀的非脏标签立刻切回预览态
+            self.plugins
+                .borrow()
+                .apply_preview_default(&mut self.session, Some(&gained));
+        }
+        self.plugin_preview_exts = new_preview_exts;
         self.push_plugins();
         self.refresh_sidebar();
         if self.session.active().is_some() {
