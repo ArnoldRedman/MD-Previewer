@@ -2,6 +2,13 @@
 
 This file tracks MD Previewer releases. The upstream MD Preview history remains available at <https://github.com/vorojar/md-preview/releases>.
 
+## 2.0.1
+
+- **跨文件锚点跳转与沙箱插件符号跳转**：
+  - 本地文档链接（`file://...#anchor`）打开目标文件后自动滚动并短暂高亮定位到 `#anchor`（同时支持 Markdown 跨文件标题跳转与异步 Worker 插件渲染视图）。
+  - 新增受控工作区引用解析（`plugin-open-ref`）：由 Rust 宿主在当前工作区目录树内安全解析相对导入路径（自动向上匹配 proto 根目录）与跨文件 `message`/`enum`/`service` 符号定义（按 `package` 精确优先），沙箱插件仍保持零读盘权限。
+- **`proto-viewer` v1.0.1 同步上架**：支持点击 `Imports` 直接打开对应 `.proto` 文件，点击同文件与跨文件字段/RPC/`map` 类型一键跳转到定义并高亮定位。
+
 ## 2.0.0
 
 - **独立设置中心（替代右上角设置浮窗）**：设置面板升级为居中独立大面板（支持 `Ctrl+,` 快捷键与点击遮罩 / `Esc` 关闭），左侧 6 大分类导航（外观与阅读、常规与编辑、快捷键、已安装插件、插件市场、更新与诊断），顶栏支持跨分类实时搜索，窄视口（≤680px）自动切顶部横栏。
