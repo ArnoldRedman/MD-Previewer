@@ -2,6 +2,17 @@
 
 This file tracks MD Previewer releases. The upstream MD Preview history remains available at <https://github.com/vorojar/md-preview/releases>.
 
+## 2.0.0
+
+- **独立设置中心（替代右上角设置浮窗）**：设置面板升级为居中独立大面板（支持 `Ctrl+,` 快捷键与点击遮罩 / `Esc` 关闭），左侧 6 大分类导航（外观与阅读、常规与编辑、快捷键、已安装插件、插件市场、更新与诊断），顶栏支持跨分类实时搜索，窄视口（≤680px）自动切顶部横栏。
+- **两级权限插件引擎**：新增 `plugins.json` 与 `plugins/` 本地插件体系：
+  - **Level 1 隔离沙箱（`sandbox`）**：格式预览、语法高亮、纯 CSS 主题运行在禁用网络且物理无 `window`/`document`/`ipc` 的 Web Worker 沙箱中（2 秒超时熔断降级纯文本），HTML 产物统一经 `sanitize.rs` 白名单消毒，CSS 拦截 `@import` 与外链 `url()`。
+  - **Level 2 声明式能力（`capability`）**：支持 `doc:read`、`doc:transform`、`ui:command`、`export:file`、`clipboard:write` 最小权限白名单桥接；插件升级若新增权限将自动暂停等待用户重新确认。
+  - **全链路联动**：已启用插件声明的文件后缀自动进入侧栏「当前文件夹」、快速打开与打开对话框，并支持按插件声明默认以预览模式打开；多窗口状态实时广播同步。
+- **零服务器插件市场**：默认对接官方 GitHub 静态索引仓库 [`ArnoldRedman/md-preview-plugins`](https://github.com/ArnoldRedman/md-preview-plugins)（复用 `gh-proxy` 更新镜像开关与本地离线缓存），支持添加/管理第三方 HTTPS 市场源、SHA256 校验与防 Zip Slip 原子安装，以及本地 `.zip` / 文件夹 / 开发目录链接导入；启动与日常阅读仍保持零网络请求。
+- **首批官方插件上架**：同步发布 `proto-viewer`（Protobuf 结构化预览与大纲跳转）、`code-highlight`（通用代码高亮预览）与 `theme-nord`（Nord 极夜阅读主题）。
+- **侧栏「当前文件夹」识别 `.proto` 与任意已打开自定义后缀**：内置将 `.proto` 纳入 `TEXT_EXTENSIONS`，同时自动识别当前已打开标签的自定义文本后缀及无后缀文件本身，不再出现双击打开后侧栏找不到同类文件的问题。
+
 ## 1.9.1
 
 - **修复 Windows 覆盖升级关闭 `explorer.exe` 且未重启的问题（#1）**：安装器将 `CloseApplicationsFilter` 收缩为 `*.exe`，仅关闭旧版 `md-previewer.exe` 而不再因右键菜单 DLL（`md-previewer-shell.dll`）去关闭文件管理器；占用中的旧 DLL 改为同目录原地改名让位（`.old` / `.old.N`），并在后续升级或卸载时自动清理；同时开启 `RestartApplications=yes` 作为兜底。旧版本直接升级到 `v1.9.1` 即生效，不会再触发关闭文件管理器。
