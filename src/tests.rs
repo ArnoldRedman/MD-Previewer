@@ -3179,3 +3179,21 @@ fn plugin_preview_default_switches_restored_and_newly_supported_tabs() {
 
     let _ = fs::remove_dir_all(dir);
 }
+
+#[test]
+fn escape_js_escapes_nul_bytes_without_truncating_script() {
+    use crate::escape::escape_js;
+
+    // 紧跟数字时必须用 \u0000 而非 \0，避免在严格模式下形成非法八进制转义
+    let escaped = escape_js("a\01'b\\c\nd\re\u{2028}f\u{2029}g\0");
+    assert!(!escaped.contains('\0'));
+    assert_eq!(escaped, "a\\u00001\\'b\\\\c\\nd\\re\\u2028f\\u2029g\\u0000");
+
+    let raw = "# 数学试卷\n\n函数 $f(x)$ 单调递增。\n\0";
+    let (html, flags, _, degraded) = document_to_html(Path::new("exam.md"), raw, false);
+    assert!(!degraded);
+    assert!(flags.math);
+    assert!(html.contains("数学试卷"));
+    assert!(!escape_js(&html).contains('\0'));
+    assert!(!escape_js(raw).contains('\0'));
+}
