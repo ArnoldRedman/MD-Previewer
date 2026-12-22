@@ -29,7 +29,7 @@
       <img src="icon.png" alt="" width="28" height="28">
       <span>MD Previewer</span>
     </a>
-    <a class="version-pill" href="#whats-new">v2.0.2</a>
+    <a class="version-pill" href="#whats-new">v2.0.3</a>
 
     <nav class="nav-links" aria-label="主导航">
       <a href="#shots">界面</a>
@@ -341,6 +341,17 @@
 
       <div class="release-list">
         <div class="release-row release-row-latest">
+          <div class="release-meta">
+            <span class="release-ver">v2.0.3</span>
+            <span class="release-date">2026-12</span>
+          </div>
+          <div class="release-body">
+            <h3>修复含 NUL 空字节的文档无法解析渲染</h3>
+            <p>在宿主向 WebView 注入正文和源码的 JS 转义中补上 <code>\0</code> → <code>\u0000</code>，避免含尾部或内嵌 <code>0x00</code> 字节的 Markdown 文档在 WebView2 脚本桥接处被截断导致无法渲染。</p>
+          </div>
+        </div>
+
+        <div class="release-row">
           <div class="release-meta">
             <span class="release-ver">v2.0.2</span>
             <span class="release-date">2026-12</span>

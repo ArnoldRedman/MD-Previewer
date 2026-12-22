@@ -2,6 +2,10 @@
 
 This file tracks MD Previewer releases. The upstream MD Preview history remains available at <https://github.com/vorojar/md-preview/releases>.
 
+## 2.0.3
+
+- **修复含 NUL 空字节（`0x00`）的文档无法渲染**：`escape_js` 新增将 `\0` 转义为 `\u0000`，避免文档（如尾部带 `\0` 的 Markdown）通过 WebView2/WebKit 脚本桥接注入前端时在 C 风格字符串边界被截断导致页面空白不解析。
+
 ## 2.0.2
 
 - **修复插件首次打开与刚安装后不生效**：
